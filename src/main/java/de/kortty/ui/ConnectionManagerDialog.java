@@ -408,7 +408,11 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
         content.setCenter(split);
         content.getStyleClass().add("cm-root");
 
-        getDialogPane().setContent(content);
+        Tab library = new Tab(I18n.get("connectionManager.title"), content);
+        library.setClosable(false);
+        Tab enterprise = EnterpriseWorkspace.pane(c -> { setResult(c); close(); }, c -> { sftpRequest=c; setResult(null); close(); });
+        TabPane tabs = new TabPane(library, enterprise);
+        getDialogPane().setContent(tabs);
         getDialogPane().getStylesheets().add(java.util.Objects.requireNonNull(
             getClass().getResource("/styles/connection-manager.css")).toExternalForm());
         getDialogPane().setPrefSize(1240, 760);
@@ -430,6 +434,9 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
         getDialogPane().getButtonTypes().addAll(connectButtonType, ButtonType.CLOSE);
 
         Button connectButton = (Button) getDialogPane().lookupButton(connectButtonType);
+        connectButton.visibleProperty().bind(enterprise.selectedProperty().not());
+        connectButton.managedProperty().bind(connectButton.visibleProperty());
+        connectButton.addEventFilter(javafx.event.ActionEvent.ACTION, e -> { if (enterprise.isSelected()) e.consume(); });
         connectButton.setDisable(true);
         updateButtonState();
 

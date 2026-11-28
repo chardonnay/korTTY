@@ -1095,6 +1095,7 @@ public class MainWindow {
                 if (willCloseApplication()) {
                     // korTTY ends with this window (Quit, or the last window on Windows and Linux):
                     // the session snapshot is written and sealed while the tabs are still open.
+                    EnterpriseWorkspace.signOut();
                     sealSessionSnapshotForExit();
                 }
                 stopJobSchedulerStatusUpdates();
@@ -1847,6 +1848,7 @@ public class MainWindow {
             createHelpMenu(),
             createJobSchedulerStatusMenu(target)
         );
+        createdMenuBar.getMenus().add(EnterpriseWorkspace.noticesMenu());
         return createdMenuBar;
     }
 

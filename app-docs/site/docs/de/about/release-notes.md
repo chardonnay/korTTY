@@ -6,6 +6,8 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ### Terminal und Dashboard
 
+- Der Enterprise-Branch ergänzt zentral zugewiesene Verbindungen und Wartungshinweise.
+
 - Eine beschriftete Klammer fasst benachbarte Sitzungen derselben Gruppe zusammen. Der aktive Tab ist unterstrichen, und senkrechte Linien trennen die Tabs. **Tabs in der Tab-Leiste gruppieren** lässt sich im Menü der Tab-Leiste oder in den Fenstereinstellungen umschalten.
 - Im Dashboard verbinden Baumlinien die Sitzungen mit ihrer Gruppe. Die aktive Sitzung ist hervorgehoben und hat eine Schließen-Schaltfläche.
 - Zeigen Sie auf einen Terminal-Tab, um die Verbindung, den Erstellungszeitpunkt sowie den Status von Inkognitomodus, Sandbox und Prozessisolation zu sehen.

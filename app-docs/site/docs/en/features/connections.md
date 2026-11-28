@@ -247,3 +247,11 @@ Telnet endpoints can be imported and exported in the PuTTY Connection Manager CS
 
 !!! note "More to come"
     This page is part of the scaffolded guide. The full feature library — SFTP, snippets, JobScheduler, AI assistant & tools, terminal recording, security, and the complete settings tables — is being filled in next.
+
+## Enterprise server
+
+An administrator issues a separate device token from the user record on the korTTY server. Save the supplied configuration as `~/.kortty-enterprise/client.properties` with access restricted to your operating system account. Use `KORTTY_ENTERPRISE_CONFIG` to select a different file. Remote servers require HTTPS.
+
+The Enterprise tab shows the connections assigned to your account. Search by name or host, open the selected connection, or edit its name, host and port when permitted. The client refreshes every 30 seconds. A warning menu opens maintenance messages. Administrators can also display a notice in the password window and on exit.
+
+The client stores rollout manifests and verified model or plugin files under `~/.kortty/enterprise/`. A delivery receipt confirms local storage. The installed enterprise policy retains its separate administrative protection.

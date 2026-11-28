@@ -247,3 +247,11 @@ Telnet-Verbindungsdaten lassen sich als PuTTY Connection Manager CSV oder als Mo
 
 !!! note "Mehr folgt"
     Diese Seite ist Teil des Scaffolded-Anleitungs. Als nächstes wird die vollständige Funktionsbibliothek – SFTP, Snippets, JobScheduler, KI-Assistent und -Tools, Terminalaufzeichnung, Sicherheit und die vollständigen Einstellungstabellen – ausgefüllt.
+
+## Enterprise-Server
+
+Ein Administrator erstellt im Benutzerdatensatz des korTTY-Servers einen eigenen Gerätezugang. Speichern Sie die bereitgestellte Konfiguration als `~/.kortty-enterprise/client.properties` und beschränken Sie den Dateizugriff auf Ihr Betriebssystemkonto. Über `KORTTY_ENTERPRISE_CONFIG` können Sie eine andere Datei wählen. Für entfernte Server ist HTTPS erforderlich.
+
+Der Enterprise-Tab zeigt die Ihrem Konto zugewiesenen Verbindungen. Suchen Sie nach Name oder Host, öffnen Sie eine Verbindung oder bearbeiten Sie mit Schreibberechtigung deren Namen, Host und Port. Der Client aktualisiert die Ansicht alle 30 Sekunden. Über das Warnsymbol öffnen Sie Wartungshinweise. Administratoren können Hinweise auch im Passwortfenster und beim Beenden anzeigen lassen.
+
+Der Client speichert Rollout-Manifeste und geprüfte Modell- oder Plugin-Dateien unter `~/.kortty/enterprise/`. Eine Empfangsbestätigung bestätigt die lokale Speicherung. Die installierte Enterprise-Policy behält ihren separaten administrativen Schutz.

@@ -182,6 +182,7 @@ public class MasterPasswordDialog {
         buttonBox.setAlignment(Pos.CENTER);
         
         root.getChildren().addAll(titleLabel, passwordStack, errorLabel, buttonBox);
+        EnterpriseWorkspace.passwordNotice(root);
 
         installLoginHandlers(passwordField, errorLabel, loginButton, cancelButton);
 
@@ -249,6 +250,7 @@ public class MasterPasswordDialog {
         buttonBox.setAlignment(Pos.CENTER_LEFT);
 
         form.getChildren().addAll(titleLabel, passwordStack, errorLabel, buttonBox);
+        EnterpriseWorkspace.passwordNotice(form);
         body.getChildren().addAll(form, createElegantBrandBox());
 
         HBox footer = createElegantFooter();

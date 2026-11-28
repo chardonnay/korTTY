@@ -6,6 +6,8 @@ What changed in the current release. The version this guide was built for is sho
 
 ### Terminal and Dashboard
 
+- The enterprise branch adds centrally assigned connections and maintenance notices.
+
 - The tab bar shows named brackets over adjacent sessions in the same group, an underline under the active tab, and dividers between tabs. Toggle **Group tabs in the tab bar** from the tab bar menu or Window settings.
 - The Dashboard connects sessions to their group with branch lines and highlights the active session with a close button.
 - Hover over a terminal tab to see its connection, creation time, and the status of incognito mode, sandboxing, and process isolation.
