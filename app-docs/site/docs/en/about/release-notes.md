@@ -6,7 +6,7 @@ What changed in the current release. The version this guide was built for is sho
 
 ### Terminal and Dashboard
 
-- The enterprise branch adds centrally assigned connections and maintenance notices.
+- The Enterprise tab shows centrally assigned connections, maintenance notices and the activation status of signed rule profiles. Managed profiles can restrict both destination and jump hosts.
 
 - The tab bar shows named brackets over adjacent sessions in the same group, an underline under the active tab, and dividers between tabs. Toggle **Group tabs in the tab bar** from the tab bar menu or Window settings.
 - The Dashboard connects sessions to their group with branch lines and highlights the active session with a close button.

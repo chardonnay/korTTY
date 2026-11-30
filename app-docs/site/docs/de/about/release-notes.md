@@ -6,7 +6,7 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ### Terminal und Dashboard
 
-- Der Enterprise-Branch ergänzt zentral zugewiesene Verbindungen und Wartungshinweise.
+- Der Enterprise-Tab zeigt zentral zugewiesene Verbindungen, Wartungshinweise und den Aktivierungsstatus signierter Regelprofile. Verwaltete Profile können den Zugriff auf Ziel- und Sprungserver einschränken.
 
 - Eine beschriftete Klammer fasst benachbarte Sitzungen derselben Gruppe zusammen. Der aktive Tab ist unterstrichen, und senkrechte Linien trennen die Tabs. **Tabs in der Tab-Leiste gruppieren** lässt sich im Menü der Tab-Leiste oder in den Fenstereinstellungen umschalten.
 - Im Dashboard verbinden Baumlinien die Sitzungen mit ihrer Gruppe. Die aktive Sitzung ist hervorgehoben und hat eine Schließen-Schaltfläche.

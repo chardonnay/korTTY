@@ -254,4 +254,4 @@ An administrator issues a separate device token from the user record on the korT
 
 The Enterprise tab shows the connections assigned to your account. Search by name or host, open the selected connection, or edit its name, host and port when permitted. The client refreshes every 30 seconds. A warning menu opens maintenance messages. Administrators can also display a notice in the password window and on exit.
 
-The client stores rollout manifests and verified model or plugin files under `~/.kortty/enterprise/`. A delivery receipt confirms local storage. The installed enterprise policy retains its separate administrative protection.
+The client stores rollout manifests and verified model or plugin files under `~/.kortty/enterprise/`. The Enterprise tab also shows whether a managed rule profile was applied, requires a restart, or is overdue for a refresh. An administrator can see the reported revision on the device and rollout pages.

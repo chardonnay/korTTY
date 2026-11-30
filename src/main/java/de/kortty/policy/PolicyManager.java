@@ -1,17 +1,19 @@
 package de.kortty.policy;
 
+import de.kortty.enterprise.ManagedProfiles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
  * Loads the enterprise policy once at startup and holds the {@link EffectivePolicy} for the
  * current OS identity. Constructed by {@code KorTTYApplication.init()} <b>before</b> the settings
- * managers so the {@link PolicyClamp} is in place for the very first settings load. There is no
- * hot reload — the file lives in the admin-only install directory, and changes take effect on the
- * next start (documented in the guide chapter).
+ * managers so the {@link PolicyClamp} is in place for the very first settings load. The local
+ * installation file is read at startup. Verified server profiles can further restrict it at runtime.
  */
 public final class PolicyManager {
 
@@ -20,6 +22,8 @@ public final class PolicyManager {
     private static volatile PolicyManager instance;
 
     private final EffectivePolicy effective;
+    private volatile ManagedView managed;
+    private record ManagedView(EffectivePolicy current, EffectivePolicy expired, long blockAt) {}
     private final PolicyLoadResult loadResult;
 
     private PolicyManager(EffectivePolicy effective, PolicyLoadResult loadResult) {
@@ -57,6 +61,7 @@ public final class PolicyManager {
             }
         }
         instance = manager;
+        ManagedProfiles.initialize(manager);
         return manager;
     }
 
@@ -67,7 +72,7 @@ public final class PolicyManager {
      */
     public static EffectivePolicy effective() {
         PolicyManager manager = instance;
-        return manager != null ? manager.effective : EffectivePolicy.unrestricted();
+        return manager != null ? manager.getEffective() : EffectivePolicy.unrestricted();
     }
 
     /** The load result of the active policy file, or empty when none is installed. */
@@ -81,7 +86,38 @@ public final class PolicyManager {
     }
 
     public EffectivePolicy getEffective() {
-        return effective;
+        var view = managed;
+        if (view == null) return effective;
+        return System.currentTimeMillis() >= view.blockAt() ? view.expired() : view.current();
+    }
+
+    public void awaitManagedProfile() {
+        managed = new ManagedView(EffectivePolicy.lockdown(), EffectivePolicy.lockdown(), Long.MAX_VALUE);
+    }
+
+    /** A signed heartbeat with identical rules renews the previously computed policies. */
+    public void renewManagedDeadline(long blockAt) {
+        var view = managed;
+        managed = new ManagedView(view.current(), view.expired(), blockAt);
+    }
+
+    public void applyManaged(List<PolicyRule> rules, long blockAt) {
+        if (hasLoadFailure()) {
+            awaitManagedProfile();
+            return;
+        }
+        var local = loadResult == null ? null : loadResult.file();
+        var identity = new OsUserIdentity();
+        var current = EffectivePolicy.resolve(local, identity, rules);
+        EffectivePolicy expired = current;
+        if (blockAt != Long.MAX_VALUE) {
+            var guarded = new ArrayList<>(rules);
+            // An empty internal allow-list is the unconditional offline connection gate.
+            var blockConnections = new ServerRestriction(ServerRestriction.Mode.ALLOW, List.of());
+            guarded.add(new PolicyRule.Builder().servers(blockConnections).build());
+            expired = EffectivePolicy.resolve(local, identity, guarded);
+        }
+        managed = new ManagedView(current, expired, blockAt);
     }
 
     /** Test hook: clears the singleton so later tests see the unrestricted fallback. */

@@ -169,9 +169,12 @@ public final class EffectivePolicy {
 
     /** Resolves the policy file for {@code identity}. */
     public static EffectivePolicy resolve(PolicyFile file, PolicyIdentity identity) {
-        if (file == null) {
-            return unrestricted();
-        }
+        return resolve(file, identity, List.of());
+    }
+
+    static EffectivePolicy resolve(PolicyFile file, PolicyIdentity identity, List<PolicyRule> mandatory) {
+        if (file == null && mandatory.isEmpty()) return unrestricted();
+        if (file == null) file = new PolicyFile(1, null, Map.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         List<PolicyRule> userTier = new ArrayList<>();
         List<PolicyRule> groupTier = new ArrayList<>();
         List<PolicyRule> allTier = new ArrayList<>();
@@ -183,7 +186,7 @@ public final class EffectivePolicy {
                 case NONE -> { }
             }
         }
-        Resolver resolver = new Resolver(userTier, groupTier, allTier);
+        Resolver resolver = new Resolver(userTier, groupTier, allTier, mandatory);
 
         EnumSet<ManagedSetting> managed = EnumSet.noneOf(ManagedSetting.class);
         EnumMap<PolicyFeature, PolicyDecision> features = new EnumMap<>(PolicyFeature.class);
@@ -1240,9 +1243,14 @@ public final class EffectivePolicy {
     }
 
     /** Resolves one setting: highest tier that sets it wins; same-tier conflicts combine. */
-    private record Resolver(List<PolicyRule> userTier, List<PolicyRule> groupTier, List<PolicyRule> allTier) {
+    private record Resolver(List<PolicyRule> userTier, List<PolicyRule> groupTier, List<PolicyRule> allTier, List<PolicyRule> mandatory) {
 
         <T> T resolve(Function<PolicyRule, T> getter, BinaryOperator<T> combiner) {
+            T extra = null;
+            for (var rule : mandatory) {
+                T value = getter.apply(rule);
+                if (value != null) extra = extra == null ? value : combiner.apply(extra,value);
+            }
             for (List<PolicyRule> tier : List.of(userTier, groupTier, allTier)) {
                 T combined = null;
                 for (PolicyRule rule : tier) {
@@ -1252,10 +1260,10 @@ public final class EffectivePolicy {
                     }
                 }
                 if (combined != null) {
-                    return combined;
+                    return extra == null ? combined : combiner.apply(combined,extra);
                 }
             }
-            return null;
+            return extra;
         }
 
         /** For allow-flags: false is the restrictive value. */
@@ -1270,16 +1278,19 @@ public final class EffectivePolicy {
 
         /** All server restrictions of the highest tier that defines any (intersection semantics). */
         List<ServerRestriction> resolveServerRestrictions() {
+            var limits = new ArrayList<ServerRestriction>();
+            mandatory.stream().map(PolicyRule::servers).filter(java.util.Objects::nonNull).forEach(limits::add);
             for (List<PolicyRule> tier : List.of(userTier, groupTier, allTier)) {
                 List<ServerRestriction> restrictions = tier.stream()
                     .map(PolicyRule::servers)
                     .filter(java.util.Objects::nonNull)
                     .toList();
                 if (!restrictions.isEmpty()) {
-                    return restrictions;
+                    limits.addAll(restrictions);
+                    break;
                 }
             }
-            return List.of();
+            return List.copyOf(limits);
         }
     }
 }

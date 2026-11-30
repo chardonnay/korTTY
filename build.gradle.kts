@@ -3338,6 +3338,16 @@ tasks.test {
     systemProperty("kortty.ai.answerArchive", "off")
 }
 
+// Used by the server repository's local end-to-end acceptance test.
+tasks.register<JavaExec>("verifyManagedProfile") {
+    group = "verification"
+    description = "Checks a scheduled profile against an isolated local management server."
+    dependsOn(tasks.testClasses)
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass.set("de.kortty.enterprise.ManagedProfileProbe")
+    doFirst { args(providers.gradleProperty("managedProfileTestHome").get()) }
+}
+
 val packageSizeReportTest = tasks.register<Exec>("packageSizeReportTest") {
     group = "verification"
     description = "Runs the package-size report's PlantUML artifact regression tests."

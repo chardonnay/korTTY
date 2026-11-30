@@ -254,4 +254,4 @@ Ein Administrator erstellt im Benutzerdatensatz des korTTY-Servers einen eigenen
 
 Der Enterprise-Tab zeigt die Ihrem Konto zugewiesenen Verbindungen. Suchen Sie nach Name oder Host, öffnen Sie eine Verbindung oder bearbeiten Sie mit Schreibberechtigung deren Namen, Host und Port. Der Client aktualisiert die Ansicht alle 30 Sekunden. Über das Warnsymbol öffnen Sie Wartungshinweise. Administratoren können Hinweise auch im Passwortfenster und beim Beenden anzeigen lassen.
 
-Der Client speichert Rollout-Manifeste und geprüfte Modell- oder Plugin-Dateien unter `~/.kortty/enterprise/`. Eine Empfangsbestätigung bestätigt die lokale Speicherung. Die installierte Enterprise-Policy behält ihren separaten administrativen Schutz.
+Der Client speichert Rollout-Manifeste sowie geprüfte Modell- oder Plugin-Dateien unter `~/.kortty/enterprise/`. Der Enterprise-Tab zeigt auch an, ob ein verwaltetes Regelprofil angewendet wurde, einen Neustart erfordert oder eine Aktualisierung überfällig ist. Administratoren sehen die gemeldete Revision auf der Geräte- und der Rollout-Seite.

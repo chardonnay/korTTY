@@ -105,6 +105,16 @@ public final class PolicyLoader {
             errors.add("cannot read policy file: " + e.getMessage());
             return null;
         }
+        return parse(toml);
+    }
+
+    public static PolicyLoadResult loadManaged(String text) {
+        var loader = new PolicyLoader();
+        PolicyFile file = loader.parse(Toml.parse(text));
+        return new PolicyLoadResult(loader.errors.isEmpty() ? file : null, loader.errors, loader.warnings, null);
+    }
+
+    private PolicyFile parse(TomlParseResult toml) {
         toml.errors().forEach(error -> errors.add(error.toString()));
         if (!errors.isEmpty()) {
             return null;

@@ -2,6 +2,7 @@ package de.kortty.ui;
 
 import de.kortty.enterprise.EnterpriseClient;
 import de.kortty.enterprise.EnterpriseClient.*;
+import de.kortty.enterprise.ManagedProfiles;
 import de.kortty.model.*;
 
 import javafx.application.Platform;
@@ -29,7 +30,7 @@ final class EnterpriseWorkspace {
     private static boolean started;
 
     static boolean configured() {
-        return Files.isRegularFile(EnterpriseClient.CONFIG);
+        return Files.isRegularFile(EnterpriseClient.CONFIG) || ManagedProfiles.configured();
     }
 
     static synchronized void start() {
@@ -48,6 +49,7 @@ final class EnterpriseWorkspace {
                         snapshot.set(b);
                     });
         } catch (Exception e) {
+            ManagedProfiles.connectionFailed();
             Platform.runLater(
                     () -> {
                         snapshot.set(null);
@@ -58,6 +60,11 @@ final class EnterpriseWorkspace {
                                         + ")");
                     });
         }
+    }
+
+    private static String profileStatus() {
+        String state = ManagedProfiles.status();
+        return state.isEmpty() ? "" : I18n.get("enterprise.profile." + state);
     }
 
     private static List<Item> messages(boolean menu) {
@@ -198,7 +205,11 @@ final class EnterpriseWorkspace {
                     status.setText(
                             !configured()
                                     ? I18n.get("enterprise.setup") + " " + EnterpriseClient.CONFIG
-                                    : error.get());
+                                    : String.join(
+                                            " · ",
+                                            List.of(error.get(), profileStatus()).stream()
+                                                    .filter(v -> !v.isBlank())
+                                                    .toList()));
                 };
         var listener = (javafx.beans.InvalidationListener) o -> update.run();
         snapshot.addListener(new javafx.beans.WeakInvalidationListener(listener));

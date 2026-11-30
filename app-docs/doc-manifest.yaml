@@ -652,7 +652,7 @@ pages:
     last_synced_ref: "f8e06604"
   - path: app-docs/site/docs/en/reference/enterprise-policy.md
     owns_i18n: [policy.]
-    owns_code: [src/main/java/de/kortty/policy, package/policy, src/main/java/de/kortty/ui/SplitConnectionPolicy.java, src/main/java/de/kortty/ui/ConnectionAuthResolver.java, src/main/java/de/kortty/jobscheduler/JobSchedulerJobRunner.java]
+    owns_code: [src/main/java/de/kortty/policy, src/main/java/de/kortty/enterprise/ManagedProfiles.java, package/policy, src/main/java/de/kortty/ui/SplitConnectionPolicy.java, src/main/java/de/kortty/ui/ConnectionAuthResolver.java, src/main/java/de/kortty/jobscheduler/JobSchedulerJobRunner.java]
     diagrams: []
     screenshots: []
     last_synced_ref: "26da9656"

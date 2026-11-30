@@ -4,14 +4,14 @@ title: Policy configuration
 
 # Policy configuration
 
-In managed environments an administrator can restrict or preconfigure korTTY through a single TOML file, `kortty-policy.toml`, placed in the installation directory. Users cannot change or bypass it: the file is only read from the admin-writable installation folder, locked settings appear grayed out with a "Managed by your organization" hint, and hand-editing `global-settings.xml` is undone on the next load. This chapter explains where the file lives, how rules target users, groups and servers, and documents every available parameter with examples.
+Administrators can set a local installation policy, distribute signed rule profiles from the korTTY server, or combine both. This chapter documents the native TOML settings and the trust configuration used for managed profiles.
 
 !!! note
-    Without a `kortty-policy.toml` nothing changes — korTTY behaves exactly as before. The shipped `policy/kortty-policy.toml.example` is a fully commented template with everything disabled.
+    An installation with neither a local policy nor a managed trust configuration uses the user's settings. The commented example is `policy/kortty-policy.toml.example`.
 
 ## File location and security model
 
-korTTY loads the policy exclusively from the `policy/` folder of its installation directory — the folder that also holds the application jar — and never from `~/.kortty/` or any other user-writable location. A ready-to-copy template ships as `policy/kortty-policy.toml.example`; copy it to `kortty-policy.toml` in the same folder and restart korTTY (there is no hot reload).
+korTTY reads the local TOML policy from the installation's `policy/` folder. Copy the example to `kortty-policy.toml` in this folder and restart korTTY to apply changes to the local file.
 
 | Platform | Policy file location |
 | --- | --- |
@@ -22,6 +22,14 @@ korTTY loads the policy exclusively from the `policy/` folder of its installatio
 The enforcement model relies on the operating system's file permissions: the installation directory must be writable only by administrators, which is the default for the locations above. korTTY additionally logs a warning when the active policy file is writable by the current user. During development (never in a packaged installation) a policy can be tested with `-Dkortty.policy.file=/path/to/policy.toml`.
 
 If the file exists but cannot be parsed or contains an invalid value, korTTY starts in a fail-safe lockdown: every policy-controllable feature is denied, no server connection is allowed, every terminal paste with a line break asks for confirmation, programs cannot put text on the clipboard with OSC 52, the previous session is not reopened at startup, the output of terminal panes is not saved for it, and a startup dialog names the file and the exact error position. A typo can therefore never silently disable enforcement. One invalid rule rejects the entire file; unknown keys only produce log warnings, so a policy written for a newer korTTY does not lock out users of an older version. This holds for `[rule.ai-memory]` too: an unknown key there is logged and ignored, so check the log after you change that table.
+
+## Managed rule profiles
+
+In the server console, open the enrolled user's device trust details. Place the supplied server URL, device ID and public signing key in `policy/enterprise-trust.properties` beside the installation policy. Protect this file and its directory with administrator permissions. The device token stays in the user's separate access configuration.
+
+The client checks the signature and device binding before using a profile, including at startup. The server evaluates current group and organisation membership. The local installation policy supplies an additional restriction. The Enterprise tab reports application errors and settings awaiting a restart.
+
+When the offline period expires, the last confirmed rules still apply. An administrator can additionally block new connections and reconnects until the next successful refresh. A device awaiting its first verified profile starts with restricted access.
 
 ## Users, groups and rule precedence
 

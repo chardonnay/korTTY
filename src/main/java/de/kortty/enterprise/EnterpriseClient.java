@@ -29,7 +29,8 @@ public final class EnterpriseClient {
             String login,
             List<Item> connections,
             List<Item> messages,
-            List<Delivery> deliveries) {}
+            List<Delivery> deliveries,
+            ManagedProfiles.Envelope policy) {}
 
     public static final Path CONFIG =
             Path.of(
@@ -142,6 +143,7 @@ public final class EnterpriseClient {
                 || !Set.of("", "/").contains(uri.getPath())
                 || !token.matches("[A-Za-z0-9_-]{43}"))
             throw new IOException("Invalid enterprise configuration");
+        ManagedProfiles.checkOrigin(uri);
         return new Access(uri, token);
     }
 
@@ -159,6 +161,8 @@ public final class EnterpriseClient {
                                         : HttpRequest.BodyPublishers.ofString(json.toJson(data)))
                         .build();
         var res = http.send(req, HttpResponse.BodyHandlers.ofString());
+        if ("sync".equals(path) && (res.statusCode() == 401 || res.statusCode() == 403))
+            ManagedProfiles.denied();
         if (res.statusCode() != 200) throw new IOException("HTTP " + res.statusCode());
         return json.fromJson(res.body(), type);
     }
@@ -169,13 +173,29 @@ public final class EnterpriseClient {
             received = List.of();
             priorToken = a.token;
         }
-        Bundle b =
-                request(
-                        a,
-                        "POST",
-                        "sync",
-                        Map.of("os", System.getProperty("os.name"), "received", received),
-                        Bundle.class);
+        String nonce = UUID.randomUUID().toString();
+        var contact = new HashMap<String, Object>();
+        contact.put("os", System.getProperty("os.name"));
+        contact.put("received", received);
+        ManagedProfiles.request(contact, nonce);
+        Bundle b = request(a, "POST", "sync", contact, Bundle.class);
+        ManagedProfiles.accept(
+                b.policy(),
+                nonce,
+                revision -> {
+                    try {
+                        request(
+                                a,
+                                "POST",
+                                "profile-received",
+                                Map.of("revision", revision),
+                                Map.class);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    } catch (IOException unavailable) {
+                        /* The next authenticated heartbeat confirms storage too. */
+                    }
+                });
         Path dir = KorTTYApplication.getConfigDirectory().resolve("enterprise");
         Files.createDirectories(dir);
         Path tmp = Files.createTempFile(dir, "sync-", ".tmp");

@@ -4,14 +4,14 @@ title: Richtlinienkonfiguration
 
 # Richtlinienkonfiguration
 
-In verwalteten Umgebungen kann ein Administrator korTTY über eine einzige TOML-Datei, `kortty-policy.toml`, die im Installationsverzeichnis abgelegt wird, einschränken oder vorkonfigurieren. Benutzer können es nicht ändern oder umgehen: Die Datei wird nur aus dem vom Administrator beschreibbaren Installationsordner gelesen, gesperrte Einstellungen werden ausgegraut mit dem Hinweis „Von Ihrer Organisation verwaltet“ angezeigt und die manuelle Bearbeitung von `global-settings.xml` wird beim nächsten Laden rückgängig gemacht. In diesem Kapitel wird erläutert, wo sich die Datei befindet, wie Regeln auf Benutzer, Gruppen und Server abzielen und alle verfügbaren Parameter anhand von Beispielen dokumentiert werden.
+Administratoren können eine lokale Installationsrichtlinie festlegen, signierte Regelprofile vom korTTY-Server verteilen oder beide Möglichkeiten kombinieren. Dieses Kapitel beschreibt die nativen TOML-Einstellungen und die Vertrauenskonfiguration für verwaltete Profile.
 
 !!! note
-    Ohne `kortty-policy.toml` ändert sich nichts – korTTY verhält sich genauso wie zuvor. Bei der ausgelieferten Vorlage `policy/kortty-policy.toml.example` handelt es sich um eine vollständig kommentierte Vorlage, bei der alles deaktiviert ist.
+    Eine Installation ohne lokale Richtlinie und ohne Vertrauenskonfiguration verwendet die Benutzereinstellungen. Das kommentierte Beispiel befindet sich unter `policy/kortty-policy.toml.example`.
 
 ## Dateispeicherort und Sicherheitsmodell
 
-korTTY lädt die Richtlinie ausschließlich aus dem Ordner `policy/` seines Installationsverzeichnisses – dem Ordner, der auch die Anwendungs-JAR-Datei enthält – und niemals aus `~/.kortty/` oder einem anderen vom Benutzer beschreibbaren Speicherort. Eine kopierfertige Vorlage wird als `policy/kortty-policy.toml.example` geliefert; Kopieren Sie es nach `kortty-policy.toml` im selben Ordner und starten Sie korTTY neu (es gibt kein Hot-Reload).
+korTTY liest die lokale TOML-Richtlinie aus dem Installationsverzeichnis `policy/`. Kopiere das Beispiel in diesem Ordner nach `kortty-policy.toml` und starte korTTY neu, damit Änderungen an der lokalen Datei wirksam werden.
 
 | Plattform | Speicherort der Richtliniendatei |
 | --- | --- |
@@ -22,6 +22,14 @@ korTTY lädt die Richtlinie ausschließlich aus dem Ordner `policy/` seines Inst
 Das Durchsetzungsmodell basiert auf den Dateiberechtigungen des Betriebssystems: Das Installationsverzeichnis darf nur von Administratoren beschreibbar sein, was für die oben genannten Speicherorte die Standardeinstellung ist. korTTY protokolliert zusätzlich eine Warnung, wenn die aktive Richtliniendatei vom aktuellen Benutzer beschreibbar ist. Während der Entwicklung (niemals in einer Paketinstallation) kann eine Richtlinie mit `-Dkortty.policy.file=/path/to/policy.toml` getestet werden.
 
 Wenn die Datei existiert, aber nicht geparst werden kann oder einen ungültigen Wert enthält, startet korTTY im Fail-Safe-Sperrenmodus: Jede durch die Richtlinie steuerbare Funktion wird verweigert, keine Serververbindung ist erlaubt, jedes Einfügen in ein Terminal mit Zeilenumbruch verlangt eine Bestätigung, Programme können mit OSC 52 keinen Text in die Zwischenablage legen, die vorherige Sitzung wird beim Start nicht wiederhergestellt, die Ausgabe von Terminalfenstern wird dafür nicht gespeichert, und ein Startdialog benennt die Datei und die genaue Fehlerposition. Ein Tippfehler kann die Durchsetzung daher niemals stillschweigend deaktivieren. Eine einzige ungültige Regel verwirft die gesamte Datei; unbekannte Schlüssel erzeugen lediglich Warnungen im Protokoll, sodass eine für eine neuere korTTY-Version erstellte Richtlinie Benutzer einer älteren Version nicht sperrt. Dies gilt auch für `[rule.ai-memory]`: Ein unbekannter Schlüssel dort wird protokolliert und ignoriert, prüfen Sie daher das Protokoll, nachdem Sie diese Tabelle geändert haben.
+
+## Verwaltete Regelprofile
+
+Öffne in der Serverkonsole die Angaben zum Gerätevertrauen des registrierten Benutzers. Hinterlege die bereitgestellte Serveradresse, die Gerätekennung und den öffentlichen Signaturschlüssel in `policy/enterprise-trust.properties` neben der Installationsrichtlinie. Schütze diese Datei und ihr Verzeichnis mit Administratorrechten. Das Gerätetoken bleibt in der separaten Zugangskonfiguration des Benutzers.
+
+Der Client prüft Signatur und Gerätebindung vor der Verwendung eines Profils, auch beim Start. Der Server wertet die aktuellen Gruppen- und Organisationszugehörigkeiten aus. Die lokale Installationsrichtlinie begrenzt den Zugriff zusätzlich. Der Enterprise-Tab meldet Anwendungsfehler und Einstellungen, die einen Neustart erfordern.
+
+Nach Ablauf der Offlinefrist gelten die zuletzt bestätigten Regeln weiter. Administratoren können zusätzlich neue Verbindungen und Wiederverbindungen bis zum nächsten erfolgreichen Abgleich sperren. Ein Gerät, das auf sein erstes verifiziertes Profil wartet, startet mit eingeschränktem Zugriff.
 
 ## Benutzer, Gruppen und Regelpriorität
 

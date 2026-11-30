@@ -79,6 +79,16 @@ public final class PolicyLocator {
         return jpackageAppPath != null && !jpackageAppPath.isBlank();
     }
 
+    /** Trust for managed profiles is provisioned beside the administrator's local policy. */
+    public static Optional<Path> managedTrust() {
+        if (!isPackagedBuild()) {
+            String explicit = System.getProperty("kortty.enterprise.trust", "");
+            if (!explicit.isBlank()) return Optional.of(Path.of(explicit));
+        }
+        return installCandidates().stream().map(p -> p.resolveSibling("enterprise-trust.properties"))
+            .filter(p -> Files.exists(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)).findFirst();
+    }
+
     private static List<Path> installCandidates() {
         List<Path> candidates = new ArrayList<>();
         try {
