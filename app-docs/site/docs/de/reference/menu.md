@@ -4,6 +4,8 @@ Jeder Eintrag in der Menüleiste von korTTY, mit seiner Tastenkombination (wenn 
 
 ## Datei
 
+Wenn die Bestätigung zum Schließen aller Tabs geöffnet ist, bleiben beim Abbrechen alle Tabs und ihre aktive Verbindung geöffnet.
+
 | Element | Verknüpfung | Beschreibung |
 | --- | --- | --- |
 | Neuer Tab | ++ctrl+t++ | Öffnen Sie die Schnellverbindung in einem neuen Terminal-Tab |

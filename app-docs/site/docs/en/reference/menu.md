@@ -4,6 +4,8 @@ Every item in korTTY's menu bar, with its shortcut (where defined) and what it d
 
 ## File
 
+When the confirmation to close all tabs is open, cancelling it keeps every tab and its active connection open.
+
 | Item | Shortcut | Description |
 | --- | --- | --- |
 | New Tab | ++ctrl+t++ | Open Quick Connect in a new terminal tab |

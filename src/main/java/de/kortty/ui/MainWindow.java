@@ -549,6 +549,8 @@ public class MainWindow {
     /** File › Restore Previous Session in every menu bar of this window. */
     private final List<MenuItem> restorePreviousSessionMenuItems = new ArrayList<>();
     private Runnable powerManagementStateListener;
+    // FX thread only. Native menu and quit events can still arrive while a confirmation is open.
+    private static boolean closeRequestPending;
     private static volatile boolean applicationQuitRequested = false;
     private static volatile boolean schedulerDrainApproved = false;
     private static volatile boolean schedulerDrainInProgress = false;
@@ -5072,6 +5074,25 @@ public class MainWindow {
     }
 
     public static void requestApplicationQuit() {
+        scheduleCloseRequest(MainWindow::confirmAndQuitApplication);
+    }
+
+    private static void scheduleCloseRequest(Runnable close) {
+        if (closeRequestPending) {
+            return;
+        }
+        closeRequestPending = true;
+        // Let the native menu/quit callback or previous dialog finish before asking another question.
+        Platform.runLater(() -> {
+            try {
+                close.run();
+            } finally {
+                closeRequestPending = false;
+            }
+        });
+    }
+
+    private static void confirmAndQuitApplication() {
         MainWindow promptWindow = getFocusedOrLastOpenWindow();
         if (maybeHandleSchedulerDrainBeforeExit(promptWindow, MainWindow::requestApplicationQuit)) {
             return;
@@ -5811,22 +5832,38 @@ public class MainWindow {
      * Asks the user for confirmation and then closes all tabs (without further prompts).
      */
     private void confirmAndCloseAllTabs() {
+        if (closeRequestPending) {
+            return;
+        }
         long closableCount = tabPane.getTabs().stream().filter(Tab::isClosable).count();
         if (closableCount == 0) return;
         GlobalSettings globalSettings = app.getGlobalSettingsManager().getSettings();
         boolean skipConfirmation = globalSettings != null
             && globalSettings.isCloseActiveTerminalWindowsWithoutConfirmation();
         if (skipConfirmation) {
-            closeAllTabsGuarded();
+            scheduleCloseRequest(this::closeAllTabsGuarded);
             return;
         }
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.initOwner(stage);
         DialogThemeHelper.applyTheme(alert);
         alert.setTitle(I18n.get("dialog.closeAllTabs.title"));
         alert.setHeaderText(I18n.get("dialog.closeAllTabs.header"));
         alert.setContentText(I18n.get("dialog.closeAllTabs.content"));
-        if (alert.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
-        closeAllTabsGuarded();
+        alert.setOnHidden(event -> {
+            closeRequestPending = false;
+            if (alert.getResult() == ButtonType.OK) {
+                scheduleCloseRequest(this::closeAllTabsGuarded);
+            }
+        });
+        // Keep modality, but return from the menu action so Glass can paint and dispatch input.
+        closeRequestPending = true;
+        try {
+            alert.show();
+        } catch (RuntimeException | Error failure) {
+            closeRequestPending = false;
+            throw failure;
+        }
     }
 
     /**
@@ -5836,6 +5873,9 @@ public class MainWindow {
      * @return {@code true} when the tabs were closed
      */
     private boolean closeAllTabsGuarded() {
+        if (!stage.isShowing()) {
+            return false;
+        }
         if (!confirmHostedTabsClose()) {
             return false;
         }
@@ -5969,6 +6009,7 @@ public class MainWindow {
         
         // Show confirmation for active connections
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.initOwner(stage);
         DialogThemeHelper.applyTheme(alert);
         alert.setTitle(I18n.get("dialog.closeWindow"));
         alert.setHeaderText(I18n.get("dialog.activeConnections"));

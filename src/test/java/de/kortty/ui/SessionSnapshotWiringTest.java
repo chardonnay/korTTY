@@ -23,7 +23,7 @@ class SessionSnapshotWiringTest {
 
     @Test
     void quitWritesAndSealsTheSnapshotBeforeTheFirstWindowCloses() throws IOException {
-        String quit = methodBody(read(MAIN_WINDOW), "public static void requestApplicationQuit() {");
+        String quit = methodBody(read(MAIN_WINDOW), "private static void confirmAndQuitApplication() {");
 
         int approved = quit.indexOf("applicationQuitRequested = true;\n        // Every window agreed");
         int seal = quit.indexOf("sealSessionSnapshotForExit();");
