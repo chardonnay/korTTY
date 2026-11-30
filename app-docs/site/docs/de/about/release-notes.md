@@ -19,6 +19,8 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ### Terminal
 
+- Unter macOS bleibt die Bestätigung von **Alle Tabs schließen** an das Hauptfenster angehängt. Wiederholte Beendigungsanfragen teilen sich eine einzige Bestätigungssequenz.
+
 - Der Menüeintrag **Auf Inaktivität überwachen** hat in allen unterstützten Sprachen eine neue Bezeichnung. Sie erscheint im Terminal-Tab-Menü, in der Befehlspalette und in den Benachrichtigungseinstellungen.
 - Beim Export ausgewählter Logzeilen bleiben die Formatoptionen bis zur Bestätigung geöffnet. So können Sie ausgewählte JSON-Einträge in XML umwandeln, bevor Sie den Speicherort wählen.
 - Der Dialog zum Exportieren von Logdateien öffnet sich so groß, dass alle Optionen sichtbar sind, sofern der Bildschirm genügend Platz bietet.

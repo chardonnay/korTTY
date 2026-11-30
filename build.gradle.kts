@@ -4524,3 +4524,11 @@ tasks.register<JavaExec>("connectionEditorOwnerSmoke") {
     mainClass.set("de.kortty.ui.ConnectionEditorOwnerSmoke")
     classpath = sourceSets.test.get().runtimeClasspath
 }
+
+tasks.register<JavaExec>("closeConfirmationSmoke") {
+    group = "verification"
+    description = "Checks Close All Tabs, cancellation and repeated close requests in a live window."
+    dependsOn(tasks.testClasses)
+    mainClass.set("de.kortty.ui.CloseConfirmationSmoke")
+    classpath = sourceSets.test.get().runtimeClasspath
+}
