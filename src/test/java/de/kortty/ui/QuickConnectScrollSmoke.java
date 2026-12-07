@@ -130,6 +130,7 @@ public final class QuickConnectScrollSmoke {
 
         Node form = scrollPane.getContent();
         double collapsedContent = form.getLayoutBounds().getHeight();
+        verifySerialLayout(dialog, form);
         System.out.println("collapsed: paneHeight=" + Math.round(paneHeight)
             + " content=" + Math.round(collapsedContent)
             + " viewport=" + Math.round(viewport) + " screen=" + Math.round(screenHeight));
@@ -207,6 +208,29 @@ public final class QuickConnectScrollSmoke {
         System.out.println("Snapshot written: " + outFile.getAbsolutePath());
 
         verifyTelnetForms(dialog, tempDir);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void verifySerialLayout(QuickConnectDialog dialog, Node form) throws Exception {
+        var protocol = (ComboBox<ConnectionProtocol>) field(dialog, "protocolCombo");
+        var baud = (ComboBox<?>) field(field(dialog, "serialEditor"), "baudCombo");
+        Parent serialGrid = baud.getParent();
+        double sshHeight = form.prefHeight(WIDTH);
+        for (ConnectionProtocol choice : protocol.getItems()) {
+            protocol.setValue(choice);
+            boolean serial = choice == ConnectionProtocol.SERIAL;
+            if (serialGrid.isVisible() != serial || serialGrid.isManaged() != serial) {
+                throw new IllegalStateException("Incorrect serial settings visibility for " + choice);
+            }
+        }
+        protocol.setValue(ConnectionProtocol.SERIAL);
+        if (form.prefHeight(WIDTH) < sshHeight + serialGrid.prefHeight(WIDTH)) {
+            throw new IllegalStateException("Choosing Serial must expand the form to fit its settings");
+        }
+        protocol.setValue(ConnectionProtocol.SSH_TCP);
+        if (form.prefHeight(WIDTH) != sshHeight) {
+            throw new IllegalStateException("Switching back to SSH must restore the compact form height");
+        }
     }
 
     @SuppressWarnings("unchecked")
