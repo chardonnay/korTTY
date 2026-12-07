@@ -62,7 +62,8 @@ for arch in x86_64 aarch64; do
   expected="kortty-0.0.0-1-${arch}.pkg.tar.zst"
   test -f "$output/$expected"
   test "$(find "$output" -maxdepth 1 -type f -name '*.pkg.tar.zst' | wc -l)" -eq 1
-  if find "$output" -maxdepth 1 -type f -name '*-debug-*.pkg.tar.zst' -print -quit | grep -q .; then
+  debug_package=$(find "$output" -maxdepth 1 -type f -name '*-debug-*.pkg.tar.zst' -print -quit)
+  if [[ -n "$debug_package" ]]; then
     echo "Debug package unexpectedly produced for $arch." >&2
     exit 1
   fi

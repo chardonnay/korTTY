@@ -11,6 +11,7 @@ What changed in the current release. The version this guide was built for is sho
 ### Connections
 
 - Quick Connect and the Connection Manager support Telnet profiles for network terminals and legacy console servers. The tab identifies Telnet as unencrypted, and administrators can disable it in enterprise policy.
+- Quick Connect now shows serial port and line settings only when you select the Serial protocol.
 
 ### Security
 
