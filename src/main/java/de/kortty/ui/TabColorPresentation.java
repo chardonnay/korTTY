@@ -16,7 +16,7 @@ import java.util.Locale;
 
 /**
  * How a connection's tab color looks on a terminal tab: a small dot in the tab header (the tab's
- * graphic), named in the tab's tooltip and in the dot's accessible text together with where it comes
+ * graphic), named in the dot's accessible text together with where it comes
  * from (the connection, its group or its credential environment) so the color is never the only cue,
  * and optionally a frame of that color around the terminal. The tab's style stays with the
  * connection-status colors (connecting, failed), which a connection color must never overwrite.
@@ -32,10 +32,10 @@ final class TabColorPresentation {
     /** Style class of the color dot, for app designs that want to restyle it. */
     static final String SWATCH_STYLE_CLASS = "tab-connection-color";
 
-    /** The longest environment name a tab's tooltip shows, in characters. */
+    /** The longest environment name the dot's accessible text includes, in characters. */
     static final int MAX_ENVIRONMENT_NAME_LENGTH = 60;
 
-    /** The longest group path a tab's tooltip shows, in characters. */
+    /** The longest group path the dot's accessible text includes, in characters. */
     static final int MAX_GROUP_NAME_LENGTH = 80;
 
     private TabColorPresentation() {
@@ -99,13 +99,13 @@ final class TabColorPresentation {
                 Math.round(color.getBlue() * 255));
     }
 
-    /** The i18n key naming {@code family} in the tab's tooltip, for example {@code tab.tooltip.color.red}. */
+    /** The i18n key naming {@code family} in the UI language, for example {@code tab.tooltip.color.red}. */
     static String familyKey(ConnectionColorSupport.Family family) {
         return "tab.tooltip.color." + family.name().toLowerCase(Locale.ROOT);
     }
 
     /**
-     * The name of the credential environment a tab's color comes from, as its tooltip shows it:
+     * The name of the credential environment a tab's color comes from, for its accessible text:
      * the display name with control and bidi characters removed and capped at
      * {@link #MAX_ENVIRONMENT_NAME_LENGTH} characters, or the environment's id when nothing visible
      * is left of the name.
@@ -116,7 +116,7 @@ final class TabColorPresentation {
     }
 
     /**
-     * The group a tab's color comes from, as its tooltip shows it: the group's path
+     * The group a tab's color comes from, for its accessible text: the group's path
      * ({@code Work/Production}) with control and bidi characters removed and capped at
      * {@link #MAX_GROUP_NAME_LENGTH} characters.
      */
@@ -125,7 +125,7 @@ final class TabColorPresentation {
     }
 
     /**
-     * The i18n key of the tooltip line that names a tab's color and where it comes from: set on the
+     * The i18n key of the accessible text that names a tab's color and where it comes from: set on the
      * connection ({@code null} counts as that), from its group or from its credential environment.
      */
     static String colorLineKey(ConnectionColorSupport.Source source) {
@@ -140,7 +140,7 @@ final class TabColorPresentation {
     }
 
     /**
-     * The tooltip line that names a tab's color by {@code familyName} and {@code hex} and says where
+     * The description that names a tab's color by {@code familyName} and {@code hex} and says where
      * it comes from; {@code sourceName} is the group or environment ({@link #groupLabel},
      * {@link #environmentLabel}) and is not used for a color set on the connection.
      */
@@ -153,7 +153,7 @@ final class TabColorPresentation {
 
     /**
      * The text that explains a colored tab: the connection line, then the color line, joined by
-     * {@code separator} (a line break for the tooltip, a comma for screen readers). A blank
+     * {@code separator} (a comma for the color dot's accessible text). A blank
      * connection line is left out.
      */
     static String describe(String colorLine, String connectionLine, String separator) {

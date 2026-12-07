@@ -116,6 +116,14 @@ class GlobalSettingsTabSettingsTest {
         assertThat(settings.isTabSwitchMostRecentFirst()).isFalse();
     }
 
+    @Test
+    void existingSettingsGroupTabsAndTheOptOutSurvivesRestart() throws Exception {
+        GlobalSettings settings = unmarshal("<globalSettings/>");
+        assertThat(settings.isTabGroupingEnabled()).isTrue();
+        settings.setTabGroupingEnabled(false);
+        assertThat(roundTrip(settings).isTabGroupingEnabled()).isFalse();
+    }
+
     private static GlobalSettings roundTrip(GlobalSettings settings) throws Exception {
         return unmarshal(marshal(settings));
     }

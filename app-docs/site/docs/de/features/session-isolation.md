@@ -68,6 +68,10 @@ Ein Session-Journal vermerkt bei jedem Verbindungsaufbau die Isolation der Sitzu
 | Schild mit Ausrufezeichen (bernsteinfarben) | Eine Sandbox wurde angefordert, ist aber nicht aktiv, zum Beispiel weil `bwrap` fehlt; die Sitzung läuft im eigenen Prozess, und der Tooltip sagt, warum. |
 | Spion (violett) | Eine Inkognito-Sitzung (siehe unten). |
 
+Wenn Sie auf einen Terminal-Tab zeigen, sehen Sie drei Symbole mit ihrem Status: den Spion für **Inkognito**, das ausgefüllte Schild für **Sandbox** und den Schildumriss für **Eigener Prozess**. Ein Strich bedeutet, dass der Bereich seine Isolation noch nicht gemeldet hat. Bei geteilten Tabs bedeutet beispielsweise *1/2*, dass einer von zwei gemeldeten Bereichen diesen Schutz hat.
+
+![Terminal tab tooltip with the incognito, sandbox and own-process icons](../assets/screenshots/main/tab-isolation-tooltip.png)
+
 Bei geteilten Bereichen zeigt das Schild den am wenigsten isolierten Bereich, nur eine fehlende Sandbox zeigt immer das Warnzeichen; der Tooltip des Tabs zählt dann, wie viele Bereiche in einer Sandbox laufen, im eigenen Prozess, ohne die angeforderte Sandbox und ohne Isolation. Screenreader lesen dieselben Texte.
 
 ## Strenger Terminal-Modus

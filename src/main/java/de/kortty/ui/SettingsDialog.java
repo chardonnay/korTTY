@@ -273,6 +273,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
     private final Slider toolbarIconSizeSlider;
     private final CheckBox rememberDashboardStateCheck;
     private final CheckBox openToolWindowsAsTabsCheck;
+    private final CheckBox tabGroupingCheck;
     private final CheckBox connectionColorBorderCheck;
     private final CheckBox splitPaneFocusRingCheck;
     private final CheckBox tabTitleFromShellCheck;
@@ -1843,6 +1844,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         tabsHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 0.9231em;");
         windowGrid.add(tabsHeader, 0, windowRow++, 2, 1);
 
+        tabGroupingCheck = new CheckBox(I18n.get("settings.window.tabGrouping"));
+        tabGroupingCheck.setSelected(globalSettings == null || globalSettings.isTabGroupingEnabled());
+        windowGrid.add(tabGroupingCheck, 0, windowRow++, 2, 1);
+
         connectionColorBorderCheck = new CheckBox(I18n.get("settings.window.connectionColorBorder"));
         connectionColorBorderCheck.setSelected(globalSettings == null || globalSettings.isConnectionColorBorderEnabled());
         connectionColorBorderCheck.setTooltip(new Tooltip(I18n.get("settings.window.connectionColorBorder.tooltip")));
@@ -3226,6 +3231,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             globalSettings.setRememberWindowGeometry(rememberWindowGeometryCheck.isSelected());
             globalSettings.setRememberDashboardState(rememberDashboardStateCheck.isSelected());
             globalSettings.setOpenToolWindowsAsTabs(openToolWindowsAsTabsCheck.isSelected());
+            globalSettings.setTabGroupingEnabled(tabGroupingCheck.isSelected());
             globalSettings.setConnectionColorBorderEnabled(connectionColorBorderCheck.isSelected());
             globalSettings.setSplitPaneFocusRingEnabled(splitPaneFocusRingCheck.isSelected());
             globalSettings.setTabTitleFromShellEnabled(tabTitleFromShellCheck.isSelected());

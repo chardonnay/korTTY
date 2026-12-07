@@ -20,6 +20,10 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ### Terminal
 
+- Eine beschriftete Klammer über benachbarten Sitzungen zeigt ihre Tab-Gruppe. Klicken Sie mit der rechten Maustaste auf die Tab-Leiste und wählen Sie **Tabs in der Tab-Leiste gruppieren**. Dieselbe Option finden Sie in den Fenstereinstellungen. Im Dashboard verbinden Baumlinien die Sitzungen mit ihrer Gruppe. Die aktive Sitzung ist hervorgehoben und hat eine Schließen-Schaltfläche.
+- Der Tooltip eines Terminal-Tabs zeigt Symbole und den aktuellen Status für Inkognito, Sandbox und eigenen Prozess.
+- Wenn Sie auf einen Terminal-Tab zeigen, sehen Sie seine Verbindung sowie das lokale Erstellungsdatum und die Uhrzeit.
+
 - Unter macOS bleibt die Bestätigung von **Alle Tabs schließen** an das Hauptfenster angehängt. Wiederholte Beendigungsanfragen teilen sich eine einzige Bestätigungssequenz.
 
 - Der Menüeintrag **Auf Inaktivität überwachen** hat in allen unterstützten Sprachen eine neue Bezeichnung. Sie erscheint im Terminal-Tab-Menü, in der Befehlspalette und in den Benachrichtigungseinstellungen.

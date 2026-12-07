@@ -163,6 +163,9 @@ public class GlobalSettings {
     @XmlElement
     private boolean openToolWindowsAsTabs = false; // Open management tool windows as tabs in the main window
 
+    @XmlElement
+    private boolean tabGroupingEnabled = true;
+
     // A 3 px frame in the connection's tab color around its terminal. Only connections with a tab
     // color get one; the dot on the tab shows either way. A settings file without it keeps it on.
     @XmlElement
@@ -1941,6 +1944,14 @@ public class GlobalSettings {
 
     public void setOpenToolWindowsAsTabs(boolean openToolWindowsAsTabs) {
         this.openToolWindowsAsTabs = openToolWindowsAsTabs;
+    }
+
+    public boolean isTabGroupingEnabled() {
+        return tabGroupingEnabled;
+    }
+
+    public void setTabGroupingEnabled(boolean enabled) {
+        tabGroupingEnabled = enabled;
     }
 
     /** Whether the terminal of a connection with a tab color is framed in that color (Window settings). */

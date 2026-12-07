@@ -22,7 +22,7 @@ Programme läuten die Terminalglocke mit dem Steuerzeichen BEL (++ctrl+g++): `ba
 
 ### Glockenmarkierung am Tab
 
-Wenn die Glocke in einem Tab läutet, den Sie gerade nicht ansehen, zeigt der Tab 🔔 in seinem Titel, nach dem Coding-Agent-Symbol und vor dem Präfix `[group]`, zum Beispiel `⚡ 🔔 [Ops] web-01`. Wenn Sie auf den Tab zeigen, steht in seinem Tooltip *Die Glocke hat geläutet, während Sie diesen Tab nicht angesehen haben.*, sodass die Markierung auch in Worten erklärt ist.
+Wenn in einem Tab im Hintergrund die Terminalglocke läutet, erscheint 🔔 im Titel hinter dem Symbol des Coding-Agenten und vor dem Sitzungsnamen, zum Beispiel `⚡ 🔔 web-01`. Der Tooltip erklärt die Markierung mit dem Hinweis *Die Terminalglocke hat geläutet, während Sie diesen Tab nicht angesehen haben.*
 
 Die Markierung verschwindet, sobald Sie den Tab ansehen: Wählen Sie ihn aus oder holen Sie sein Fenster in den Vordergrund. Eine Glocke in dem Tab, den Sie gerade ansehen, hinterlässt keine Markierung. Die Markierung ist immer aktiv und macht kein Geräusch, daher hat sie keine eigene Einstellung. Viele Glockensignale kurz hintereinander, etwa von `cat` auf eine Binärdatei, zählen als eines.
 

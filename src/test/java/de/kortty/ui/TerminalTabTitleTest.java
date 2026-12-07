@@ -14,7 +14,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 /**
- * A renamed terminal tab: the title is built from ordered slots (badges, group, name, suffix), the
+ * A renamed terminal tab: the title is built from ordered slots (badges, name, suffix), the
  * custom name replaces only the connection's name, and that name is what the coding-agent panel,
  * the Control API and projects see. The pure parts are tested directly; the wiring is pinned
  * against the source, since neither {@link TerminalTab} nor {@link MainWindow} can be built without
@@ -26,40 +26,35 @@ class TerminalTabTitleTest {
 
     @DataProvider
     Object[][] slotCombinations() {
-        // badge, group, name, suffix, expected
+        // badge, name, suffix, expected
         return new Object[][] {
-            {"", null, "prod-db", "", "prod-db"},
-            {"⚡", null, "prod-db", "", "⚡ prod-db"},
-            {"", "Ops", "prod-db", "", "[Ops] prod-db"},
-            {"", null, "prod-db", " (DISCONNECT)", "prod-db (DISCONNECT)"},
-            {"⚡", "Ops", "prod-db", "", "⚡ [Ops] prod-db"},
-            {"⚡", null, "prod-db", " (DISCONNECT)", "⚡ prod-db (DISCONNECT)"},
-            {"", "Ops", "prod-db", " (DISCONNECT)", "[Ops] prod-db (DISCONNECT)"},
-            {"✋", "Ops", "prod-db", " (DISCONNECT)", "✋ [Ops] prod-db (DISCONNECT)"},
-            {"", "   ", "prod-db", "", "prod-db"},
-            {null, null, "prod-db", null, "prod-db"},
+            {"", "prod-db", "", "prod-db"},
+            {"⚡", "prod-db", "", "⚡ prod-db"},
+            {"", "prod-db", " (DISCONNECT)", "prod-db (DISCONNECT)"},
+            {"✋", "prod-db", " (DISCONNECT)", "✋ prod-db (DISCONNECT)"},
+            {null, null, null, ""},
         };
     }
 
     @Test(dataProvider = "slotCombinations")
     void composeTitlePutsTheSlotsInOrderAndLeavesEmptyOnesOut(
-            String badge, String group, String name, String suffix, String expected) {
-        assertThat(TerminalTab.composeTitle(Arrays.asList(badge), group, name, suffix)).isEqualTo(expected);
+            String badge, String name, String suffix, String expected) {
+        assertThat(TerminalTab.composeTitle(Arrays.asList(badge), name, suffix)).isEqualTo(expected);
     }
 
     @Test
     void laterBadgesFollowTheAgentStatusInSlotOrder() {
-        assertThat(TerminalTab.composeTitle(List.of("⚡", "●"), "Ops", "web", "")).isEqualTo("⚡ ● [Ops] web");
-        assertThat(TerminalTab.composeTitle(List.of("", "●"), null, "web", "")).isEqualTo("● web");
-        assertThat(TerminalTab.composeTitle(null, null, "web", "")).isEqualTo("web");
-        assertThat(TerminalTab.composeTitle(List.of(), null, null, " (DISCONNECT)")).isEqualTo(" (DISCONNECT)");
+        assertThat(TerminalTab.composeTitle(List.of("⚡", "●"), "web", "")).isEqualTo("⚡ ● web");
+        assertThat(TerminalTab.composeTitle(List.of("", "●"), "web", "")).isEqualTo("● web");
+        assertThat(TerminalTab.composeTitle(null, "web", "")).isEqualTo("web");
+        assertThat(TerminalTab.composeTitle(List.of(), null, " (DISCONNECT)")).isEqualTo(" (DISCONNECT)");
     }
 
     @Test
     void theCustomTitleReplacesOnlyTheConnectionName() {
         String name = TerminalTab.effectiveTitle("Billing primary", null, "db-07", "root", "10.0.0.7");
-        assertThat(TerminalTab.composeTitle(List.of("⚡"), "Ops", name, " (DISCONNECT)"))
-            .isEqualTo("⚡ [Ops] Billing primary (DISCONNECT)");
+        assertThat(TerminalTab.composeTitle(List.of("⚡"), name, " (DISCONNECT)"))
+            .isEqualTo("⚡ Billing primary (DISCONNECT)");
     }
 
     @Test
@@ -97,9 +92,9 @@ class TerminalTabTitleTest {
     @Test
     void theShellTitleFillsOnlyTheNameSlot() {
         String name = TerminalTab.effectiveTitle(null, "root@db7: ~", "db-07", "root", "db7");
-        assertWithMessage("the badges, the group and the status suffix stay around a title from the shell")
-            .that(TerminalTab.composeTitle(List.of("⚡"), "Ops", name, " (DISCONNECT)"))
-            .isEqualTo("⚡ [Ops] root@db7: ~ (DISCONNECT)");
+        assertWithMessage("the badges and the status suffix stay around a title from the shell")
+            .that(TerminalTab.composeTitle(List.of("⚡"), name, " (DISCONNECT)"))
+            .isEqualTo("⚡ root@db7: ~ (DISCONNECT)");
     }
 
     @Test
@@ -135,49 +130,12 @@ class TerminalTabTitleTest {
     }
 
     @Test
-    void theTooltipNamesTheConnectionWhenTheShellNamesTheTab() {
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", null, null)).isNull();
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", " ", "")).isNull();
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", "Title set by the shell; the connection is named db-07", null))
-            .isEqualTo("Connection: root@db7\nTitle set by the shell; the connection is named db-07");
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", null, "Tab color: red (#D32F2F)"))
-            .isEqualTo("Connection: root@db7\nTab color: red (#D32F2F)");
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", "Title set by the shell", "Tab color: red"))
-            .isEqualTo("Connection: root@db7\nTitle set by the shell\nTab color: red");
-        assertThat(TerminalTab.tooltipText(null, "Title set by the shell", null)).isEqualTo("Title set by the shell");
-    }
-
-    @Test
     void theAttentionMarkFollowsTheAgentStatusAndExplainsItselfInTheTooltip() {
-        assertThat(TerminalTab.composeTitle(List.of("⚡", TerminalTab.ATTENTION_BADGE), "Ops", "web", " (DISCONNECT)"))
-            .isEqualTo("⚡ 🔔 [Ops] web (DISCONNECT)");
-        assertThat(TerminalTab.composeTitle(List.of("", TerminalTab.ATTENTION_BADGE), null, "web", ""))
+        assertThat(TerminalTab.composeTitle(List.of("⚡", TerminalTab.ATTENTION_BADGE), "web", " (DISCONNECT)"))
+            .isEqualTo("⚡ 🔔 web (DISCONNECT)");
+        assertThat(TerminalTab.composeTitle(List.of("", TerminalTab.ATTENTION_BADGE), "web", ""))
             .isEqualTo("🔔 web");
 
-        String bell = "The bell rang while you were not looking at this tab.";
-        assertWithMessage("the reason explains the mark in words and makes a tooltip on its own")
-            .that(TerminalTab.tooltipText("Connection: root@db7", null, null, bell))
-            .isEqualTo("Connection: root@db7\n" + bell);
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", "Title set by the shell", "Tab color: red", bell))
-            .isEqualTo("Connection: root@db7\nTitle set by the shell\nTab color: red\n" + bell);
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", null, null, " ")).isNull();
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", null, null, null)).isNull();
-    }
-
-    @Test
-    void splitPanesOfAnotherColorAreListedAfterTheTabColorAndMakeATooltipOnTheirOwn() {
-        String panes = "Split panes with a different color: db-prod – red (#D32F2F)";
-
-        assertWithMessage("a production pane in an uncolored tab is named when you point at the tab")
-            .that(TerminalTab.tooltipText("Connection: anna@dev1", null, null, panes, null))
-            .isEqualTo("Connection: anna@dev1\n" + panes);
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", "Title set by the shell", "Tab color: green", panes,
-                "The bell rang"))
-            .isEqualTo("Connection: root@db7\nTitle set by the shell\nTab color: green\n" + panes + "\nThe bell rang");
-        assertThat(TerminalTab.tooltipText("Connection: root@db7", null, null, " ", null)).isNull();
-        assertWithMessage("the four-line form is the five-line one without panes")
-            .that(TerminalTab.tooltipText("Connection: root@db7", null, "Tab color: red", "The bell rang"))
-            .isEqualTo(TerminalTab.tooltipText("Connection: root@db7", null, "Tab color: red", null, "The bell rang"));
     }
 
     @Test
@@ -195,7 +153,7 @@ class TerminalTabTitleTest {
         String update = methodBody(tab, "private void updateTabTitle(String suffix) {");
         assertThat(update).contains("composeTitle(");
         assertThat(update).contains("getEffectiveTitle()");
-        assertThat(update).contains("tabGroup");
+        assertThat(update).doesNotContain("tabGroup");
 
         String setter = methodBody(tab, "public void setCustomTitle(String title) {");
         assertThat(setter).contains("normalizeCustomTitle(title)");
@@ -250,9 +208,7 @@ class TerminalTabTitleTest {
         assertWithMessage("the effective title ranks the custom title first")
             .that(methodBody(tab, "public String getEffectiveTitle() {"))
             .contains("effectiveTitle(customTitle, shellTitle,");
-        assertWithMessage("the tooltip says which connection a tab named by its shell is")
-            .that(methodBody(tab, "private void refreshTooltip() {"))
-            .contains("I18n.get(\"tab.tooltip.shellTitle\", getConnectionTitle())");
+
     }
 
     @Test

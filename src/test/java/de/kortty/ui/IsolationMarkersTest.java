@@ -37,9 +37,11 @@ class IsolationMarkersTest {
 
     @Test
     void aTabWithoutIsolationShowsNothing() {
-        assertThat(IsolationMarkers.of(List.of(IsolationReport.NONE), false)).isEqualTo(
-            new IsolationMarkers.Markers(IsolationState.NONE, null, null, null));
-        assertThat(IsolationMarkers.of(List.of(), false).shield()).isEqualTo(IsolationState.NONE);
+        var plain = IsolationMarkers.of(List.of(IsolationReport.NONE), false);
+        assertThat(plain.shield()).isEqualTo(IsolationState.NONE);
+        assertThat(plain.sandboxStatus()).isEqualTo(I18n.get("dialog.no"));
+        assertThat(plain.coverage(plain.processCount())).isEqualTo(I18n.get("dialog.no"));
+        assertThat(IsolationMarkers.of(List.of(), false).sandboxStatus()).isEqualTo("—");
     }
 
     @Test
@@ -47,7 +49,8 @@ class IsolationMarkersTest {
         IsolationMarkers.Markers markers = IsolationMarkers.of(List.of(SANDBOXED), false);
         assertThat(markers.shield()).isEqualTo(IsolationState.SANDBOXED);
         assertThat(markers.shieldText()).isEqualTo(I18n.get(IsolationMarkers.SANDBOXED_KEY, "sandbox-exec"));
-        assertThat(markers.tooltipLine()).isEqualTo(markers.shieldText());
+        assertThat(markers.sandboxStatus()).contains("sandbox-exec");
+        assertThat(markers.processCount()).isEqualTo(1);
         assertThat(markers.incognitoText()).isNull();
     }
 
@@ -55,6 +58,9 @@ class IsolationMarkersTest {
     void aMissingSandboxShowsTheWarningWithTheReason() {
         IsolationMarkers.Markers markers = IsolationMarkers.of(List.of(SANDBOXED, DEGRADED), false);
         assertThat(markers.shield()).isEqualTo(IsolationState.DEGRADED);
+        assertThat(markers.sandboxStatus()).isEqualTo("1/2");
+        assertThat(markers.coverage(markers.processCount())).isEqualTo(I18n.get("dialog.yes"));
+        assertThat(markers.tooltipLine()).contains("bwrap is not installed");
         assertThat(markers.shieldText()).startsWith(I18n.get(IsolationMarkers.DEGRADED_KEY, "bwrap is not installed"));
         assertThat(markers.shieldText()).contains(I18n.get(IsolationMarkers.COUNT_SANDBOXED_KEY, 1));
     }
@@ -73,6 +79,8 @@ class IsolationMarkersTest {
         assertThat(markers.shield()).isEqualTo(IsolationState.NONE);
         assertThat(markers.shieldText()).isNull();
         assertThat(markers.tooltipLine()).contains(I18n.get(IsolationMarkers.COUNT_NONE_KEY, 1));
+        assertThat(markers.sandboxStatus()).isEqualTo("1/2");
+        assertThat(markers.coverage(markers.processCount())).isEqualTo("1/2");
     }
 
     @Test
@@ -80,12 +88,10 @@ class IsolationMarkersTest {
         IsolationMarkers.Markers plain = IsolationMarkers.of(List.of(IsolationReport.NONE), true);
         assertThat(plain.shield()).isEqualTo(IsolationState.NONE);
         assertThat(plain.incognitoText()).isEqualTo(I18n.get(IsolationMarkers.INCOGNITO_KEY));
-        assertThat(TerminalTab.isolationTooltipLine(plain)).isEqualTo(plain.incognitoText());
 
         IsolationMarkers.Markers sandboxed = IsolationMarkers.of(List.of(SANDBOXED), true);
         assertThat(sandboxed.shield()).isEqualTo(IsolationState.SANDBOXED);
-        assertThat(TerminalTab.isolationTooltipLine(sandboxed))
-            .isEqualTo(sandboxed.tooltipLine() + "\n" + sandboxed.incognitoText());
+        assertThat(sandboxed.incognitoText()).isEqualTo(plain.incognitoText());
     }
 
     @Test

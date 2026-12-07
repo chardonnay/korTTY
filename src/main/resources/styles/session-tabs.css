@@ -1,0 +1,25 @@
+/* Only the outer session tabs are divided. The selected edge uses the theme's text contrast. */
+.main-tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-border-color: transparent rgba(128,128,128,0.65) transparent transparent;
+    -fx-border-width: 0 1 2 0;
+}
+.main-tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-border-color: transparent rgba(128,128,128,0.65) -kortty-tab-edge transparent;
+}
+.tab-group-strip {
+    -fx-pref-height: 1.65em;
+}
+.tab-group-0 { -kortty-bracket: #37aec6; }
+.tab-group-1 { -kortty-bracket: #a68ad1; }
+.tab-group-2 { -kortty-bracket: #72ac91; }
+.tab-group-3 { -kortty-bracket: #cd995c; }
+.tab-group-name {
+    -fx-font-size: 0.9em;
+    -fx-padding: 0 4 0 4;
+}
+.tab-group-arm-left, .tab-group-arm-right {
+    -fx-max-height: 0.42em;
+    -fx-border-color: -kortty-bracket;
+}
+.tab-group-arm-left { -fx-border-width: 1.5 0 0 1.5; }
+.tab-group-arm-right { -fx-border-width: 1.5 1.5 0 0; }

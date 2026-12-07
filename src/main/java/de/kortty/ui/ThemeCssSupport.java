@@ -158,6 +158,7 @@ final class ThemeCssSupport {
             ".menu-item:hover, .menu-item:focused { -fx-background-color: " + bgHover + "; }",
             ".separator:horizontal .line { -fx-border-color: " + border + "; }",
             ".tab-pane { -fx-background-color: " + bg + "; }",
+            ".kortty-main-root .main-tab-pane { -kortty-tab-edge: " + fgBright + "; }",
             ".tab-pane:focused { -fx-background-color: " + bg + "; }",
             ".tab-pane .tab-header-area { -fx-background-color: " + bgAlt + "; }",
             ".tab-pane .tab-header-background { -fx-background-color: " + bgAlt + "; }",

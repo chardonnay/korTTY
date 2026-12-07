@@ -20,6 +20,10 @@ What changed in the current release. The version this guide was built for is sho
 
 ### Terminal
 
+- A named bracket above adjacent sessions shows their tab group. Right-click the tab bar and toggle **Group tabs in the tab bar**, or change the same option in Window settings. The Dashboard shows group branches and highlights the active session with a close button.
+- The terminal tab tooltip shows icons and the current status for incognito mode, sandboxing and process isolation.
+- Hover over a terminal tab to see its connection and the local date and time it was created.
+
 - On macOS, **Close All Tabs** keeps its confirmation attached to the main window. Repeated quit requests share a single confirmation sequence.
 
 - Renamed **Monitor for Silence** to **Monitor for Inactivity** in the terminal tab menu, command palette, and notification settings across all supported languages.
