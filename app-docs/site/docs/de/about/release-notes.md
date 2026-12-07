@@ -11,6 +11,7 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 ### Verbindungen
 
 - Schnellverbindung und Connection-Manager unterstützen Telnet-Profile für Netzwerkterminals und ältere Konsolenserver. Der Tab kennzeichnet Telnet als unverschlüsselt. Die Unternehmensrichtlinie kann Telnet sperren.
+- Schnellverbindung zeigt jetzt nur dann die seriellen Port- und Leitungseinstellungen an, wenn Sie das serielle Protokoll auswählen.
 
 ### Sicherheit
 

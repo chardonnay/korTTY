@@ -633,22 +633,7 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         savedConnectionsCombo.setOnAction(e -> applySavedConnection(savedConnectionsCombo.getValue()));
         
         // Layout
-        GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        
-        // Set column constraints to ensure labels are fully visible
-        ColumnConstraints labelColumn = new ColumnConstraints();
-        labelColumn.setMinWidth(200);
-        labelColumn.setPrefWidth(220);
-        labelColumn.setHgrow(Priority.NEVER);
-        
-        ColumnConstraints inputColumn = new ColumnConstraints();
-        inputColumn.setHgrow(Priority.ALWAYS);
-        inputColumn.setMinWidth(400);
-        
-        grid.getColumnConstraints().addAll(labelColumn, inputColumn);
-        
+        GridPane grid = formGrid();
         grid.add(new Label(I18n.get("quickConnect.host")), 0, 0);
         HBox hostBox = new HBox(10);
         hostBox.getChildren().addAll(hostField, new Label(I18n.get("quickConnect.port")), portSpinner);
@@ -744,13 +729,16 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         grid.add(new Label(I18n.get("connEdit.shellWorkingDir")), 0, row);
         grid.add(shellWorkingDirField, 1, row++);
         TelnetFormSupport.hideForTelnet(grid, shellRowsStart, row - 1, telnetSelected);
-        row = serialEditor.addTo(grid, row);
+        GridPane serialGrid = formGrid();
+        serialEditor.addTo(serialGrid, 0);
+        serialGrid.visibleProperty().bind(protocolCombo.valueProperty().isEqualTo(ConnectionProtocol.SERIAL));
+        serialGrid.managedProperty().bind(serialGrid.visibleProperty());
 
-        grid.add(saveConnectionCheck, 1, row++);
-        
-        grid.add(new Label(I18n.get("quickConnect.connectionName")), 0, row);
-        grid.add(connectionNameField, 1, row++);
-        
+        GridPane saveGrid = formGrid();
+        saveGrid.add(saveConnectionCheck, 1, 0);
+        saveGrid.add(new Label(I18n.get("quickConnect.connectionName")), 0, 1);
+        saveGrid.add(connectionNameField, 1, 1);
+
         // ---- Optional settings grouped into collapsible sections. They start COLLAPSED so the
         // ---- dialog opens compact; expanding one grows the window to fit (see collapsibleSection).
         VBox collapsibleSections = new VBox(8);
@@ -986,17 +974,16 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
             Label savedLabel = new Label(I18n.get("quickConnect.savedConnections"));
             pane.getChildren().addAll(savedLabel, savedConnectionsSearchField, savedConnectionsCombo, new Separator());
         }
-        pane.getChildren().addAll(grid, collapsibleSections, buttonBox);
+        pane.getChildren().addAll(grid, serialGrid, saveGrid, collapsibleSections, buttonBox);
 
         return pane;
     }
 
-    /** A two-column grid (label | input) matching the main form, used for a collapsible section body. */
-    private GridPane sectionGrid() {
+    /** Two aligned columns for labels and inputs throughout the form. */
+    private GridPane formGrid() {
         GridPane g = new GridPane();
         g.setHgap(10);
         g.setVgap(10);
-        g.setPadding(new Insets(8, 6, 6, 6));
         ColumnConstraints labelCol = new ColumnConstraints();
         labelCol.setMinWidth(200);
         labelCol.setPrefWidth(220);
@@ -1006,6 +993,12 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         inputCol.setMinWidth(400);
         g.getColumnConstraints().addAll(labelCol, inputCol);
         return g;
+    }
+
+    private GridPane sectionGrid() {
+        GridPane grid = formGrid();
+        grid.setPadding(new Insets(8, 6, 6, 6));
+        return grid;
     }
 
     /**
