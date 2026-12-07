@@ -115,7 +115,7 @@ Jede Umgebung, ob integriert oder selbst angelegt, kann eine **Tab-Farbe** haben
 - **Die Farbe der Verbindung und des Ordners hat Vorrang** — eine Verbindung mit eigener Tab-Farbe zeigt diese Farbe, und eine Verbindung in einem Ordner mit einer [Tab-Farbe](connections.md#tab-farbe) zeigt die Farbe des Ordners, gleich zu welcher Umgebung ihre Anmeldeinformationen gehören.
 - **Nur Verbindungen mit gespeicherten Anmeldeinformationen** — die Farbe erreicht Tabs, die sich mit gespeicherten Anmeldeinformationen angemeldet haben, einschließlich einer [Teamarbeit](teamwork.md)-Verbindung, die die Standard-Anmeldeinformationen des Teams verwendet. Verbindungen, die sich mit einem SSH-Schlüssel, einem temporären Schlüssel oder einem eigenen Passwort anmelden, haben keine Umgebung; geben Sie ihnen stattdessen eine eigene Tab-Farbe, oder färben Sie den Connection-Manager-Ordner ein, in dem sie liegen.
 - **Wirksam mit OK** — Farbänderungen werden wirksam, wenn Sie im Dialog *Umgebungen* auf **OK** klicken, und **Abbrechen** verwirft sie. Offene Tabs in allen Fenstern übernehmen die neuen Farben sofort, so wie wenn Sie Anmeldeinformationen in eine andere Umgebung verschieben.
-- **Nicht nur über die Farbe** — wenn Sie auf einen so gefärbten Tab zeigen, werden die Farbe und die Umgebung genannt, zum Beispiel *Tab-Farbe: lila (#7B1FA2), aus der Zugangsdaten-Umgebung Lab* für eine eigene Umgebung namens Lab. Screenreader lesen für den Punkt denselben Text vor.
+- **Farbpunkt für Screenreader** — Screenreader nennen die Farbe und die Zugangsdaten-Umgebung, aus der sie stammt.
 - **Gespeichert in `environments.xml`** — zusammen mit Ihren eigenen Umgebungen; siehe [Konfigurationsdateien](../reference/config-files.md#environmentsxml).
 
 ### Eigenschaften

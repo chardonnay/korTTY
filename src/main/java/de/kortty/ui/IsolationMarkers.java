@@ -49,14 +49,28 @@ final class IsolationMarkers {
      *
      * @param shield        the shield's state; {@link IsolationState#NONE} shows no shield
      * @param shieldText    the shield's tooltip and accessible text, or null without a shield
-     * @param tooltipLine   the line for the tab's own tooltip (the shield text, plus the panes when they
-     *                      differ), or null when no pane is isolated
+     * @param tooltipLine   details about a missing sandbox or a mix of pane states
      * @param incognitoText the spy's tooltip and accessible text, or null for a normal tab
      */
     record Markers(@NotNull IsolationState shield, @Nullable String shieldText, @Nullable String tooltipLine,
-                   @Nullable String incognitoText) {
+                   @Nullable String incognitoText, int paneCount, int sandboxCount, int processCount,
+                   @Nullable String backend) {
 
-        static final Markers NONE = new Markers(IsolationState.NONE, null, null, null);
+        static final Markers NONE = new Markers(IsolationState.NONE, null, null, null, 0, 0, 0, null);
+        String coverage(int count) {
+            if (paneCount == 0) {
+                return "—";
+            }
+            if (count > 0 && count < paneCount) {
+                return count + "/" + paneCount;
+            }
+            return I18n.get(count == 0 ? "dialog.no" : "dialog.yes");
+        }
+
+        String sandboxStatus() {
+            String status = coverage(sandboxCount);
+            return backend == null || backend.isBlank() ? status : status + " (" + backend + ")";
+        }
     }
 
     private IsolationMarkers() {
@@ -71,7 +85,7 @@ final class IsolationMarkers {
     static @NotNull Markers of(@NotNull List<IsolationReport> panes, boolean incognito) {
         String incognitoText = incognito ? I18n.get(INCOGNITO_KEY) : null;
         if (panes.isEmpty()) {
-            return new Markers(IsolationState.NONE, null, null, incognitoText);
+            return new Markers(IsolationState.NONE, null, null, incognitoText, 0, 0, 0, null);
         }
         List<IsolationState> states = new ArrayList<>();
         Map<IsolationState, Integer> counts = new EnumMap<>(IsolationState.class);
@@ -99,7 +113,7 @@ final class IsolationMarkers {
         };
         String panesLine = counts.size() > 1 ? I18n.get(PANES_KEY, countsText(counts)) : null;
         StringJoiner tooltip = new StringJoiner("\n");
-        if (shieldText != null) {
+        if (shield == IsolationState.DEGRADED) {
             tooltip.add(shieldText);
         }
         if (panesLine != null) {
@@ -107,7 +121,9 @@ final class IsolationMarkers {
         }
         String tooltipLine = tooltip.length() > 0 ? tooltip.toString() : null;
         String fullShieldText = shieldText != null && panesLine != null ? shieldText + "\n" + panesLine : shieldText;
-        return new Markers(shield, fullShieldText, tooltipLine, incognitoText);
+        return new Markers(shield, fullShieldText, tooltipLine, incognitoText, panes.size(),
+            counts.getOrDefault(IsolationState.SANDBOXED, 0), panes.size() - counts.getOrDefault(IsolationState.NONE, 0),
+            shield == IsolationState.SANDBOXED && sandboxed != null ? sandboxed.backendId() : null);
     }
 
     private static String countsText(Map<IsolationState, Integer> counts) {

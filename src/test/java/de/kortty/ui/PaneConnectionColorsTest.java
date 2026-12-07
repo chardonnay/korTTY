@@ -232,16 +232,12 @@ class PaneConnectionColorsTest {
 
     @Test
     void theTooltipLineNamesEachMixedConnectionOnce() {
-        String red = I18n.get(TabColorPresentation.familyKey(ConnectionColorSupport.Family.RED));
         List<PaneConnectionColors.MixedPane<Object>> mixed = List.of(
                 new PaneConnectionColors.MixedPane<>(new Object(), "db-prod", RED, RED),
                 new PaneConnectionColors.MixedPane<>(new Object(), "dev-box", null, null),
                 new PaneConnectionColors.MixedPane<>(new Object(), "db-prod", RED, RED));
 
-        String expected = I18n.get("tab.tooltip.mixedConnections",
-                I18n.get("tab.tooltip.mixedConnection.color", "db-prod", red, RED)
-                        + PaneConnectionColors.TOOLTIP_SEPARATOR
-                        + I18n.get("tab.tooltip.mixedConnection.noColor", "dev-box"));
+        String expected = I18n.get("tab.tooltip.otherConnections", "db-prod; dev-box");
         assertThat(PaneConnectionColors.tooltipLine(mixed)).isEqualTo(expected);
         assertThat(PaneConnectionColors.tooltipLine(List.of())).isNull();
         assertThat(PaneConnectionColors.tooltipLine(null)).isNull();
@@ -300,7 +296,7 @@ class PaneConnectionColorsTest {
 
         assertThat(tab).contains("this.terminalView.setPaneConnectionsListener(this::setPaneConnectionsLine);");
         assertThat(methodBody(tab, "private void refreshTooltip() {"))
-                .contains("connectionColorLine, paneConnectionsLine, attentionLine);");
+                .contains("paneConnectionsLine, isolationMarkers, attentionLine");
         assertThat(methodBody(tab, "private void setPaneConnectionsLine(String line) {")).contains("refreshTooltip();");
         assertThat(methodBody(tab, "void applyPaneConnectionColors(String tabHex, boolean showFrame,"))
                 .contains("terminalView.applyPaneConnectionColors(ConnectionColorSupport.normalizeHex(tabHex), showFrame, colorOf);");

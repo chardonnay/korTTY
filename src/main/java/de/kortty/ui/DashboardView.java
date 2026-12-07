@@ -23,6 +23,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.geometry.Pos;
+import javafx.css.PseudoClass;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ContextMenu;
@@ -78,6 +79,9 @@ public class DashboardView extends VBox {
     /** Resolves a connection to its credential-environment display name (or null). */
     private final Function<ServerConnection, String> environmentResolver;
     private final TreeView<DashboardItem> treeView;
+    private static final PseudoClass SECTION = PseudoClass.getPseudoClass("section");
+    private static final PseudoClass CURRENT = PseudoClass.getPseudoClass("current-session");
+    private final javafx.beans.InvalidationListener activeTabChanged = obs -> refreshRows();
     private final Button refreshButton;
     private final Button collapseAllButton;
     /** Icon of the collapse/expand toggle; flips between chevrons up and down. */
@@ -181,7 +185,7 @@ public class DashboardView extends VBox {
     private static final String ICON_ENVIRONMENT =
             "M8,1.5 L14,5 8,8.5 2,5 z M2,8.5 L8,12 14,8.5 14,10 8,13.5 2,10 z";
     private static final String ICON_GROUP =
-            "M1,3 h5 l1.5,2 H15 v8 H1 z";
+            "M1,1 h14 v6 H1 z M2.5,2.5 v3 h11 v-3 z M1,9 h14 v6 H1 z M2.5,10.5 v3 h11 v-3 z";
     private static final String ICON_CONNECTION =
             "M1,2 h14 v11 h-14 z M2.5,3.5 h11 v8 h-11 z M4,5.5 l2.5,1.75 -2.5,1.75 z M8,9.5 h4 v1 h-4 z";
     private static final String ICON_PANE =
@@ -216,6 +220,7 @@ public class DashboardView extends VBox {
         this.environmentResolver = environmentResolver;
 
         getStyleClass().add("dashboard-view");
+        getStylesheets().add(DashboardView.class.getResource("/styles/dashboard-tree.css").toExternalForm());
 
         HBox titleBox = new HBox(6);
         titleBox.getStyleClass().add("dashboard-title");
@@ -246,6 +251,9 @@ public class DashboardView extends VBox {
         treeView = new TreeView<>();
         treeView.getStyleClass().add("dashboard-tree");
         treeView.setShowRoot(false);
+
+        // The current-session highlight follows tab switches independently of keyboard tree selection.
+        tabPane.getSelectionModel().selectedItemProperty().addListener(activeTabChanged);
 
         // Enter focuses the selected connection or pane (same as double-click).
         treeView.setOnKeyPressed(e -> {
@@ -374,6 +382,7 @@ public class DashboardView extends VBox {
     /** Unsubscribes from the registry and stops every timer; called from MainWindow's close handler. */
     public void dispose() {
         disposed = true;
+        tabPane.getSelectionModel().selectedItemProperty().removeListener(activeTabChanged);
         unsubscribeRegistry();
         if (agentStatusTimer != null) {
             agentStatusTimer.stop();
@@ -842,6 +851,9 @@ public class DashboardView extends VBox {
                 }
             }
         }
+        if (di != null && di.getType() == NodeType.CONNECTION) {
+            width += 24; // Reserve the current session’s close button without resizing on selection.
+        }
         double max = width;
         for (TreeItem<DashboardItem> child : item.getChildren()) {
             max = Math.max(max, requiredRowWidth(child, depth + 1, nameFont, headerFont, countFont, badgeFont));
@@ -979,6 +991,9 @@ public class DashboardView extends VBox {
         /** Marks a pane row that takes part in multi-exec, or a connection row with such a pane. */
         private final SVGPath multiExecMark = new SVGPath();
         private final HBox rowBox = new HBox(6);
+        private final StackPane branch = new StackPane();
+        private final Button close;
+        private final Region spacer = new Region();
         private final Tooltip rowTooltip = new Tooltip();
 
         DashboardCell() {
@@ -1002,6 +1017,25 @@ public class DashboardView extends VBox {
             multiExecMark.setAccessibleText(I18n.get(com.sithtermfx.ui.split.TerminalSplitPane.MULTI_EXEC_BADGE_KEY));
             multiExecMark.setVisible(false);
             multiExecMark.setManaged(false);
+            Region trunk = new Region();
+            trunk.getStyleClass().add("dashboard-branch-trunk");
+            Region twig = new Region();
+            twig.getStyleClass().add("dashboard-branch-twig");
+            branch.getChildren().addAll(trunk, twig);
+            branch.getStyleClass().add("dashboard-branch");
+            StackPane.setAlignment(trunk, Pos.CENTER_LEFT);
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            SVGPath closeIcon = new SVGPath();
+            closeIcon.setContent(ICON_CLOSE);
+            closeIcon.getStyleClass().add("dashboard-button-icon");
+            close = iconButton(closeIcon, I18n.get("dialog.close"));
+            close.setAccessibleText(I18n.get("dialog.close"));
+            close.setOnAction(event -> {
+                DashboardItem current = getItem();
+                if (current != null && current.getType() == NodeType.CONNECTION) {
+                    actionHandler.accept(current.getTerminalTab(), DashboardAction.CLOSE);
+                }
+            });
             rowBox.setAlignment(Pos.CENTER_LEFT);
             rowBox.getStyleClass().add("dashboard-row");
         }
@@ -1010,6 +1044,8 @@ public class DashboardView extends VBox {
         protected void updateItem(DashboardItem item, boolean empty) {
             super.updateItem(item, empty);
             if (empty || item == null) {
+                pseudoClassStateChanged(SECTION, false);
+                pseudoClassStateChanged(CURRENT, false);
                 setText(null);
                 setGraphic(null);
                 setContextMenu(null);
@@ -1032,6 +1068,11 @@ public class DashboardView extends VBox {
             NodeType type = item.getType();
             boolean leaf = !DashboardAgentMarks.isHeader(type);
             TerminalTab tab = item.getTerminalTab();
+            boolean current = type == NodeType.CONNECTION && tabPane.getSelectionModel().getSelectedItem() == tab;
+            pseudoClassStateChanged(CURRENT, current);
+            pseudoClassStateChanged(SECTION, !leaf);
+            close.setVisible(current && tab.isClosable());
+            close.setManaged(close.isVisible());
             ConnState state = leaf ? stateOf(tab) : null;
             AgentDashboardStatus.State legacy = type == NodeType.CONNECTION ? legacyStateFor(tab) : null;
             CodingAgentEntry entry = item.getEntry();
@@ -1071,8 +1112,15 @@ public class DashboardView extends VBox {
                     setAccentClass(accentClassOf(chip));
 
                     rowBox.getStyleClass().remove("dashboard-node-header");
-                    rowBox.getChildren().setAll(iconPane, statusDot, nameLabel, protocolBadge, multiExecMark,
-                            agentBadge, agentChip);
+                    TreeItem<DashboardItem> treeItem = getTreeItem();
+                    TreeItem<DashboardItem> parent = treeItem == null ? null : treeItem.getParent();
+                    boolean nested = parent != null && parent.getValue().getType() != NodeType.MAIN_WINDOW;
+                    branch.setVisible(nested);
+                    branch.setManaged(nested);
+                    branch.pseudoClassStateChanged(PseudoClass.getPseudoClass("last"),
+                            nested && parent.getChildren().getLast() == treeItem);
+                    rowBox.getChildren().setAll(branch, statusDot, nameLabel, protocolBadge, multiExecMark,
+                            agentBadge, agentChip, spacer, close);
                     rowTooltip.setText(tooltipTextFor(item, state, entry));
                     setTooltip(rowTooltip);
                 } else {

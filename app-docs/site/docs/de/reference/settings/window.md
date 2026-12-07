@@ -14,6 +14,7 @@ Dieser Tab konfiguriert die Größe der Toolbar-Icons (px), das Verhalten der Fe
 | Fenstergeometrie merken | umschalten | — | Ein | `rememberWindowGeometry` |
 | Dashboard-Status merken | umschalten | – | Ein | `rememberDashboardState` |
 | Toolfenster als Registerkarten öffnen | umschalten | – | Aus | `openToolWindowsAsTabs` |
+| Tabs in der Tab-Leiste gruppieren | Schalter | — | Ein | `tabGroupingEnabled` |
 | Terminal in der Tab-Farbe seiner Verbindung umrahmen | umschalten | — | Ein | `connectionColorBorderEnabled` |
 | Aktives Split-Terminal umrahmen | Umschalten | — | Ein | `splitPaneFocusRingEnabled` |
 | Terminal-Tabs nach dem Titel benennen, den die Shell setzt | umschalten | — | Ein | `tabTitleFromShellEnabled` |
@@ -43,6 +44,8 @@ Wenn **Fenstergeometrie merken** aktiviert ist, speichert korTTY die Position un
 **Größe der Toolbar-Icons (px)** ändert die Vektor-Icons in der Aktions-Toolbar, der Verbindungs-Toolbar und dem Anpassungskatalog. Bewegen Sie den Schieberegler, um das Beispiel-Icon und den Pixelwert sofort zu sehen; diese Vorschau ändert nicht den gespeicherten Wert. Speichern, um es sofort auf jedes geöffnete Fenster anzuwenden; es bleibt auch nach Neustarts erhalten. Bestehende Konfigurationen behalten die 24-px-Standardgröße bei. Die Toolbar und der Katalog passen ihre Schaltflächengrößen an und zeigen mindestens zwei vollständige Katalogzeilen sichtbar.
 
 ## Tabs
+
+**Tabs in der Tab-Leiste gruppieren** ordnet Sitzungen derselben Gruppe nebeneinander an. Eine Klammer darüber zeigt den Gruppennamen. Schalten Sie die Option aus, um die Klammern auszublenden und neue Tabs am Ende anzufügen. Sie können dieselbe Option auch per Rechtsklick auf die Tab-Leiste umschalten. Das Kontextmenü speichert die Auswahl sofort für alle Fenster. Im [Dashboard](../../getting-started/main-window.md#dashboard) bleiben die gespeicherten Gruppen sichtbar.
 
 **Terminal in der Tab-Farbe seiner Verbindung umrahmen** zeichnet einen 3 Pixel breiten Rahmen um das Terminal jedes Tabs, dessen Verbindung eine [Tab-Farbe](../../features/connections.md#tab-farbe) hat, zusätzlich zum farbigen Punkt auf dem Tab, sodass ein Produktionsserver genau dort auffällt, wo Sie tippen. Der Rahmen umschließt den gesamten Tab-Inhalt — alle geteilten Bereiche und die Statusleisten darunter —, und Verbindungen ohne Tab-Farbe erhalten nie einen. Ein geteilter Bereich, der zu einer Verbindung geöffnet wurde, deren Tab-Farbe von der des Tabs abweicht, erhält an seinem Rand einen Rahmen in seiner eigenen Farbe, der die Größe seines Terminals nicht ändert (siehe [Tab-Farbe](../../features/connections.md#tab-farbe)). Schalten Sie die Option aus, um nur den Punkt zu behalten; damit verschwinden auch die Rahmen der Bereiche. Die Änderung gilt für die offenen Tabs aller Fenster, sobald Sie speichern.
 

@@ -14,6 +14,7 @@ This tab configures toolbar icon size, window geometry behavior, dashboard state
 | Remember window geometry | toggle | — | On | `rememberWindowGeometry` |
 | Remember dashboard state | toggle | — | On | `rememberDashboardState` |
 | Open tool windows as tabs | toggle | — | Off | `openToolWindowsAsTabs` |
+| Group tabs in the tab bar | toggle | — | On | `tabGroupingEnabled` |
 | Frame the terminal in its connection's tab color | toggle | — | On | `connectionColorBorderEnabled` |
 | Frame the split pane the keyboard is in | toggle | — | On | `splitPaneFocusRingEnabled` |
 | Name terminal tabs after the title the shell sets | toggle | — | On | `tabTitleFromShellEnabled` |
@@ -43,6 +44,8 @@ With **Remember window geometry** enabled, KorTTY stores the position and size o
 **Toolbar icon size (px)** changes the vector icons in the action toolbar, connection toolbar and customization catalog. Move the slider to see the example icon and pixel value update immediately; this preview does not change the saved value. Save to apply it immediately to every open window; it also survives restarts. Existing configurations keep the 24 px default. The toolbar and catalog adapt their button sizes and keep at least two complete catalog rows visible.
 
 ## Tabs
+
+**Group tabs in the tab bar** places sessions from the same group together and shows their name in a bracket above them. Turn it off to hide the brackets and append new tabs at the end. You can also right-click the tab bar and toggle the same option. The context menu saves the choice immediately for all windows. The [Dashboard](../../getting-started/main-window.md#dashboard) still shows the saved groups.
 
 **Frame the terminal in its connection's tab color** draws a 3-pixel frame around the terminal of every tab whose connection has a [tab color](../../features/connections.md#tab-color), in addition to the colored dot on the tab, so a production server stands out right where you type. The frame surrounds the whole tab content — all split panes and the status bars below them — and connections without a tab color never get one. A split pane opened to a connection whose tab color differs from the tab's gets a frame of its own color at its edge, which does not resize its terminal (see [Tab color](../../features/connections.md#tab-color)). Switch the setting off to keep only the dot; it removes the panes' frames as well. The change applies to the open tabs of every window as soon as you save.
 

@@ -145,9 +145,7 @@ final class PaneConnectionColors {
     }
 
     /**
-     * The tab tooltip's line about its marked panes: "Split panes with a different color: db-prod –
-     * red (#D32F2F); dev-box – no tab color", each connection and color named once; {@code null}
-     * when no pane is marked.
+     * Lists each marked connection once in the tab tooltip.
      */
     static @Nullable String tooltipLine(List<? extends MixedPane<?>> panes) {
         if (panes == null || panes.isEmpty()) {
@@ -155,12 +153,9 @@ final class PaneConnectionColors {
         }
         Set<String> entries = new LinkedHashSet<>();
         for (MixedPane<?> pane : panes) {
-            entries.add(pane.hex() == null
-                ? I18n.get("tab.tooltip.mixedConnection.noColor", pane.connectionName())
-                : I18n.get("tab.tooltip.mixedConnection.color", pane.connectionName(), familyName(pane.hex()),
-                    pane.hex()));
+            entries.add(pane.connectionName());
         }
-        return I18n.get("tab.tooltip.mixedConnections", String.join(TOOLTIP_SEPARATOR, entries));
+        return I18n.get("tab.tooltip.otherConnections", String.join(TOOLTIP_SEPARATOR, entries));
     }
 
     /** The name of {@code hex}'s color family in the UI language, for example "red". */

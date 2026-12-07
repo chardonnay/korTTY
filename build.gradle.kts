@@ -4394,6 +4394,15 @@ tasks.register<JavaExec>("iconToolbarSmoke") {
     classpath = sourceSets.test.get().runtimeClasspath
 }
 
+tasks.register<JavaExec>("groupedTabPaneSmoke") {
+    group = "verification"
+    description = "Checks grouped session tab headers and captures the tab bar for the guide."
+    dependsOn("testClasses")
+    mainClass.set("de.kortty.ui.GroupedTabPaneSmoke")
+    classpath = sourceSets.test.get().runtimeClasspath
+    jvmArgs("-Dprism.order=sw", "--enable-native-access=ALL-UNNAMED")
+}
+
 tasks.register<JavaExec>("generateWindowTabScreenshot") {
     group = "build"
     description = "Renders the Settings > Window tab screenshot for the manual via Scene.snapshot."

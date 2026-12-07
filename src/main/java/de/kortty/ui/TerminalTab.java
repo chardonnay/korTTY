@@ -5,6 +5,7 @@ import de.kortty.KorTTYApplication;
 import de.kortty.core.ConnectionColorSupport;
 import de.kortty.core.ConnectionSettingsSupport;
 import de.kortty.core.DisplayTextSanitizer;
+import de.kortty.core.LanguageManager;
 import de.kortty.core.TerminalRecordingService;
 import de.kortty.core.TerminalRecordingSession;
 import de.kortty.core.TerminalRecordingState;
@@ -46,6 +47,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -74,7 +76,7 @@ public class TerminalTab extends Tab {
     private final TemporarySSHKey temporarySSHKey;
     private final String aiSessionId;
     private boolean isConnectionFailed = false;
-    private Instant connectionStartTime;
+    private final Instant createdAt = Instant.now();
     private Timeline statusBarTimer;
     private Label statusBarLabel;
     /** Tooltip text last put on the status bar for the tab's SSH tunnels; FX thread only. */
@@ -167,8 +169,6 @@ public class TerminalTab extends Tab {
     private final HBox tabDecorations = new HBox(4);
     /** The color dot in {@link #tabDecorations}, or null; FX thread only. */
     private Node connectionColorSwatch;
-    /** The tooltip line about the tab color, or null without a color; FX thread only. */
-    private String connectionColorLine;
     /**
      * The tooltip line about split panes that run another connection with another tab color (see
      * {@link PaneConnectionColors#tooltipLine}), or null while there are none; FX thread only.
@@ -186,6 +186,7 @@ public class TerminalTab extends Tab {
     /** The spy of an incognito tab in {@link #tabDecorations}, or null; FX thread only. */
     private javafx.scene.shape.SVGPath incognitoMarker;
     /** What the isolation markers show now; FX thread only. */
+    private final TerminalTabTooltip tabTooltip = new TerminalTabTooltip();
     private IsolationMarkers.Markers isolationMarkers = IsolationMarkers.Markers.NONE;
     /**
      * The tab's content: the terminal view with its split panes, and the status bars below it. Its
@@ -203,7 +204,6 @@ public class TerminalTab extends Tab {
         this.settings = resolveInitialSettings(connection);
         this.temporarySSHKey = temporarySSHKey;
         this.aiSessionId = UUID.randomUUID().toString();
-        this.connectionStartTime = Instant.now();
         this.terminalView = new TerminalView(connection, password, temporarySSHKey);
         applyAiAgentActivityTheme(settings);
         this.terminalView.setOnReconnectRequested(this::triggerReconnect);
@@ -248,6 +248,8 @@ public class TerminalTab extends Tab {
         createJournalBar();
         
         updateTabTitle();
+        setTooltip(tabTooltip);
+        refreshTooltip();
         tabDecorations.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         
         // Fill the content with the terminal view and the status bars
@@ -1339,13 +1341,11 @@ public class TerminalTab extends Tab {
         }
         
         // Show connection duration
-        if (connectionStartTime != null) {
-            var elapsed = java.time.Duration.between(connectionStartTime, Instant.now());
-            if (status.length() > 0) {
-                status.append(" | ");
-            }
-            status.append(I18n.get("statusBar.connectionDuration", formatConnectionDuration(elapsed)));
+        var connectionDuration = java.time.Duration.between(createdAt, Instant.now());
+        if (status.length() > 0) {
+            status.append(" | ");
         }
+        status.append(I18n.get("statusBar.connectionDuration", formatConnectionDuration(connectionDuration)));
 
         if (interrupted && interruptedSinceMs > 0) {
             long nowMs = System.currentTimeMillis();
@@ -1905,18 +1905,15 @@ public class TerminalTab extends Tab {
                 ? " · " + I18n.get("protocol.telnetUnencrypted") + statusSuffix
                 : statusSuffix;
             setText(composeTitle(
-                List.of(agentStatusBadge, attentionBadge), tabGroup, getEffectiveTitle(), effectiveSuffix));
+                List.of(agentStatusBadge, attentionBadge), getEffectiveTitle(), effectiveSuffix));
         });
     }
 
     /**
-     * The tab title from its slots, in this order: the badges, the {@code [group]} prefix of the tab
-     * group (not the connection group), the tab's name and the connection-status suffix such as
-     * {@code " (DISCONNECT)"}. {@code badges} is in slot order: the AI-agent status, then the
-     * attention mark ({@link #ATTENTION_BADGE}); badges added later go after them. Empty badges and
-     * a blank group are left out.
+     * The tab title contains badges in priority order, the session name and the connection-status
+     * suffix. Group names are rendered once, above adjacent tabs, by the main window.
      */
-    static String composeTitle(List<String> badges, String group, String name, String suffix) {
+    static String composeTitle(List<String> badges, String name, String suffix) {
         StringBuilder title = new StringBuilder();
         if (badges != null) {
             for (String badge : badges) {
@@ -1924,9 +1921,6 @@ public class TerminalTab extends Tab {
                     title.append(badge.strip()).append(' ');
                 }
             }
-        }
-        if (group != null && !group.isBlank()) {
-            title.append('[').append(group.strip()).append("] ");
         }
         return title.append(name != null ? name : "").append(suffix != null ? suffix : "").toString();
     }
@@ -1960,7 +1954,7 @@ public class TerminalTab extends Tab {
     }
 
     /**
-     * {@link #effectiveTitle} for this tab: what the tab bar shows between the group prefix and the
+     * {@link #effectiveTitle} for this tab: what the tab bar shows between the badges and the
      * suffix, and the title the coding-agent panel and the Control API's {@code tab.list} report.
      * Safe to call from any thread.
      */
@@ -1996,7 +1990,6 @@ public class TerminalTab extends Tab {
     private void onShellTitleChanged(String title) {
         shellTitle = title;
         updateTabTitle(lastTitleSuffix);
-        refreshTooltip();
     }
 
     /** Re-reads the title the program set, after the Window setting changed. FX thread. */
@@ -2010,7 +2003,7 @@ public class TerminalTab extends Tab {
     }
 
     /**
-     * Gives the tab a name of its own in place of the connection's name; the badges, the group prefix
+     * Gives the tab a name of its own in place of the connection's name; the badges
      * and the connection-status suffix stay. The name is cleaned with {@link #normalizeCustomTitle},
      * and a blank one (or {@code null}) goes back to the connection's name. Safe to call from any
      * thread.
@@ -2018,7 +2011,6 @@ public class TerminalTab extends Tab {
     public void setCustomTitle(String title) {
         customTitle = normalizeCustomTitle(title);
         updateTabTitle(lastTitleSuffix);
-        refreshTooltip();
     }
 
     /**
@@ -2043,15 +2035,8 @@ public class TerminalTab extends Tab {
     }
 
     /**
-     * Marks the tab with its connection's color: a dot in the tab header, a tooltip that names the
-     * connection and the color, which is also what screen readers read for the dot, and, when
-     * {@code showFrame} is set (Window settings), a frame of that color around the terminal.
-     * {@code source} says where the color comes from and {@code sourceName} names the group or the
-     * credential environment for the tooltip; for a color set on the connection itself
-     * ({@link ConnectionColorSupport.Source#CONNECTION} or {@code null}) it is not used. {@code null}
-     * or a value that is not a hex color removes all three. The tab's style is left alone: it shows
-     * the connection status (yellow while connecting, dark red when the connection failed). Safe to
-     * call from any thread.
+     * Shows the connection color as an accessible dot and, when enabled, a terminal frame.
+     * The dot's accessible text identifies the connection, color and its source. Safe on any thread.
      */
     public void applyConnectionColor(String hex, ConnectionColorSupport.Source source, String sourceName,
                                      boolean showFrame) {
@@ -2076,16 +2061,13 @@ public class TerminalTab extends Tab {
             tabDecorations.getChildren().remove(connectionColorSwatch);
             connectionColorSwatch = null;
         }
-        if (color == null) {
-            connectionColorLine = null;
-        } else {
+        if (color != null) {
             String family = I18n.get(TabColorPresentation.familyKey(ConnectionColorSupport.family(color)));
             String colorLine = TabColorPresentation.colorLine(source, sourceName, family, color);
             String connectionLine = I18n.get("tab.tooltip.connection", connectionEndpoint());
             connectionColorSwatch = TabColorPresentation.swatch(color,
                 TabColorPresentation.describe(colorLine, connectionLine, ", "));
             tabDecorations.getChildren().add(0, connectionColorSwatch);
-            connectionColorLine = colorLine;
         }
         refreshTooltip();
         setGraphic(tabDecorations.getChildren().isEmpty() ? null : tabDecorations);
@@ -2095,7 +2077,7 @@ public class TerminalTab extends Tab {
      * Frames the split panes of this tab that run another connection than the tab, when that
      * connection's tab color differs from the tab's {@code tabHex} (see
      * {@link PaneConnectionColors}): in their own color while {@code showFrame} (Window settings),
-     * and named with their color in the tab's tooltip and for screen readers. {@code colorOf} gives
+     * and named in the tab's tooltip. Screen readers also announce the color. {@code colorOf} gives
      * another connection's color as the tab's own is resolved. Applies to panes split later too.
      * FX thread.
      */
@@ -2242,79 +2224,16 @@ public class TerminalTab extends Tab {
     /** Style class of the tab's multi-exec / broadcast marker icon. */
     static final String MIRROR_MARKER_STYLE_CLASS = "tab-mirror-marker";
 
-    /**
-     * Sets the tab's tooltip from what it shows: when the name comes from the shell, which connection
-     * the tab really is, and the tab color with its source. No tooltip without either. Any thread.
-     */
     private void refreshTooltip() {
         if (!Platform.isFxApplicationThread()) {
             Platform.runLater(this::refreshTooltip);
             return;
         }
-        String shellLine = customTitle == null && shellTitle != null
-            ? I18n.get("tab.tooltip.shellTitle", getConnectionTitle())
-            : null;
-        // The isolation and incognito lines go with the pane lines, so the attention reason stays last.
-        String paneConnectionsLine = joinLines(this.paneConnectionsLine, isolationTooltipLine(isolationMarkers));
-        String text = tooltipText(I18n.get("tab.tooltip.connection", connectionEndpoint()), shellLine,
-            connectionColorLine, paneConnectionsLine, attentionLine);
-        if (text == null) {
-            setTooltip(null);
-        } else if (getTooltip() != null) {
-            getTooltip().setText(text);
-        } else {
-            setTooltip(new Tooltip(text));
-        }
-    }
-
-    /**
-     * The tab tooltip: the connection line ({@code user@host}), then the note that the name comes from
-     * the shell, then the tab color line, each on its own line. {@code null} when there is neither a
-     * shell note nor a color, since the connection line alone would only repeat the tab's name.
-     */
-    static String tooltipText(String connectionLine, String shellTitleLine, String colorLine) {
-        return tooltipText(connectionLine, shellTitleLine, colorLine, null);
-    }
-
-    /**
-     * {@link #tooltipText(String, String, String)} with the reason for the attention mark as the last
-     * line, which also makes a tooltip on its own, so the mark is always explained in words.
-     */
-    static String tooltipText(String connectionLine, String shellTitleLine, String colorLine, String attentionLine) {
-        return tooltipText(connectionLine, shellTitleLine, colorLine, null, attentionLine);
-    }
-
-    /**
-     * {@link #tooltipText(String, String, String, String)} with the line about split panes of another
-     * connection with another tab color after the color line; that line also makes a tooltip on its
-     * own, so a production pane in an uncolored tab is named when you point at the tab.
-     */
-    static String tooltipText(String connectionLine, String shellTitleLine, String colorLine, String paneLine,
-                              String attentionLine) {
-        if ((shellTitleLine == null || shellTitleLine.isBlank()) && (colorLine == null || colorLine.isBlank())
-                && (paneLine == null || paneLine.isBlank())
-                && (attentionLine == null || attentionLine.isBlank())) {
-            return null;
-        }
-        java.util.StringJoiner text = new java.util.StringJoiner("\n");
-        for (String line : java.util.Arrays.asList(connectionLine, shellTitleLine, colorLine, paneLine, attentionLine)) {
-            if (line != null && !line.isBlank()) {
-                text.add(line);
-            }
-        }
-        return text.toString();
-    }
-
-    /** The isolation and incognito lines of the tab's tooltip, or null when it has neither. */
-    static String isolationTooltipLine(IsolationMarkers.Markers markers) {
-        return markers == null ? null : joinLines(markers.tooltipLine(), markers.incognitoText());
-    }
-
-    private static String joinLines(String first, String second) {
-        if (first == null || first.isBlank()) {
-            return second != null && !second.isBlank() ? second : null;
-        }
-        return second == null || second.isBlank() ? first : first + "\n" + second;
+        String timestamp = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+            .withLocale(LanguageManager.getInstance().getCurrentLocale()).withZone(ZoneId.systemDefault())
+            .format(createdAt);
+        tabTooltip.update(I18n.get("tab.tooltip.connection", connectionEndpoint()), I18n.get("tab.tooltip.createdAt", timestamp),
+            paneConnectionsLine, isolationMarkers, attentionLine);
     }
 
     /**
@@ -2426,10 +2345,12 @@ public class TerminalTab extends Tab {
     }
     
     /**
-     * Sets the group for this tab (independent from connection) and updates the tab title.
+     * Sets the group for this tab (independent from connection) and updates the bracket above it.
      */
     public void setGroup(String group) {
-        this.tabGroup = (group != null && !group.trim().isEmpty()) ? group.trim() : null;
-        updateTabTitle();
+        this.tabGroup = normalizeGroup(group);
+        if (getTabPane() instanceof GroupedTabPane pane) {
+            pane.groupsChanged();
+        }
     }
 }

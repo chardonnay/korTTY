@@ -69,16 +69,14 @@ class TabBasicsI18nCoverageTest {
             "settings.window.tabTitleFromShell",
             "settings.window.tabTitleFromShell.tooltip",
             "settings.window.tabTitleFromShell.info",
-            "tab.tooltip.shellTitle",
+            "tab.tooltip.createdAt",
             "dialog.renameTab.headerShellTitle",
             "settings.window.tabSwitchMostRecentFirst",
             "settings.window.tabSwitchMostRecentFirst.tooltip",
             "settings.window.tabSwitchMostRecentFirst.info",
             "terminal.pane.connectionColor",
             "terminal.pane.connectionNoColor",
-            "tab.tooltip.mixedConnections",
-            "tab.tooltip.mixedConnection.color",
-            "tab.tooltip.mixedConnection.noColor",
+            "tab.tooltip.otherConnections",
             "tab.tooltip.groupColor",
             "connManager.group.tabColor",
             "connManager.group.tabColor.title",
@@ -114,8 +112,8 @@ class TabBasicsI18nCoverageTest {
     void aTabNamedByItsShellStillNamesItsConnection() throws Exception {
         for (String bundle : BUNDLES) {
             Properties localized = loadBundle(bundle);
-            assertWithMessage(bundle + " drops the connection name from tab.tooltip.shellTitle")
-                    .that(localized.getProperty("tab.tooltip.shellTitle")).contains("{0}");
+            assertWithMessage(bundle + " drops the timestamp from tab.tooltip.createdAt")
+                    .that(localized.getProperty("tab.tooltip.createdAt")).contains("{0}");
             String header = localized.getProperty("dialog.renameTab.headerShellTitle");
             assertWithMessage(bundle + " drops the shell's title from dialog.renameTab.headerShellTitle")
                     .that(header).contains("{0}");
@@ -162,15 +160,12 @@ class TabBasicsI18nCoverageTest {
     void aSplitPaneOfAnotherColorIsNamedWithItsConnectionColorAndCode() throws Exception {
         for (String bundle : BUNDLES) {
             Properties localized = loadBundle(bundle);
-            for (String key : List.of("terminal.pane.connectionColor", "tab.tooltip.mixedConnection.color")) {
-                String value = localized.getProperty(key);
-                for (String placeholder : List.of("{0}", "{1}", "{2}")) {
-                    assertWithMessage(bundle + " drops " + placeholder + " from " + key)
-                            .that(value).contains(placeholder);
-                }
+            String colorDescription = localized.getProperty("terminal.pane.connectionColor");
+            for (String placeholder : List.of("{0}", "{1}", "{2}")) {
+                assertWithMessage(bundle + " drops " + placeholder + " from terminal.pane.connectionColor")
+                        .that(colorDescription).contains(placeholder);
             }
-            for (String key : List.of("terminal.pane.connectionNoColor", "tab.tooltip.mixedConnections",
-                    "tab.tooltip.mixedConnection.noColor")) {
+            for (String key : List.of("terminal.pane.connectionNoColor", "tab.tooltip.otherConnections")) {
                 assertWithMessage(bundle + " drops the connection from " + key)
                         .that(localized.getProperty(key)).contains("{0}");
             }
