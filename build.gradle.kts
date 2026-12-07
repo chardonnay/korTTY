@@ -21,7 +21,7 @@ import java.util.zip.ZipFile
 group = "de.kortty"
 // The korTTY application version — unrelated to llamaCppTag/llamaRuntimeRevision below,
 // which version the bundled llama.cpp runtime independently.
-version = "2.26.2"
+version = "2.27.0"
 
 // Resolved JDK major for this build. Native release packaging defaults to 25;
 // the property remains available for explicit compatibility builds. Hoisted to
@@ -810,8 +810,8 @@ val monacoEditorVersion = "0.58.0"
 val monacoEditorSha256 = "253af1cef64c21ada6743ab7b6786116fa00e30a0a42107f860e7a745d0ebfde"
 val monacoEsbuildVersion = "0.28.2"
 val monacoEsbuildSha256 = "e045f94c235c7adc50e77ba2a579c7bec41b496b6b47c3a7845f7c1e19959a88"
-val monacoDomPurifyVersion = "3.4.18"
-val monacoDomPurifySha256 = "8b86f79c6481fec23dd81d4de32179422668912ed033c0c47e786a6e70cb3379"
+val monacoDomPurifyVersion = "3.5.1"
+val monacoDomPurifySha256 = "a13c474a366d6541480de303d81602ee7c5c2f1f4f343e8ccb0cc004a4e9e7ca"
 
 fun formatterArch(): String = when (System.getProperty("os.arch", "").lowercase()) {
     "aarch64", "arm64" -> "arm64"

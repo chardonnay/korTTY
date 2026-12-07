@@ -2,32 +2,29 @@
 
 What changed in the current release. The version this guide was built for is shown in the footer.
 
-## v2.26.2
+## v2.27.0
 
-### AI
+### Terminal and Dashboard
 
-- **AI Agent Design** is now a tab in the **AI Manager**.
+- The tab bar shows named brackets over adjacent sessions in the same group, an underline under the active tab, and dividers between tabs. Toggle **Group tabs in the tab bar** from the tab bar menu or Window settings.
+- The Dashboard connects sessions to their group with branch lines and highlights the active session with a close button.
+- Hover over a terminal tab to see its connection, creation time, and the status of incognito mode, sandboxing, and process isolation.
+- When the vault is unlocked, korTTY checkpoints each terminal pane for crash recovery, including split panes. Keeping terminal output after a normal exit is optional.
+- On macOS, the **Close All Tabs** confirmation stays attached to the main window. Repeated quit requests share one confirmation sequence.
+- The log export dialog opens large enough to show all options when the screen has enough room.
 
 ### Connections
 
-- Quick Connect and the Connection Manager support Telnet profiles for network terminals and legacy console servers. The tab identifies Telnet as unencrypted, and administrators can disable it in enterprise policy.
-- Quick Connect now shows serial port and line settings only when you select the Serial protocol.
+- Quick Connect shows serial port and line settings only when you select **Serial**.
 
-### Security
+### AI
 
-- Updated Guava to 33.7.2-jre and the Monaco build to DOMPurify 3.4.18 and esbuild 0.28.2.
-- The offline guide renders search-result text and status messages as plain text. Documentation tooling handles identifiers safely, and the session process monitor uses a fixed system path.
+- **AI Agent Design** now has its own tab in the **AI Manager**.
 
-### Terminal
+### Dependencies
 
-- Restoring the previous session after a crash now brings back the last checkpoint of each terminal pane, including split panes, when the vault is unlocked. Keeping output after a normal exit is optional.
+- Updated the DOMPurify version bundled with Monaco to 3.5.1.
+- Updated Mermaid to 12.4.1, CommonMark and its strikethrough extension to 0.33.0, zstd-jni to 1.6.0-1, the Gradle wrapper to 9.9.3, and the Node.js build runtime to 24.23.0.
 
-- A named bracket above adjacent sessions shows their tab group. Right-click the tab bar and toggle **Group tabs in the tab bar**, or change the same option in Window settings. The Dashboard shows group branches and highlights the active session with a close button.
-- The terminal tab tooltip shows icons and the current status for incognito mode, sandboxing and process isolation.
-- Hover over a terminal tab to see its connection and the local date and time it was created.
-
-- On macOS, **Close All Tabs** keeps its confirmation attached to the main window. Repeated quit requests share a single confirmation sequence.
-
-- Renamed **Monitor for Silence** to **Monitor for Inactivity** in the terminal tab menu, command palette, and notification settings across all supported languages.
-- Exporting selected log lines now keeps the format options open until you confirm, so you can convert selected JSON entries to XML before choosing where to save them.
-- The log export dialog opens large enough to show all options when the screen has enough room.
+!!! info "Earlier releases"
+    See the [GitHub releases page](https://github.com/chardonnay/korTTY/releases) for earlier releases.

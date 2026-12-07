@@ -1,33 +1,30 @@
 # Versionshinweise
 
-Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anleitung erstellt wurde, wird in der Fußzeile angezeigt.
+Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anleitung erstellt wurde, steht in der Fußzeile.
 
-## v2.26.2
+## v2.27.0
 
-### KI
+### Terminal und Dashboard
 
-- **KI-Agent Design** hat jetzt einen eigenen Reiter im **KI-Manager**.
+- Eine beschriftete Klammer fasst benachbarte Sitzungen derselben Gruppe zusammen. Der aktive Tab ist unterstrichen, und senkrechte Linien trennen die Tabs. **Tabs in der Tab-Leiste gruppieren** lässt sich im Menü der Tab-Leiste oder in den Fenstereinstellungen umschalten.
+- Im Dashboard verbinden Baumlinien die Sitzungen mit ihrer Gruppe. Die aktive Sitzung ist hervorgehoben und hat eine Schließen-Schaltfläche.
+- Zeigen Sie auf einen Terminal-Tab, um die Verbindung, den Erstellungszeitpunkt sowie den Status von Inkognitomodus, Sandbox und Prozessisolation zu sehen.
+- Bei entsperrtem Tresor sichert korTTY regelmäßig die Ausgabe aller Terminalbereiche für die Wiederherstellung nach einem Absturz. Das gilt auch für geteilte Tabs. Ob die Ausgabe nach dem regulären Beenden erhalten bleibt, lässt sich einstellen.
+- Unter macOS bleibt der Bestätigungsdialog für **Alle Tabs schließen** am Hauptfenster. Bei wiederholten Beendigungsanfragen erscheint die Bestätigung nur einmal.
+- Wenn der Bildschirm genügend Platz bietet, zeigt der Exportdialog alle Optionen direkt beim Öffnen.
 
 ### Verbindungen
 
-- Schnellverbindung und Connection-Manager unterstützen Telnet-Profile für Netzwerkterminals und ältere Konsolenserver. Der Tab kennzeichnet Telnet als unverschlüsselt. Die Unternehmensrichtlinie kann Telnet sperren.
-- Schnellverbindung zeigt jetzt nur dann die seriellen Port- und Leitungseinstellungen an, wenn Sie das serielle Protokoll auswählen.
+- Die Schnellverbindung zeigt die seriellen Port- und Leitungseinstellungen nur an, wenn Sie **Seriell** auswählen.
 
-### Sicherheit
+### KI
 
-- Guava wurde auf 33.7.2-jre aktualisiert. Der Monaco-Build verwendet jetzt DOMPurify 3.4.18 und esbuild 0.28.2.
-- Die Offline-Anleitung zeigt Suchergebnisse und Statusmeldungen als Klartext an. Die Dokumentationswerkzeuge verarbeiten Bezeichner sicher, und die Sitzungsprozessanzeige verwendet einen festen Systempfad.
+- **KI-Agent Design** hat jetzt einen eigenen Tab im **KI-Manager**.
 
-### Terminal
+### Abhängigkeiten
 
-- Nach einem Absturz stellt korTTY bei entsperrtem Tresor die zuletzt gesicherte Ausgabe jedes Terminalbereichs wieder her, auch bei geteilten Tabs. Ob die Ausgabe beim regulären Beenden erhalten bleibt, lässt sich einstellen.
+- Monaco verwendet jetzt DOMPurify 3.5.1.
+- Mermaid wurde auf 12.4.1 aktualisiert, CommonMark samt Erweiterung für durchgestrichenen Text auf 0.33.0, zstd-jni auf 1.6.0-1, der Gradle-Wrapper auf 9.9.3 und die Node.js-Buildlaufzeit auf 24.23.0.
 
-- Eine beschriftete Klammer über benachbarten Sitzungen zeigt ihre Tab-Gruppe. Klicken Sie mit der rechten Maustaste auf die Tab-Leiste und wählen Sie **Tabs in der Tab-Leiste gruppieren**. Dieselbe Option finden Sie in den Fenstereinstellungen. Im Dashboard verbinden Baumlinien die Sitzungen mit ihrer Gruppe. Die aktive Sitzung ist hervorgehoben und hat eine Schließen-Schaltfläche.
-- Der Tooltip eines Terminal-Tabs zeigt Symbole und den aktuellen Status für Inkognito, Sandbox und eigenen Prozess.
-- Wenn Sie auf einen Terminal-Tab zeigen, sehen Sie seine Verbindung sowie das lokale Erstellungsdatum und die Uhrzeit.
-
-- Unter macOS bleibt die Bestätigung von **Alle Tabs schließen** an das Hauptfenster angehängt. Wiederholte Beendigungsanfragen teilen sich eine einzige Bestätigungssequenz.
-
-- Der Menüeintrag **Auf Inaktivität überwachen** hat in allen unterstützten Sprachen eine neue Bezeichnung. Sie erscheint im Terminal-Tab-Menü, in der Befehlspalette und in den Benachrichtigungseinstellungen.
-- Beim Export ausgewählter Logzeilen bleiben die Formatoptionen bis zur Bestätigung geöffnet. So können Sie ausgewählte JSON-Einträge in XML umwandeln, bevor Sie den Speicherort wählen.
-- Der Dialog zum Exportieren von Logdateien öffnet sich so groß, dass alle Optionen sichtbar sind, sofern der Bildschirm genügend Platz bietet.
+!!! info "Frühere Versionen"
+    Frühere Versionen finden Sie auf der [GitHub-Releaseseite](https://github.com/chardonnay/korTTY/releases).

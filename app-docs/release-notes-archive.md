@@ -11,6 +11,36 @@ This file is not part of the documentation site — it is neither published nor 
 Releases older than the ones below are recorded in `RELEASE_NOTES.adoc` next to this file, and
 every version is also listed on the [GitHub releases page](https://github.com/chardonnay/korTTY/releases).
 
+## v2.26.3
+
+### Connections
+
+- Quick Connect and the Connection Manager support Telnet profiles for network terminals and legacy console servers. The tab identifies Telnet as unencrypted, and administrators can disable it in enterprise policy.
+
+### Terminal
+
+- Renamed **Monitor for Silence** to **Monitor for Inactivity** in the terminal tab menu, command palette, and notification settings across all supported languages.
+- Exporting selected log lines now keeps the format options open until you confirm, so you can convert selected JSON entries to XML before choosing where to save them.
+
+### Dependencies
+
+- Updated Monaco Editor to 0.58.0, Guava to 33.8.0-jre, Logback to 1.6.8, and zstd-jni to 1.5.7-28.
+
+### Packaging
+
+- Updated the Gradle wrapper and added the missing Telnet translations in six languages. Linux packages are built on Ubuntu 24.04 for x86_64 and ARM64.
+
+## v2.26.2
+
+### Security
+
+- Updated Guava to 33.7.2-jre and the Monaco build to DOMPurify 3.4.18 and esbuild 0.28.2.
+- The offline guide renders search-result text and status messages as plain text. Documentation tooling handles identifiers safely, and the session process monitor uses a fixed system path.
+
+### Packaging
+
+- Added the model-list message in six languages to pass release translation validation.
+
 ## v2.26.1
 
 The same security fixes are included in v2.26.2.
