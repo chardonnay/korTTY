@@ -799,7 +799,7 @@ val bundledFormatterDir = layout.buildDirectory.dir("bundled-formatters")
 val bundledMosh4jDir = layout.buildDirectory.dir("bundled-mosh4j")
 val slimRuntimeJarDir = layout.buildDirectory.dir("slim-runtime-jars")
 val monacoBuildNodeDir = layout.buildDirectory.dir("monaco-node")
-val formatterNodeVersion = "24.22.3"
+val formatterNodeVersion = "24.23.0"
 val formatterShfmtVersion = "3.13.1"
 val formatterPrettierVersion = "3.6.2"
 val formatterPrettierSha256 = "bc81ab83674f175a8601b7d013786f48ec2507dd4a5fcf3415831ff13a875bdf"
@@ -834,11 +834,11 @@ fun shfmtAsset(): Pair<String, String>? {
 fun nodeArchive(): Pair<String, String>? {
     val arch = formatterArch()
     return when {
-        isMac && arch == "x64" -> "node-v${formatterNodeVersion}-darwin-x64.tar.gz" to "977614af0504c81045e7fd85596dbca0e5f951b96681516dadafedcca8c447f7"
-        isMac && arch == "arm64" -> "node-v${formatterNodeVersion}-darwin-arm64.tar.gz" to "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd"
-        isLinux && arch == "x64" -> "node-v${formatterNodeVersion}-linux-x64.tar.gz" to "061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2"
-        isLinux && arch == "arm64" -> "node-v${formatterNodeVersion}-linux-arm64.tar.gz" to "261af2af250dfd7e9f25cf151d1b2713a0adf8f10a9ad116c4947f68627affe8"
-        isWindows && arch == "x64" -> "node-v${formatterNodeVersion}-win-x64.zip" to "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f"
+        isMac && arch == "x64" -> "node-v${formatterNodeVersion}-darwin-x64.tar.gz" to "fea7684ed898b204119a840a8283e7062eb61c5a185c1965996d2ebfc36ef666"
+        isMac && arch == "arm64" -> "node-v${formatterNodeVersion}-darwin-arm64.tar.gz" to "fceeebf57c1f4f18aa6aa92114e60e3a55fa8a31210fffac52a2886b24a957c6"
+        isLinux && arch == "x64" -> "node-v${formatterNodeVersion}-linux-x64.tar.gz" to "87245483164e626bcc267117435d5642609c53df37a26cc51d9545cc9956b49a"
+        isLinux && arch == "arm64" -> "node-v${formatterNodeVersion}-linux-arm64.tar.gz" to "bf65da170e4379961830989f2ae8e56cc537797ff836568da955ea66a267a7fd"
+        isWindows && arch == "x64" -> "node-v${formatterNodeVersion}-win-x64.zip" to "7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772"
         else -> null
     }
 }
@@ -1247,8 +1247,8 @@ tasks.named<ProcessResources>("processResources") {
 // Monaco Node/esbuild workspace because JavaFX 21 WebKit cannot parse the upstream target. Node
 // remains a build-only tool. Mermaid and MathJax stay separate runtime resources so each hidden
 // WebView extracts only the library it needs.
-val mermaidVersion = "12.4.0"
-val mermaidSha256 = "025eb705f4cc52ea94e5e8ad606f0ad2ff4057f9e5d371044cd620088a17f515"
+val mermaidVersion = "12.4.1"
+val mermaidSha256 = "451500a73f3f24f6c973ba489dd12cdefa393511d14c3425037b5ba022a34dd6"
 val chatRenderMathJaxVersion = "3.2.2"
 val chatRenderMathJaxSha256 = "1b9c0a1c44df864e915690558e72adb9cc5203360daefd385084ced3b6c64c09"
 
