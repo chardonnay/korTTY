@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *       is never written over in the same session ({@link StoreFileGuard}).</li>
  *   <li><b>Purged.</b> {@link #purge} deletes every file: korTTY calls it when the master password
  *       changes (the files are encrypted with the old key), when a backup is restored (the output
- *       belongs to the session before it) and when the setting is turned off. A file that does not
+ *       belongs to the session before it) and when enterprise policy forbids output. A file that does not
  *       decrypt is deleted as well: it was written with a key that is gone.</li>
  *   <li><b>Not backed up.</b> The {@code session/} directory is per-device state that no backup
  *       carries (see {@code BackupCoverageTest}).</li>

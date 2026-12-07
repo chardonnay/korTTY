@@ -8155,7 +8155,7 @@ public class MainWindow {
 
     /**
      * Starts saving each terminal pane's output for the session snapshot (Settings › Window › Session
-     * Restore, off by default) and removes the files no saved session names any more. FX thread.
+     * Restore) and removes output older than the last recoverable session. FX thread.
      */
     private static void startSessionScrollback(SessionSnapshotStore store, SessionSnapshotStore.StartupState startup,
                                                java.util.function.BooleanSupplier writesAllowed) {
@@ -8163,19 +8163,17 @@ public class MainWindow {
         if (application == null || sessionScrollback != null) {
             return;
         }
-        java.util.Set<String> startupRefs = new java.util.HashSet<>();
-        if (startup.last() != null) {
-            startupRefs.addAll(de.kortty.core.SessionScrollbackStore.referencedBy(startup.last().getProject()));
-        }
+        boolean keepOnCleanExit = keepScrollbackOnCleanExit(application);
+        java.util.Set<String> startupRefs = new java.util.HashSet<>(
+                SessionScrollbackCoordinator.restorableRefs(startup.last(), keepOnCleanExit));
         if (!startup.rotated() && store.isPreviousAvailable()) {
-            store.loadPrevious().ifPresent(previous ->
-                    startupRefs.addAll(de.kortty.core.SessionScrollbackStore.referencedBy(previous.getProject())));
+            store.loadPrevious().ifPresent(previous -> startupRefs.addAll(
+                    SessionScrollbackCoordinator.restorableRefs(previous, keepOnCleanExit)));
         }
         sessionScrollback = new SessionScrollbackCoordinator(
                 new de.kortty.core.SessionScrollbackStore(KorTTYApplication.getConfigDirectory()),
                 new SessionScrollbackCoordinator.Environment(
-                        () -> scrollbackSettings(application) != null
-                                && scrollbackSettings(application).isSessionRestoreScrollback(),
+                        () -> !Boolean.FALSE.equals(de.kortty.policy.PolicyManager.effective().sessionRestoreOutput()),
                         () -> scrollbackSettings(application) != null
                                 ? scrollbackSettings(application).getSessionRestoreScrollbackLines()
                                 : de.kortty.core.ScrollbackSnapshotCodec.DEFAULT_LINES,
@@ -8191,10 +8189,19 @@ public class MainWindow {
                                     ? de.kortty.core.SessionScrollbackStore.referencedBy(saved.getProject())
                                     : java.util.Set.of();
                         },
-                        MainWindow::markSessionDirty,
+                        () -> {
+                            // Persist a newly assigned reference alongside its first checkpoint.
+                            sessionAutosave.markDirty();
+                            sessionAutosave.saveIfDirty();
+                        },
                         Platform::runLater),
                 startupRefs);
         sessionScrollback.start();
+    }
+
+    private static boolean keepScrollbackOnCleanExit(KorTTYApplication application) {
+        var settings = scrollbackSettings(application);
+        return settings != null && settings.isSessionRestoreScrollback();
     }
 
     private static de.kortty.model.GlobalSettings scrollbackSettings(KorTTYApplication application) {
@@ -8236,37 +8243,18 @@ public class MainWindow {
         return views;
     }
 
-    /**
-     * Settings › Window › Session Restore › restoring the output was turned on or off; off deletes
-     * every saved output file at once. FX thread.
-     */
-    public static void sessionRestoreScrollbackChanged(boolean enabled) {
-        if (sessionScrollback != null) {
-            sessionScrollback.settingChanged(enabled);
-        }
-        markSessionDirty();
-    }
-
-    /**
-     * Restores the output the session snapshot saved for a restored terminal tab's panes, when the
-     * setting is on. With the vault locked nothing is read, and the status bar says so. FX thread,
-     * before the tab connects.
-     */
+    /** Prepares eligible output from the previous session before the restored tab connects. */
     private void restoreSavedScrollback(TerminalView view, SessionState sessionState) {
         try {
             java.util.Set<String> refs = de.kortty.core.SessionScrollbackStore.referencedBy(sessionState);
-            if (refs.isEmpty() || sessionScrollback == null) {
+            if (refs.isEmpty() || sessionScrollback == null || !sessionScrollback.hasRestorableOutput(refs)) {
                 return;
             }
             java.util.function.Function<String, java.util.Optional<de.kortty.core.ScrollbackSnapshotCodec.Decoded>> loader =
                     sessionScrollback.loader();
             if (loader == null) {
-                KorTTYApplication application = KorTTYApplication.getInstance();
-                de.kortty.model.GlobalSettings settings = application != null ? scrollbackSettings(application) : null;
-                if (settings != null && settings.isSessionRestoreScrollback()) {
-                    logger.info("The saved terminal output is not restored: the master-password vault is locked");
-                    updateStatus(I18n.get("status.sessionScrollback.vaultLocked"));
-                }
+                logger.info("The saved terminal output is not restored: the master-password vault is locked");
+                updateStatus(I18n.get("status.sessionScrollback.vaultLocked"));
                 return;
             }
             view.setRestoredScrollback(sessionState.getScrollbackRef(), loader);
@@ -8341,13 +8329,12 @@ public class MainWindow {
      * korTTY is about to end: writes the session snapshot it quits with while every tab is still open,
      * and seals it, so the windows that close afterwards cannot change it. FX thread.
      */
-    private static void sealSessionSnapshotForExit() {
-        if (sessionAutosave != null) {
-            sessionAutosave.saveAndSeal();
-        }
-        // After the snapshot: it named the files, now the panes' last output goes into them.
+    public static void sealSessionSnapshotForExit() {
+        boolean sealed = sessionAutosave != null && sessionAutosave.saveAndSeal();
+        // An empty run leaves the previous session available.
+        boolean replacedPrevious = sealed && SessionSnapshotStore.restorableTabs(sessionAutosave.savedSnapshot()) > 0;
         if (sessionScrollback != null) {
-            sessionScrollback.flushForExit();
+            sessionScrollback.flushForExit(replacedPrevious, keepScrollbackOnCleanExit(KorTTYApplication.getInstance()));
         }
     }
 
@@ -8687,8 +8674,7 @@ public class MainWindow {
             }
             // Save split pane structure (if terminal has splits). Only the session snapshot keeps
             // where each local shell is; neither the live read (lsof) nor anything else blocks here.
-            // The file each pane's saved output goes to; only the session snapshot names them, and only
-            // while Settings › Window › Session Restore keeps the output and the vault is open.
+            // Only the session snapshot names the encrypted checkpoint files for these panes.
             TerminalView view = terminalTab.getTerminalView();
             java.util.function.Function<com.sithtermfx.ui.SithTermFxWidget, String> scrollbackRefOf =
                     pane -> sessionScrollback != null ? sessionScrollback.refOf(view, pane) : null;

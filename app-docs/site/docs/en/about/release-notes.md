@@ -20,6 +20,8 @@ What changed in the current release. The version this guide was built for is sho
 
 ### Terminal
 
+- Restoring the previous session after a crash now brings back the last checkpoint of each terminal pane, including split panes, when the vault is unlocked. Keeping output after a normal exit is optional.
+
 - A named bracket above adjacent sessions shows their tab group. Right-click the tab bar and toggle **Group tabs in the tab bar**, or change the same option in Window settings. The Dashboard shows group branches and highlights the active session with a close button.
 - The terminal tab tooltip shows icons and the current status for incognito mode, sandboxing and process isolation.
 - Hover over a terminal tab to see its connection and the local date and time it was created.

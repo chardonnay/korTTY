@@ -1,6 +1,10 @@
 package de.kortty.ui;
 
 import de.kortty.core.SessionScrollbackStore;
+import de.kortty.model.Project;
+import de.kortty.model.SessionSnapshot;
+import de.kortty.model.SessionState;
+import de.kortty.model.WindowState;
 import org.testng.annotations.Test;
 
 import javax.crypto.KeyGenerator;
@@ -48,6 +52,55 @@ class SessionScrollbackCoordinatorTest {
     }
 
     @Test
+    void aCrashRestoresEncryptedOutputWithCleanExitRetentionOff() throws Exception {
+        Path configDir = Files.createTempDirectory("kortty-crash-recovery-");
+        SessionScrollbackStore store = new SessionScrollbackStore(configDir);
+        SecretKey key = newKey();
+        store.write("last-pane", List.of("last session"), 1, 100, key);
+        store.write("older-pane", List.of("older session"), 1, 100, key);
+        SessionSnapshot snapshot = new SessionSnapshot();
+        Project project = new Project("Last session");
+        WindowState window = new WindowState();
+        SessionState tab = new SessionState();
+        tab.setScrollbackRef("last-pane");
+        window.addTab(tab);
+        project.addWindow(window);
+        snapshot.setProject(project);
+
+        var coordinator = coordinator(store, new AtomicBoolean(true), new AtomicBoolean(true), key,
+            SessionScrollbackCoordinator.restorableRefs(snapshot, false));
+        coordinator.start();
+        awaitRound(coordinator);
+        var loader = coordinator.loader();
+        assertWithMessage("last session output").that(loader.apply("last-pane").orElseThrow().lines())
+            .containsExactly("last session");
+        assertWithMessage("older output deleted").that(store.read("older-pane", key).isEmpty()).isTrue();
+        snapshot.setCleanExit(true);
+        assertWithMessage("clean exit respects preference")
+            .that(SessionScrollbackCoordinator.restorableRefs(snapshot, false)).isEmpty();
+        assertWithMessage("opted-in clean exit").that(SessionScrollbackCoordinator.restorableRefs(snapshot, true))
+            .containsExactly("last-pane");
+        coordinator.flushForExit(true, false);
+        assertWithMessage("a clean exit drops the checkpoint").that(store.read("last-pane", key).isEmpty()).isTrue();
+    }
+
+    @Test
+    void keepingOutputAfterACleanExitRetainsOnlyTheFinalSnapshot() throws Exception {
+        Path configDir = Files.createTempDirectory("kortty-clean-retention-");
+        Path older = file(configDir, "previous");
+        Path current = file(configDir, "current");
+        SecretKey key = newKey();
+        var coordinator = new SessionScrollbackCoordinator(new SessionScrollbackStore(configDir),
+            new SessionScrollbackCoordinator.Environment(() -> true, () -> 1000, () -> key, () -> true,
+                List::of, () -> Set.of("current"), () -> { }, Runnable::run), Set.of("previous"));
+
+        coordinator.flushForExit(true, true);
+
+        assertWithMessage("output of the sealed session survives").that(Files.exists(current)).isTrue();
+        assertWithMessage("older output is gone").that(Files.exists(older)).isFalse();
+    }
+
+    @Test
     void aKorttyThatDoesNotWriteTheSnapshotDeletesNoFileAtStartup() throws Exception {
         Path configDir = Files.createTempDirectory("kortty-scrollback-coordinator-");
         Path kept = file(configDir, "kept");
@@ -56,7 +109,7 @@ class SessionScrollbackCoordinatorTest {
         SessionScrollbackCoordinator coordinator = coordinator(new SessionScrollbackStore(configDir), enabled,
             writesAllowed, newKey(), Set.of("kept"));
 
-        // With the setting off, the writing korTTY would delete every file at startup.
+        // With output forbidden by policy, the writer would delete every file at startup.
         coordinator.start();
         // A round of the same single worker runs after anything start() queued.
         enabled.set(true);

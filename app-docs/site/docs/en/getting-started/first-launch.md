@@ -21,7 +21,7 @@ On subsequent launches you are prompted to enter the master password to unlock y
 | SSH key passphrases | `~/.kortty/ssh-keys.xml` | AES-256-GCM |
 | Master password | `~/.kortty/master.key` | salted hash (verification only) |
 | Remembered master password (auto-login only) | `~/.kortty/master.autounlock` | AES-256-GCM with a key built into korTTY, not your master password; owner-only file permissions |
-| Restored terminal output (optional) | `~/.kortty/session/scrollback/<ref>.enc` | AES-256-GCM (master-password-derived key); written only while **Also restore the output of each terminal pane (encrypted)** is enabled under **Settings → Window → Session Restore**, and nothing is written while the vault is locked |
+| Terminal output for recovery | `~/.kortty/session/scrollback/<ref>.enc` | AES-256-GCM with the master-password key. The unlocked vault saves the latest output for crash recovery. Keeping it after a normal exit is optional. |
 
 See the [Security reference](../features/connections.md) for the full encryption and backup model.
 

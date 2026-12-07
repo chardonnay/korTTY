@@ -886,9 +886,9 @@
 <td>AES-256-GCM mit einem Schlüssel, der in korTTY eingebaut ist, nicht Ihr Master-Passwort; Besitzer-nur Dateiberechtigungen</td>
 </tr>
 <tr>
-<td>Wiederhergestelltes Terminalausgabe (optional)</td>
+<td>Terminalausgabe zur Wiederherstellung</td>
 <td><code>~/.kortty/session/scrollback/&lt;ref&gt;.enc</code></td>
-<td>AES-256-GCM (master-password-abgeleiteter Schlüssel); nur geschrieben, wenn <strong>Auch die Ausgabe jedes Terminalfensters (verschlüsselt) wiederherstellen</strong> unter <strong>Einstellungen → Fenster → Sitzungswiederherstellung</strong> aktiviert ist, und nichts wird geschrieben, während der Tresor gesperrt ist</td>
+<td>AES-256-GCM mit dem Schlüssel des Master-Passworts. Bei entsperrtem Tresor sichert korTTY die neueste Ausgabe für den Fall eines Absturzes. Sie können sie auch nach regulärem Beenden behalten.</td>
 </tr>
 </tbody>
 </table>

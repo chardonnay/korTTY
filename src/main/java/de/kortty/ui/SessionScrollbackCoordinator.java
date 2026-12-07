@@ -3,6 +3,7 @@ package de.kortty.ui;
 import com.sithtermfx.ui.SithTermFxWidget;
 import de.kortty.core.ScrollbackSnapshotCodec;
 import de.kortty.core.SessionScrollbackStore;
+import de.kortty.model.SessionSnapshot;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,8 +27,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
- * Keeps the saved output of every terminal pane for Settings › Window › Session Restore › "Also
- * restore the output", off by default.
+ * Checkpoints terminal output for crash recovery. Keeping it after a clean exit is optional.
  *
  * <ul>
  *   <li><b>When.</b> Every {@value #INTERVAL_SECONDS} s, and once more when korTTY quits, the panes
@@ -39,7 +39,7 @@ import java.util.function.Supplier;
  *   <li><b>Only with the key.</b> Without the master-password key — no master password, or the vault
  *       is locked — nothing is written, and a restore shows nothing.</li>
  *   <li><b>Cleaned up.</b> Files no saved session names any more are deleted: at startup, after each
- *       round, and every file when the setting is turned off.</li>
+ *       round, and on clean exit.</li>
  * </ul>
  */
 final class SessionScrollbackCoordinator {
@@ -47,17 +47,17 @@ final class SessionScrollbackCoordinator {
     private static final Logger logger = LoggerFactory.getLogger(SessionScrollbackCoordinator.class);
 
     /** How often the changed panes are written. */
-    static final long INTERVAL_SECONDS = 30;
+    static final long INTERVAL_SECONDS = 5;
 
     /** How long quitting waits for the last round. */
     static final long EXIT_WAIT_MILLIS = 2_000;
 
     /** What the running korTTY tells the coordinator; every supplier runs on the JavaFX thread. */
-    record Environment(BooleanSupplier enabled, IntSupplier linesPerPane, Supplier<SecretKey> key,
+    record Environment(BooleanSupplier policyAllowsOutput, IntSupplier linesPerPane, Supplier<SecretKey> key,
                        BooleanSupplier writesAllowed, Supplier<List<TerminalView>> openViews,
                        Supplier<Set<String>> savedRefs, Runnable sessionChanged, Consumer<Runnable> fxPost) {
         Environment {
-            Objects.requireNonNull(enabled, "enabled");
+            Objects.requireNonNull(policyAllowsOutput, "policyAllowsOutput");
             Objects.requireNonNull(linesPerPane, "linesPerPane");
             Objects.requireNonNull(key, "key");
             Objects.requireNonNull(writesAllowed, "writesAllowed");
@@ -90,31 +90,43 @@ final class SessionScrollbackCoordinator {
     }
 
     /**
-     * Starts the rounds and cleans up what the last run left: with the setting off every file goes,
+     * Starts the rounds and cleans up what the last run left: with output forbidden every file goes,
      * otherwise every file the saved sessions no longer name. FX thread.
      */
     void start() {
-        boolean enabled = environment.enabled().getAsBoolean();
+        boolean policyAllowsOutput = environment.policyAllowsOutput().getAsBoolean();
         if (!environment.writesAllowed().getAsBoolean()) {
             // Another korTTY writes the session snapshot (or a restored backup waits for the
             // restart): the files are its files, and this one deletes none of them.
             logger.info("Saved terminal output is left to the korTTY that writes the session snapshot");
         } else {
             submit(() -> {
-                if (!enabled) {
+                if (!policyAllowsOutput) {
                     store.purge();
                 } else {
                     store.retainOnly(startupRefs);
                 }
             });
         }
-        worker.scheduleWithFixedDelay(() -> environment.fxPost().accept(this::writeChangedPanes),
-            INTERVAL_SECONDS, INTERVAL_SECONDS, TimeUnit.SECONDS);
+        scheduleRound();
+    }
+
+    /** At most one timer or FX capture is pending, even when the UI is busy. */
+    private void scheduleRound() {
+        if (!stopped) {
+            worker.schedule(() -> environment.fxPost().accept(() -> {
+                try {
+                    writeChangedPanes();
+                } finally {
+                    scheduleRound();
+                }
+            }), INTERVAL_SECONDS, TimeUnit.SECONDS);
+        }
     }
 
     /** The file name the session snapshot names for {@code pane}, or null. FX thread. */
     @Nullable String refOf(TerminalView view, @Nullable SithTermFxWidget pane) {
-        if (pane == null || stopped || !environment.enabled().getAsBoolean()) {
+        if (pane == null || stopped || !environment.policyAllowsOutput().getAsBoolean()) {
             return null;
         }
         if (environment.key().get() == null) {
@@ -125,35 +137,50 @@ final class SessionScrollbackCoordinator {
         return recorder.refOf(pane, view.lastPaneOutputNanos(pane));
     }
 
+    boolean hasRestorableOutput(Set<String> refs) {
+        return environment.policyAllowsOutput().getAsBoolean() && !java.util.Collections.disjoint(startupRefs, refs);
+    }
+
     /**
      * Reads a file of saved output with the current key, for a restore; empty without the key or the
-     * setting. The returned loader runs off the JavaFX thread. FX thread.
+     * policy permission. The returned loader runs off the JavaFX thread. FX thread.
      */
     java.util.function.@Nullable Function<String, Optional<ScrollbackSnapshotCodec.Decoded>> loader() {
-        if (!environment.enabled().getAsBoolean()) {
+        if (!environment.policyAllowsOutput().getAsBoolean()) {
             return null;
         }
         SecretKey key = environment.key().get();
         if (key == null) {
             return null;
         }
-        return ref -> store.read(ref, key);
+        return ref -> startupRefs.contains(ref) ? store.read(ref, key) : Optional.empty();
     }
 
-    /** The setting changed: turned off, every file is deleted and no pane is kept. FX thread. */
-    void settingChanged(boolean enabled) {
-        if (!enabled) {
-            recorder.clear();
-            submit(store::purge);
-        } else {
-            environment.fxPost().accept(this::writeChangedPanes);
+    /** Only the last recoverable session can supply files, including after a start with no tabs. */
+    static Set<String> restorableRefs(@Nullable SessionSnapshot snapshot, boolean keepOnCleanExit) {
+        if (snapshot == null || (snapshot.isCleanExit() && !keepOnCleanExit)) {
+            return Set.of();
         }
+        return SessionScrollbackStore.referencedBy(snapshot.getProject());
     }
 
-    /** Writes the changed panes one last time and waits for it, bounded. FX thread. */
-    void flushForExit() {
-        Future<?> round = writeChangedPanes();
+    /** Finish pending writes before applying the retention choice to a successfully sealed session. */
+    void flushForExit(boolean replacedPrevious, boolean keepOnCleanExit) {
+        if (stopped) {
+            return;
+        }
+        Future<?> round;
+        if (replacedPrevious && environment.writesAllowed().getAsBoolean()) {
+            Set<String> keep = keepOnCleanExit ? environment.savedRefs().get() : Set.of();
+            if (keepOnCleanExit) {
+                writeChangedPanes();
+            }
+            round = submit(() -> store.retainOnly(keep));
+        } else {
+            round = writeChangedPanes();
+        }
         stopped = true;
+        worker.shutdown();
         if (round != null) {
             try {
                 round.get(EXIT_WAIT_MILLIS, TimeUnit.MILLISECONDS);
@@ -167,7 +194,7 @@ final class SessionScrollbackCoordinator {
 
     /** One round: queue the changed panes' files and the clean-up. FX thread. */
     @Nullable Future<?> writeChangedPanes() {
-        if (stopped || !environment.enabled().getAsBoolean() || !environment.writesAllowed().getAsBoolean()) {
+        if (stopped || !environment.policyAllowsOutput().getAsBoolean() || !environment.writesAllowed().getAsBoolean()) {
             return null;
         }
         SecretKey key = environment.key().get();

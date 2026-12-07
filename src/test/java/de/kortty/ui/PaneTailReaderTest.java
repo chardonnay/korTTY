@@ -15,7 +15,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 /**
- * The session snapshot reads the newest rows of every pane that received output, every half minute.
+ * The session snapshot reads the newest rows of every pane that received output, periodically.
  * The read holds the pane's buffer lock, which the emulator thread needs for every byte it shows, so
  * it must touch only the rows it returns and never build the whole history first.
  */
@@ -107,6 +107,6 @@ class PaneTailReaderTest {
         String view = Files.readString(Path.of("src/main/java/de/kortty/ui/TerminalView.java"),
             StandardCharsets.UTF_8).replace("\r\n", "\n");
 
-        assertThat(view).contains("PaneTailReader.readTail(pane.getTerminalTextBuffer(), maxLines)");
+        assertThat(view).contains("PaneTailReader.readTail(pane.getTerminalTextBuffer(), maxLines, hasReplayedOutput)");
     }
 }

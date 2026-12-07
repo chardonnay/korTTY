@@ -10581,6 +10581,8 @@ public class TerminalView extends BorderPane {
         return "";
     }
     
+    private volatile boolean hasReplayedOutput;
+
     /** Sanitized rows of a project's saved screen, waiting for the first successful connect. */
     private record PendingRestoredHistory(List<String> lines, @Nullable LocalDateTime savedAt) {
     }
@@ -10621,6 +10623,7 @@ public class TerminalView extends BorderPane {
      * highlight baseline, so a trigger does not fire on old output. FX thread, before {@code start()}.
      */
     private void replayRestoredOutput(SithTermFxWidget widget, PendingRestoredHistory pending) {
+        hasReplayedOutput = true;
         try {
             String header = pending.savedAt() != null
                 ? I18n.get("terminal.restoredHistory.header",
@@ -10726,7 +10729,7 @@ public class TerminalView extends BorderPane {
      * ({@link PaneTailReader}); null while the pane shows the alternate screen. Any thread.
      */
     public @Nullable List<String> readPaneTail(@Nullable SithTermFxWidget pane, int maxLines) {
-        return pane != null ? PaneTailReader.readTail(pane.getTerminalTextBuffer(), maxLines) : List.of();
+        return pane != null ? PaneTailReader.readTail(pane.getTerminalTextBuffer(), maxLines, hasReplayedOutput) : List.of();
     }
 
     private static @Nullable Locale currentUiLocale() {

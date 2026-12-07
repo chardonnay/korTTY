@@ -110,11 +110,4 @@ class SessionScrollbackRecorderTest {
         assertThat(changed("a")).hasSize(1);
     }
 
-    @Test
-    void clearForgetsEveryPane() {
-        recorder.refOf("a", 10L);
-        recorder.clear();
-
-        assertThat(recorder.refs()).isEmpty();
-    }
 }

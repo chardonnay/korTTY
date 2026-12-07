@@ -922,8 +922,8 @@
 <td><code>sessionRestoreMode</code> (<code>ask</code> / <code>auto</code> / <code>off</code>)</td>
 </tr>
 <tr>
-<td>Auch die Ausgabe jedes Terminalbereichs wiederherstellen (verschlüsselt)</td>
-<td>umschalten</td>
+<td>Terminalausgabe nach regulärem Beenden behalten (verschlüsselt)</td>
+<td>Schalter</td>
 <td>—</td>
 <td>Aus</td>
 <td><code>sessionRestoreScrollback</code></td>
@@ -1005,7 +1005,7 @@
 <li><strong>Nichts tun</strong> zeigt beim Start nichts an.</li>
 </ul>
 <p><em>Datei → Vorherige Sitzung wiederherstellen</em> öffnet die vorherige Sitzung in jedem Modus. In beiden Fällen öffnen sich die Tabs ohne Nachfrage: Ein Tab, der ein Passwort, einen neuen temporären SSH-Schlüssel oder den gesperrten Tresor braucht, wartet in der <a href="../../features/projects.html#tabs-die-auf-sie-warten">Wiederherstellungsleiste</a>. Endet korTTY innerhalb einer Minute nach einer Wiederherstellung unerwartet, bietet der nächste Start die Sitzung an, statt sie automatisch wiederherzustellen, sodass eine Sitzung, die korTTY abstürzen lässt, das nicht bei jedem Start tun kann. Ein fehlender oder unbekannter Wert in <code>global-settings.xml</code> bedeutet <strong>Wiederherstellen der vorherigen Sitzung anbieten</strong>, sodass eine beschädigte Datei nie von selbst Verbindungen öffnet. Ihre Organisation kann den Modus mit dem Schlüssel <code>session-restore</code> ihrer <a href="../enterprise-policy.html#ruleterminal">Unternehmensrichtlinie</a> festlegen; das Auswahlfeld ist dann mit dem Hinweis „Verwaltet von Ihrer Organisation“ gesperrt. Die Einstellung wird beim nächsten Start wirksam. Siehe <a href="../../features/projects.html#beim-start">Beim Start</a>.</p>
-<p><strong>Auch die Ausgabe jedes Terminalbereichs wiederherstellen (verschlüsselt)</strong> speichert die neuesten Zeilen jedes Terminalbereichs mit dem Sitzungs-Snapshot, und ein wiederhergestellter Tab oder Bereich zeigt sie abgedunkelt über seiner neuen Sitzung wieder an; sie werden nur auf Ihrem Computer angezeigt, nie an den Server gesendet oder in die Shell eingegeben. Die Option ist standardmäßig aus, weil Terminalausgaben Geheimnisse enthalten können: korTTY schreibt sie nur verschlüsselt mit dem Schlüssel Ihres Master-Passworts, nur für Sie lesbar und nie in Backups oder Projektdateien. Ohne Master-Passwort oder solange der Tresor gesperrt ist, wird nichts gespeichert oder wiederhergestellt, und die Statusleiste weist darauf hin, wenn eine Wiederherstellung gespeicherte Ausgabe findet, die sie nicht lesen kann. <strong>Ausgabezeilen pro Bereich</strong> legt fest, wie viele der neuesten Zeilen behalten werden, von 100 bis 5000. Das Ausschalten der Option löscht die gespeicherte Ausgabe sofort, ebenso eine Änderung des Master-Passworts und das Wiederherstellen eines Backups. Ihre Organisation kann die Option mit dem Schlüssel <code>session-restore-output</code> ihrer <a href="../enterprise-policy.html#ruleterminal">Unternehmensrichtlinie</a> festlegen; der Schalter und die Zeilenzahl sind dann mit dem Hinweis „Verwaltet von Ihrer Organisation“ gesperrt. Siehe <a href="../../features/projects.html#die-ausgabe-wiederherstellen">Die Ausgabe wiederherstellen</a>.</p></p>
+<p>Bei entsperrtem Tresor sichert korTTY die Terminalausgabe automatisch für den Fall eines Absturzes. Mit <strong>Terminalausgabe nach regulärem Beenden behalten (verschlüsselt)</strong> bleibt der Puffer auch beim regulären Beenden erhalten. <strong>Ausgabezeilen pro Bereich</strong> gilt in beiden Fällen. Ihre Organisation kann beides über die <a href="../enterprise-policy.html#ruleterminal">Unternehmensrichtlinie</a> deaktivieren. Siehe <a href="../../features/projects.html#die-ausgabe-wiederherstellen">Ausgabe wiederherstellen</a>.</p></p>
     </article>
 </section>
             <!-- endblock -->

@@ -1057,8 +1057,8 @@
 </tr>
 <tr>
 <td><code>session/scrollback/*.enc</code></td>
-<td>Only when <a href="projects.html#restoring-the-output">restoring the output</a> is switched on (off by default): the newest output of each terminal pane, which can hold anything a terminal showed</td>
-<td>AES-256-GCM with the master-password key; never written while the vault is locked, owner-only, not part of backups, deleted when the master password changes, a backup is restored or the option is turned off</td>
+<td>Recent output of each eligible pane for <a href="projects.html#restoring-the-output">recovery after a crash</a></td>
+<td>AES-256-GCM with the master-password key. Written only while unlocked, owner-only, excluded from backups. A normal exit discards it by default. Changing the master password or restoring a backup deletes it.</td>
 </tr>
 </tbody>
 </table>

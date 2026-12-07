@@ -1057,8 +1057,8 @@
 </tr>
 <tr>
 <td><code>session/scrollback/*.enc</code></td>
-<td>Nur wenn <a href="projects.html#die-ausgabe-wiederherstellen">das Wiederherstellen der Ausgabe</a> eingeschaltet ist (standardmäßig aus): die neueste Ausgabe jedes Terminalbereichs, die alles enthalten kann, was ein Terminal angezeigt hat</td>
-<td>AES-256-GCM mit dem Schlüssel des Master-Passworts; wird nie geschrieben, solange der Tresor gesperrt ist, nur für den Besitzer, nicht Teil von Backups, gelöscht, wenn sich das Master-Passwort ändert, ein Backup wiederhergestellt oder die Option ausgeschaltet wird</td>
+<td>Letzte Ausgabe jedes für die Sicherung zugelassenen Bereichs zur <a href="projects.html#die-ausgabe-wiederherstellen">Wiederherstellung nach einem Absturz</a></td>
+<td>AES-256-GCM mit dem Schlüssel des Master-Passworts. Nur bei entsperrtem Tresor gespeichert, nur für Ihren Benutzer lesbar und von Backups ausgenommen. Beim regulären Beenden wird die Ausgabe standardmäßig verworfen. Eine Änderung des Master-Passworts oder das Wiederherstellen eines Backups löscht sie.</td>
 </tr>
 </tbody>
 </table>
