@@ -68,6 +68,10 @@ A session journal notes the isolation of the session each time it connects (for 
 | Shield with an exclamation mark (amber) | A sandbox was asked for but is not active, for example because `bwrap` is missing; the session runs in its own process, and the tooltip says why. |
 | Spy (violet) | An incognito session (see below). |
 
+Hover over a terminal tab to see three icons with their status: the spy for **Incognito**, the filled shield for **Sandbox**, and the shield outline for **Own process**. A dash means the pane has not reported its isolation yet. For split tabs, a fraction such as *1/2* means one of the two reported panes has that protection.
+
+![Terminal tab tooltip with the incognito, sandbox and own-process icons](../assets/screenshots/main/tab-isolation-tooltip.png)
+
 With split panes the shield shows the least isolated pane, except that a missing sandbox always shows the warning sign; the tab's tooltip then counts how many panes run in a sandbox, in their own process, without the requested sandbox and without isolation. Screen readers read the same texts.
 
 ## Strict terminal mode

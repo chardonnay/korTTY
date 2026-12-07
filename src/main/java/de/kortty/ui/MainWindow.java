@@ -134,7 +134,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.TransferMode;
-import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -339,7 +338,7 @@ public class MainWindow {
     private final BorderPane root;
     // Scene root: hosts `root` and, in terminal-only fullscreen, centers it on an empty backdrop.
     private StackPane sceneRoot;
-    private final TabPane tabPane;
+    private final GroupedTabPane tabPane;
     private final Label statusLabel;
     private VBox statusBar;
     private final HBox mainContentBox;
@@ -606,7 +605,8 @@ public class MainWindow {
         
         // Create UI components
         this.root = new BorderPane();
-        this.tabPane = new TabPane();
+        this.tabPane = new GroupedTabPane(app.getGlobalSettingsManager().getSettings().isTabGroupingEnabled(),
+                this::saveTabGrouping);
         this.statusLabel = new Label(I18n.get("app.ready"));
         this.mainContentBox = new HBox();
         this.dockedPanelWidths = new DockedPanelWidths(mainContentBox, tabPane);
@@ -714,7 +714,6 @@ public class MainWindow {
         tabPane.setTabDragPolicy(TabPane.TabDragPolicy.REORDER);
         root.getStyleClass().add("kortty-main-root");
         mainContentBox.getStyleClass().add("main-content");
-        tabPane.getStyleClass().add("main-tab-pane");
         
         // Auto-focus terminal when tab is selected; tell Mosh connector when this tab is active so it does not show false "interrupted"
         tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> {
@@ -804,10 +803,8 @@ public class MainWindow {
         });
 
         // Tab drag-and-drop: only when drag starts in the tab bar (not in tab content) so text selection works
-        final double tabBarHeightPx = 36;
         tabPane.addEventFilter(MouseEvent.DRAG_DETECTED, event -> {
-            Point2D inTabPane = tabPane.sceneToLocal(event.getSceneX(), event.getSceneY());
-            if (inTabPane.getY() < 0 || inTabPane.getY() >= tabBarHeightPx) {
+            if (!tabPane.isTabHeaderAt(event.getSceneX(), event.getSceneY())) {
                 return; // drag started in content area: allow text selection / split-pane drag
             }
             Tab selected = tabPane.getSelectionModel().getSelectedItem();
@@ -4723,6 +4720,7 @@ public class MainWindow {
                 syncAiFeaturesMenuItemsEnabled();
                 refreshTerminalTabsUsingGlobalDefaults();
                 refreshConnectionColorsInAllWindows();
+                applyTabGroupingToOpenWindows(app.getGlobalSettingsManager().getSettings().isTabGroupingEnabled());
                 refreshShellTitlesInAllWindows();
                 refreshPaneFocusRingsInAllWindows();
                 applyRemoteSidebarToAllWindows();
@@ -9413,7 +9411,7 @@ public class MainWindow {
             List<Integer> liveIndexes = new ArrayList<>();
             for (Tab live : tabPane.getTabs()) {
                 // Tab groups sort the terminal tabs ahead of all others; only the others count here.
-                liveIndexes.add(live instanceof TerminalTab ? null : savedIndexes.get(live));
+                liveIndexes.add(tabPane.isGroupingEnabled() && live instanceof TerminalTab ? null : savedIndexes.get(live));
             }
             tabPane.getTabs().add(ProjectRestoreOrder.lateInsertionIndex(liveIndexes, index), tab);
             savedIndexes.put(tab, index);
@@ -15978,6 +15976,33 @@ public class MainWindow {
         }
     }
     
+    private void saveTabGrouping(boolean enabled) {
+        var manager = app.getGlobalSettingsManager();
+        var settings = manager.getSettings();
+        boolean previous = settings.isTabGroupingEnabled();
+        settings.setTabGroupingEnabled(enabled);
+        try {
+            manager.save();
+        } catch (Exception ex) {
+            settings.setTabGroupingEnabled(previous);
+            logger.error("Could not save tab grouping preference", ex);
+            showError(I18n.get("error.saveFailed"), ex.getMessage());
+            return;
+        }
+        applyTabGroupingToOpenWindows(enabled);
+    }
+
+    private static void applyTabGroupingToOpenWindows(boolean enabled) {
+        for (MainWindow window : openWindows) {
+            if (window.tabPane.isGroupingEnabled() != enabled) {
+                window.tabPane.setGroupingEnabled(enabled);
+                if (enabled) {
+                    window.organizeTabsByGroup();
+                }
+            }
+        }
+    }
+
     /**
      * Sets up context menu for a terminal tab to assign/change groups.
      */
@@ -16088,6 +16113,8 @@ public class MainWindow {
 
         contextMenu.getItems().add(new SeparatorMenuItem());
         
+        tabPane.addGroupingMenuItem(contextMenu);
+
         // Get all available groups
         List<String> groups = getAllGroups();
         String currentGroup = terminalTab.getGroup();
@@ -16249,6 +16276,10 @@ public class MainWindow {
      * Tabs are organized: no group first, then grouped tabs alphabetically by group name.
      */
     private void insertTabInGroupOrder(TerminalTab newTab) {
+        if (!tabPane.isGroupingEnabled()) {
+            tabPane.getTabs().add(newTab);
+            return;
+        }
         String newTabGroup = newTab.getGroup();
         if (newTabGroup == null || newTabGroup.trim().isEmpty()) {
             newTabGroup = null;
@@ -16292,7 +16323,11 @@ public class MainWindow {
      * Tabs without group come first, then grouped tabs sorted alphabetically by group name.
      */
     private void organizeTabsByGroup() {
-        reorganizeTabs(this::sortTabsByGroup);
+        if (tabPane.isGroupingEnabled()) {
+            reorganizeTabs(this::sortTabsByGroup);
+        } else {
+            markSessionDirty();
+        }
     }
 
     /**
@@ -16331,6 +16366,14 @@ public class MainWindow {
      * tabs in the order to keep inside each group (and for the tabs that are not terminals).
      */
     private void sortTabsByGroup(List<Tab> order) {
+        if (!tabPane.isGroupingEnabled()) {
+            if (!order.equals(tabPane.getTabs())) {
+                Tab selected = tabPane.getSelectionModel().getSelectedItem();
+                tabPane.getTabs().setAll(order);
+                tabPane.getSelectionModel().select(selected);
+            }
+            return;
+        }
         // Get all terminal tabs.
         List<TerminalTab> terminalTabs = new ArrayList<>();
         List<Tab> preservedTabs = new ArrayList<>();

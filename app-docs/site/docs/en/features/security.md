@@ -115,7 +115,7 @@ Any environment, built-in or your own, can have a **tab color**: select it, tick
 - **The connection's and the folder's color come first** — a connection with a tab color of its own shows that color, and a connection in a folder with a [tab color](connections.md#tab-color) shows the folder's, whatever environment its credential belongs to.
 - **Only credential-backed connections** — the color reaches tabs that signed in with a stored credential, including a [teamwork](teamwork.md) connection that uses the team's default credential. Connections that log in with an SSH key, a temporary key or a password of their own have no environment; give them a tab color of their own, or color the Connection Manager folder they are in, instead.
 - **Applied on OK** — color changes take effect when you click **OK** in the Environments dialog, and **Cancel** discards them. Open tabs in every window pick up the new colors at once, as they do when you move a credential to another environment.
-- **Not by color alone** — pointing at a tab colored this way names the color and the environment, for example *Tab color: purple (#7B1FA2), from the credential environment Lab* for an environment of your own named Lab. Screen readers read the same text for the dot.
+- **Accessible color dot** — screen readers announce the color and the credential environment that supplied it.
 - **Stored in `environments.xml`** — together with your own environments; see [Configuration files](../reference/config-files.md#environmentsxml).
 
 ### Features

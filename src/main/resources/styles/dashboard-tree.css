@@ -1,0 +1,33 @@
+.dashboard-tree .tree-cell {
+    -fx-cell-size: 32px;
+}
+.dashboard-tree .tree-cell:section {
+    -fx-border-color: -kortty-dash-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 3;
+}
+.dashboard-tree .tree-cell:current-session .dashboard-row {
+    -fx-background-color: -kortty-dash-selected;
+    -fx-background-radius: 4;
+}
+.dashboard-row {
+    -fx-alignment: center-left;
+    -fx-padding: 0 4 0 2;
+    -fx-min-height: 32px;
+}
+.dashboard-branch {
+    -fx-pref-width: 12px;
+    -fx-min-width: 12px;
+}
+.dashboard-branch-trunk, .dashboard-branch-twig {
+    -fx-background-color: -kortty-dash-dim;
+}
+.dashboard-branch-trunk {
+    -fx-max-width: 1px;
+}
+.dashboard-branch:last .dashboard-branch-trunk {
+    -fx-max-height: 16px;
+    -fx-translate-y: -8px;
+}
+.dashboard-branch-twig {
+    -fx-max-height: 1px;
+}

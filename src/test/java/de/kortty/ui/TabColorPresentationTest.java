@@ -263,9 +263,9 @@ class TabColorPresentationTest {
         assertWithMessage("the tab style shows the connection status; the retry looks for #8B0000 in it")
                 .that(show).doesNotContain("setStyle");
         assertThat(show).contains("setGraphic(");
-        assertWithMessage("the color line goes into the one tooltip the tab has, next to a shell-title note")
-                .that(show).contains("refreshTooltip();");
-        assertThat(methodBody(tab, "private void refreshTooltip() {")).contains("setTooltip(");
+        assertWithMessage("the color description stays on the accessible dot")
+                .that(show).contains("TabColorPresentation.describe(colorLine, connectionLine");
+        assertThat(tab).contains("setTooltip(tabTooltip);");
         assertThat(methodBody(tab, "public void applyConnectionColor(String hex, ConnectionColorSupport.Source source, "
                 + "String sourceName,\n                                     boolean showFrame) {"))
                 .contains("ConnectionColorSupport.normalizeHex(hex)");

@@ -1042,3 +1042,5 @@
 .status-bar .kortty-restore-attention .kortty-restore-attention-action:hover {
     -fx-text-fill: #ffffff;
 }
+
+.main-tab-pane { -kortty-tab-edge: -color-fg-default; }

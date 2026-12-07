@@ -22,7 +22,7 @@ Programs ring the terminal bell with the BEL control character (++ctrl+g++): `ba
 
 ### Bell mark on the tab
 
-When the bell rings in a tab you are not looking at, the tab shows 🔔 in its title, after the coding-agent glyph and before the `[group]` prefix, for example `⚡ 🔔 [Ops] web-01`. Pointing at the tab shows *The bell rang while you were not looking at this tab.* in its tooltip, so the mark is also explained in words.
+When the bell rings in a tab you are not looking at, the tab shows 🔔 in its title, after the coding-agent glyph and before the session name, for example `⚡ 🔔 web-01`. Pointing at the tab shows *The bell rang while you were not looking at this tab.* in its tooltip, so the mark is also explained in words.
 
 The mark goes away as soon as you look at the tab: select it, or bring its window to the front. A bell in the tab you are looking at leaves no mark. The mark is always on and makes no sound, so it has no setting of its own. Many bells in quick succession, for example from `cat` on a binary file, count as one.
 
