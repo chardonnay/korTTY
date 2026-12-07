@@ -21,7 +21,7 @@ Bei nachfolgenden Starts werden Sie aufgefordert, das Master-Passwort einzugeben
 | SSH-Schlüsselpassphrasen | `~/.kortty/ssh-keys.xml` | AES-256-GCM |
 | Master-Passwort | `~/.kortty/master.key` | Salted Hash (nur Verifizierung) |
 | Gespeichertes Master-Passwort (nur Auto-Login) | `~/.kortty/master.autounlock` | AES-256-GCM mit einem Schlüssel, der in korTTY eingebaut ist, nicht Ihr Master-Passwort; Besitzer-nur Dateiberechtigungen |
-| Wiederhergestelltes Terminalausgabe (optional) | `~/.kortty/session/scrollback/<ref>.enc` | AES-256-GCM (master-password-abgeleiteter Schlüssel); nur geschrieben, wenn **Auch die Ausgabe jedes Terminalfensters (verschlüsselt) wiederherstellen** unter **Einstellungen → Fenster → Sitzungswiederherstellung** aktiviert ist, und nichts wird geschrieben, während der Tresor gesperrt ist |
+| Terminalausgabe zur Wiederherstellung | `~/.kortty/session/scrollback/<ref>.enc` | AES-256-GCM mit dem Schlüssel des Master-Passworts. Bei entsperrtem Tresor sichert korTTY die neueste Ausgabe für den Fall eines Absturzes. Sie können sie auch nach regulärem Beenden behalten. |
 
 Das vollständige Verschlüsselungs- und Sicherungsmodell finden Sie in der [-Sicherheitsreferenz ](../features/connections.md).
 

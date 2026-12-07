@@ -46,7 +46,7 @@ public enum ManagedSetting {
     /** The startup session restore in Settings → Window ({@code [rule.terminal] session-restore}). */
     SESSION_RESTORE,
     /**
-     * "Also restore the output of each terminal pane" and its lines per pane in Settings → Window
+     * Terminal output recovery after crashes and normal exits, and its line limit in Settings → Window
      * ({@code [rule.terminal] session-restore-output}).
      */
     SESSION_RESTORE_OUTPUT,

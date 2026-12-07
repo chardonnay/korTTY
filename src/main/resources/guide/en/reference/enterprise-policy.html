@@ -1527,7 +1527,7 @@ at an internal endpoint.</p>
 <td><code>session-restore-output</code></td>
 <td>boolean</td>
 <td><code>true</code>, <code>false</code></td>
-<td>Sets and locks <strong>Also restore the output of each terminal pane (encrypted)</strong> in <em>Settings → Window → <a href="settings/window.html#session-restore">Session Restore</a></em>, together with <strong>Lines of output per pane</strong>. <code>false</code> switches it off, which deletes the output saved so far at the next start; <code>true</code> switches it on, and the output is still saved only while a master password exists and the vault is unlocked. When several rules of the same tier set it, <code>false</code> wins</td>
+<td>Sets and locks <strong>Keep terminal output after a normal exit (encrypted)</strong> and <strong>Lines of output per pane</strong> in <a href="settings/window.html#session-restore">Session Restore</a>. <code>false</code> also disables crash checkpoints and deletes saved output at startup. <code>true</code> retains encrypted output after both crashes and normal exits. When several rules of the same tier set it, <code>false</code> wins.</td>
 </tr>
 </tbody>
 </table>

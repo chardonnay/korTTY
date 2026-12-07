@@ -128,11 +128,6 @@ final class SessionScrollbackRecorder<P> {
         }
     }
 
-    /** Forgets every pane: the setting was turned off. */
-    synchronized void clear() {
-        entries.clear();
-    }
-
     /** The file names in use. */
     synchronized Set<String> refs() {
         Set<String> refs = new java.util.HashSet<>();

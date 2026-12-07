@@ -132,6 +132,15 @@ class RestoredHistoryReplayTest {
     }
 
     @Test
+    void theNextCheckpointContainsOnlyOutputFromThisSession() {
+        Session session = new Session(14, 4);
+        RestoredHistoryReplay.replay(session.terminal, List.of("older session output"), "header", "footer");
+        session.terminal.writeUnwrappedString("current output");
+
+        assertThat(PaneTailReader.readTail(session.buffer, 100, true)).containsExactly("current output");
+    }
+
+    @Test
     void replayRestoresTheStyleThatWasCurrentBefore() {
         Session session = new Session(40, 10);
         TextStyle bold = new TextStyle.Builder().setOption(TextStyle.Option.BOLD, true).build();

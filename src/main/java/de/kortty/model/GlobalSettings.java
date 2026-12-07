@@ -1202,14 +1202,14 @@ public class GlobalSettings {
     private String sessionRestoreMode = SessionRestoreMode.DEFAULT.id();
 
     /**
-     * Settings → Window → Session Restore: also keep the newest output of every terminal pane, so a
-     * restored session shows it again. Off by default; when on, the output is written only encrypted
+     * Settings → Window → Session Restore: also keep the newest output after a clean exit.
+     * Crash recovery always checkpoints eligible panes. Output is written only encrypted
      * with the master-password key ({@code de.kortty.core.SessionScrollbackStore}).
      */
     @XmlElement
     private boolean sessionRestoreScrollback = false;
 
-    /** The lines of output kept per pane when {@link #sessionRestoreScrollback} is on (100 to 5000). */
+    /** The lines of output kept per pane (100 to 5000). */
     @XmlElement
     private Integer sessionRestoreScrollbackLines;
 
@@ -4652,7 +4652,7 @@ public class GlobalSettings {
         this.sessionRestoreMode = (sessionRestoreMode != null ? sessionRestoreMode : SessionRestoreMode.DEFAULT).id();
     }
 
-    /** Whether a restored session also shows the saved output of each terminal pane. Off by default. */
+    /** Whether a clean exit keeps the saved output of each terminal pane. Off by default. */
     public boolean isSessionRestoreScrollback() {
         return sessionRestoreScrollback;
     }

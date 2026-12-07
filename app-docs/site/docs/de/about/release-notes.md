@@ -19,6 +19,8 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ### Terminal
 
+- Nach einem Absturz stellt korTTY bei entsperrtem Tresor die zuletzt gesicherte Ausgabe jedes Terminalbereichs wieder her, auch bei geteilten Tabs. Ob die Ausgabe beim regulären Beenden erhalten bleibt, lässt sich einstellen.
+
 - Eine beschriftete Klammer über benachbarten Sitzungen zeigt ihre Tab-Gruppe. Klicken Sie mit der rechten Maustaste auf die Tab-Leiste und wählen Sie **Tabs in der Tab-Leiste gruppieren**. Dieselbe Option finden Sie in den Fenstereinstellungen. Im Dashboard verbinden Baumlinien die Sitzungen mit ihrer Gruppe. Die aktive Sitzung ist hervorgehoben und hat eine Schließen-Schaltfläche.
 - Der Tooltip eines Terminal-Tabs zeigt Symbole und den aktuellen Status für Inkognito, Sandbox und eigenen Prozess.
 - Wenn Sie auf einen Terminal-Tab zeigen, sehen Sie seine Verbindung sowie das lokale Erstellungsdatum und die Uhrzeit.

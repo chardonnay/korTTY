@@ -850,6 +850,9 @@ public class KorTTYApplication extends Application {
         // force quit while scheduled jobs drain, the Dock) writes it here, before halt(0). The
         // coordinator writes nothing while a restored backup awaits the restart.
         if (sessionAutosave != null) {
+            if (Platform.isFxApplicationThread()) {
+                shutdownStep("flush session output", MainWindow::sealSessionSnapshotForExit);
+            }
             shutdownStep("seal session snapshot", sessionAutosave::sealOnShutdown);
         }
 

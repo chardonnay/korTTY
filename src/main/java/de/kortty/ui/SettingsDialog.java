@@ -1929,12 +1929,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         sessionRestoreScrollbackLinesSpinner.setTooltip(
             new Tooltip(I18n.get("settings.window.restore.scrollbackLines.tooltip")));
         // [rule.terminal] session-restore-output sets the switch (PolicyClamp) and locks it with the lines
-        // spinner; otherwise the spinner only follows the switch.
+        // spinner. The line limit also applies to crash recovery.
         if (de.kortty.policy.PolicyUiSupport.lockIfManaged(
                 sessionRestoreScrollbackCheck, de.kortty.policy.ManagedSetting.SESSION_RESTORE_OUTPUT)) {
             de.kortty.policy.PolicyUiSupport.lockIf(sessionRestoreScrollbackLinesSpinner, true);
-        } else {
-            sessionRestoreScrollbackLinesSpinner.disableProperty().bind(sessionRestoreScrollbackCheck.selectedProperty().not());
         }
         windowGrid.add(new Label(I18n.get("settings.window.restore.scrollbackLines")), 0, windowRow);
         windowGrid.add(sessionRestoreScrollbackLinesSpinner, 1, windowRow++);
@@ -3237,14 +3235,9 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             globalSettings.setTabTitleFromShellEnabled(tabTitleFromShellCheck.isSelected());
             globalSettings.setTabSwitchMostRecentFirst(tabSwitchMostRecentFirstCheck.isSelected());
             globalSettings.setSessionRestoreMode(sessionRestoreModeCombo.getValue());
-            boolean scrollbackWasOn = globalSettings.isSessionRestoreScrollback();
             globalSettings.setSessionRestoreScrollback(sessionRestoreScrollbackCheck.isSelected());
             globalSettings.setSessionRestoreScrollbackLines(sessionRestoreScrollbackLinesSpinner.getValue() != null
                 ? sessionRestoreScrollbackLinesSpinner.getValue() : de.kortty.core.ScrollbackSnapshotCodec.DEFAULT_LINES);
-            if (scrollbackWasOn != sessionRestoreScrollbackCheck.isSelected()) {
-                // Off deletes every saved output file at once; on starts saving with the next round.
-                MainWindow.sessionRestoreScrollbackChanged(sessionRestoreScrollbackCheck.isSelected());
-            }
 
             // Save the shortcut overrides, only when the Keyboard page changed them: stored entries
             // it does not show (another platform's, a newer version's) are kept as they are.

@@ -257,7 +257,7 @@ public final class SessionAutosaveCoordinator {
         sealed = true;
         dirty = false;
         timers.stop();
-        return await(write, QUIT_SAVE_TIMEOUT_MILLIS);
+        return await(write, QUIT_SAVE_TIMEOUT_MILLIS) && !retry;
     }
 
     /**

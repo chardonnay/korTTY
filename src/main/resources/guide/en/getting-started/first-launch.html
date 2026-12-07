@@ -886,9 +886,9 @@
 <td>AES-256-GCM with a key built into korTTY, not your master password; owner-only file permissions</td>
 </tr>
 <tr>
-<td>Restored terminal output (optional)</td>
+<td>Terminal output for recovery</td>
 <td><code>~/.kortty/session/scrollback/&lt;ref&gt;.enc</code></td>
-<td>AES-256-GCM (master-password-derived key); written only while <strong>Also restore the output of each terminal pane (encrypted)</strong> is enabled under <strong>Settings → Window → Session Restore</strong>, and nothing is written while the vault is locked</td>
+<td>AES-256-GCM with the master-password key. The unlocked vault saves the latest output for crash recovery. Keeping it after a normal exit is optional.</td>
 </tr>
 </tbody>
 </table>

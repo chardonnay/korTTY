@@ -1525,9 +1525,9 @@ stellen <code>[[ai-profile]]</code>-Einträge bereit, die auf einen internen End
 </tr>
 <tr>
 <td><code>session-restore-output</code></td>
-<td>boolean</td>
+<td>boolesch</td>
 <td><code>true</code>, <code>false</code></td>
-<td>Legt <strong>Auch die Ausgabe jedes Terminalbereichs wiederherstellen (verschlüsselt)</strong> in <em>Einstellungen → Fenster → <a href="settings/window.html#sitzungswiederherstellung">Sitzungswiederherstellung</a></em> fest und sperrt die Option zusammen mit <strong>Ausgabezeilen pro Bereich</strong>. <code>false</code> schaltet sie aus, wodurch die bisher gespeicherte Ausgabe beim nächsten Start gelöscht wird; <code>true</code> schaltet sie ein, und die Ausgabe wird weiterhin nur gespeichert, solange ein Master-Passwort existiert und der Tresor entsperrt ist. Legen mehrere Regeln derselben Stufe den Wert fest, gewinnt <code>false</code></td>
+<td>Legt <strong>Terminalausgabe nach regulärem Beenden behalten (verschlüsselt)</strong> und <strong>Ausgabezeilen pro Bereich</strong> in der <a href="settings/window.html#sitzungswiederherstellung">Sitzungswiederherstellung</a> fest und sperrt beide Einstellungen. <code>false</code> deaktiviert auch die Absturzsicherung und löscht gespeicherte Ausgabe beim Start. <code>true</code> behält verschlüsselte Ausgabe sowohl nach einem Absturz als auch nach regulärem Beenden. Bei mehreren Regeln derselben Stufe hat <code>false</code> Vorrang.</td>
 </tr>
 </tbody>
 </table>

@@ -9,11 +9,13 @@ import org.apache.sshd.client.auth.keyboard.UserAuthKeyboardInteractiveFactory;
 import org.apache.sshd.client.auth.keyboard.UserInteraction;
 import org.apache.sshd.client.auth.password.UserAuthPasswordFactory;
 import org.apache.sshd.client.auth.pubkey.UserAuthPublicKeyFactory;
+import org.apache.sshd.client.config.hosts.HostConfigEntryResolver;
 import org.apache.sshd.client.session.ClientSession;
 import org.apache.sshd.common.SshConstants;
 import org.apache.sshd.common.config.keys.KeyUtils;
 import org.apache.sshd.common.config.keys.PublicKeyEntry;
 import org.apache.sshd.common.channel.RequestHandler;
+import org.apache.sshd.common.keyprovider.KeyIdentityProvider;
 import org.apache.sshd.common.session.ConnectionService;
 import org.apache.sshd.common.session.Session;
 import org.apache.sshd.common.session.SessionHeartbeatController;
@@ -404,7 +406,9 @@ public final class SessionWorkerMain {
         /** A client that asks korTTY about host keys, prompts and (with {@code keyAuth}) signatures. */
         private SshClient newClient(String role, String host, int port, boolean keyAuth, boolean keyOnly) {
             SshClient c = SshClient.setUpDefaultClient();
-            c.setKeyIdentityProvider(null);
+            // korTTY supplies the endpoint and signs through RPC. SSHD's defaults probe ~/.ssh.
+            c.setHostConfigEntryResolver(HostConfigEntryResolver.EMPTY);
+            c.setKeyIdentityProvider(KeyIdentityProvider.EMPTY_KEYS_PROVIDER);
             configureKeepAlive(c);
             c.setUserAuthFactories(keyAuth
                 ? List.of(new UserAuthPublicKeyFactory(), new UserAuthKeyboardInteractiveFactory(),

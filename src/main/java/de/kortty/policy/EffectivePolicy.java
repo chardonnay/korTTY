@@ -956,8 +956,8 @@ public final class EffectivePolicy {
      * @param osc52ClipboardWriteAllowed false forbids OSC 52 (and OSC 5522) clipboard writes
      * @param osc5522ClipboardReadAllowed false forbids OSC 5522 clipboard reads
      * @param sessionRestoreMode         the forced startup session restore mode; null = left to the user
-     * @param sessionRestoreOutput       the forced "restore the output of each pane" switch; null = left
-     *                                   to the user
+     * @param sessionRestoreOutput       false forbids output recovery, true also keeps output on a clean exit,
+     *                                   null leaves clean-exit retention to the user
      * @param isolationFloor             the least isolation a terminal session must have; null = left to
      *                                   the user
      */

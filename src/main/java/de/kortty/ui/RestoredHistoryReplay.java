@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 
@@ -38,6 +39,26 @@ final class RestoredHistoryReplay {
     private static final String MARKER_PREFIX = "── ";
 
     private static final String MARKER_SUFFIX = " ──";
+
+    /** Distinguishes local replay from identically styled live output across reflow and compression. */
+    static final class ReplayStyle extends TextStyle {
+        ReplayStyle(TextStyle original, boolean marker) {
+            super(original.getForeground(), original.getBackground(), options(original, marker));
+        }
+
+        private static EnumSet<Option> options(TextStyle original, boolean marker) {
+            EnumSet<Option> options = EnumSet.of(Option.DIM);
+            for (Option option : Option.values()) {
+                if (original.hasOption(option)) {
+                    options.add(option);
+                }
+            }
+            if (marker) {
+                options.add(Option.ITALIC);
+            }
+            return options;
+        }
+    }
 
     private RestoredHistoryReplay() {
     }
@@ -114,8 +135,8 @@ final class RestoredHistoryReplay {
         }
         StyleState styleState = terminal.getStyleState();
         TextStyle previous = styleState.getCurrent();
-        TextStyle dim = previous.toBuilder().setOption(TextStyle.Option.DIM, true).build();
-        TextStyle marker = dim.toBuilder().setOption(TextStyle.Option.ITALIC, true).build();
+        TextStyle dim = new ReplayStyle(previous, false);
+        TextStyle marker = new ReplayStyle(previous, true);
         try {
             if (!atLineStart(terminal)) {
                 nextRow(terminal);

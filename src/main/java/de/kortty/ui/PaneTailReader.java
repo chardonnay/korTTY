@@ -43,6 +43,10 @@ final class PaneTailReader {
      * @return the lines, or {@code null} while the alternate screen is in use
      */
     static @Nullable List<String> readTail(@Nullable TerminalTextBuffer buffer, int maxLines) {
+        return readTail(buffer, maxLines, false);
+    }
+
+    static @Nullable List<String> readTail(@Nullable TerminalTextBuffer buffer, int maxLines, boolean excludeReplay) {
         if (buffer == null || maxLines <= 0) {
             return List.of();
         }
@@ -59,7 +63,11 @@ final class PaneTailReader {
             long budget = (long) maxLines * ROW_BUDGET_FACTOR;
             // Row indexes as TerminalTextBuffer.getLine takes them: history rows are negative.
             for (int row = lastRow; row >= -history && newestFirst.size() < maxLines && budget-- > 0; row--) {
-                pieces.add(buffer.getLine(row).getText());
+                TerminalLine line = buffer.getLine(row);
+                if (excludeReplay && line.getStyleAt(0) instanceof RestoredHistoryReplay.ReplayStyle) {
+                    break;
+                }
+                pieces.add(line.getText());
                 TerminalLine previous = row - 1 >= -history ? buffer.getLine(row - 1) : null;
                 if (previous != null && previous.isWrapped()) {
                     // The row above continues on this one: the same line.
