@@ -102,6 +102,10 @@ public final class ManagedProfiles {
         return instance.report.status;
     }
 
+    static synchronized boolean trustsUpdate(PublicKey signer,String device) {
+        return instance==null || signer.equals(instance.key) && device.equals(instance.device);
+    }
+
     static synchronized void checkOrigin(URI uri) throws IOException {
         if (instance != null && !uri.equals(instance.server))
             throw new IOException("Enterprise trust origin mismatch");

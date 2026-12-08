@@ -31,6 +31,8 @@ Der Client prüft Signatur und Gerätebindung vor der Verwendung eines Profils, 
 
 Nach Ablauf der Offlinefrist gelten die zuletzt bestätigten Regeln weiter. Administratoren können zusätzlich neue Verbindungen und Wiederverbindungen bis zum nächsten erfolgreichen Abgleich sperren. Ein Gerät, das auf sein erstes verifiziertes Profil wartet, startet mit eingeschränktem Zugriff.
 
+Sobald der Client die Anwendung bestätigt, zeigen die Gerätedetails auf dem Server jedes verwaltete Profil mit seinem veröffentlichten Namen und seiner Revision. Ausstehende Anwendungen und erforderliche Neustarts haben einen eigenen Status. Für die lokale Installationsrichtlinie meldet der Client, ob die Datei geladen wurde, fehlt oder zurückgewiesen wurde. Ihr Inhalt bleibt auf dem Gerät.
+
 ## Benutzer, Gruppen und Regelpriorität
 
 Regeln zielen auf den aktuellen Anmeldenamen des Betriebssystems ab (entspricht Kleinbuchstaben). Die Gruppenmitgliedschaft stammt aus zwei Quellen gleichzeitig: Gruppen, die in der Tabelle `[groups]` der Richtlinie definiert sind, und den Gruppenmitgliedschaften des Benutzers auf Betriebssystemebene. Auf in die Domäne eingebundenen Windows-Computern umfassen die Betriebssystemgruppen Active Directory-Gruppen, sodass Regeln direkt auf AD-Gruppen abzielen können – sowohl vollständig qualifiziert (`ACME\Operations`) als auch als bloßer Name (`operations`) – ohne dass eine Verzeichnisserverkonfiguration erforderlich ist.
@@ -502,3 +504,11 @@ Benutzern wird im Profil nur „Von Ihrer Organisation bereitgestellter API-Schl
 | Eine Regel gilt nicht für einen Benutzer | Der Regelbereich besteht aus Betriebssystem-Anmeldenamen in Kleinbuchstaben. überprüfen `[groups]` Mitgliedschaft und denken Sie daran, dass eine spezifischere Stufe (Benutzer > Gruppe > Jeder) weniger spezifische Regeln außer Kraft setzt |
 | Warnung „Policies-Datei ist lesbar vom aktuellen Benutzer“ | Die Berechtigungen des Installationsverzeichnisses sind zu offen – das Einschließlich-Modell basiert auf einer Schreibzugriff nur durch Administratoren |
 | Das Admin-Modell wird nicht angezeigt | Sehen Sie sich das Protokoll an: GGUF-URL-Downloads erfolgen beim Start im Hintergrund und für die Registrierung ist eine installierte llama.cpp-Laufzeit erforderlich. MLX-Quellen müssen lokale Safetensors-Verzeichnisse sein |
+
+## Verbindliche Client-Version
+
+Der Server signiert für jedes registrierte Gerät die Mindestversion, die absolute Frist und die freigegebene HTTPS-Downloadseite. Eine Installation mit administrativ hinterlegtem Unternehmensvertrauen prüft Signaturschlüssel und Gerätekennung, bevor sie die Vorgabe lokal speichert. Nach Ablauf der Frist musst du korTTY aktualisieren und neu starten, um weiterzuarbeiten.
+
+## Modellnutzung in der Enterprise-Konsole
+
+Registrierte Java-Clients melden Modellkennungen und den Zeitpunkt der letzten erfassten Nutzung beim regulären Abgleich, sofern die Enterprise-Telemetrierichtlinie dies erlaubt. Der Server gruppiert diese Meldungen für 24 Stunden nach Modell und Standort. Prompts, Antworten, Anbieteradressen, Tokens und API-Schlüssel sind davon ausgenommen. Ein heruntergeladenes oder konfiguriertes Modell erscheint erst nach einem erfassten Aufruf.

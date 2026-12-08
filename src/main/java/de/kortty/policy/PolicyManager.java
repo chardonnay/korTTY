@@ -80,6 +80,14 @@ public final class PolicyManager {
         return Optional.ofNullable(loadResult);
     }
 
+    /** State of the local installation policy at startup, as reported at a device contact. */
+    public static String installationPolicyStatus() {
+        PolicyManager manager = instance;
+        if (manager == null) return "";
+        if (manager.loadResult == null) return "none";
+        return manager.hasLoadFailure() ? "error" : "active";
+    }
+
     /** True when a policy file exists but was rejected (lockdown is active). */
     public boolean hasLoadFailure() {
         return loadResult != null && !loadResult.isValid();

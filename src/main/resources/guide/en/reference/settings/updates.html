@@ -876,7 +876,10 @@
 <p>Flatpak bundles are downloaded but not installed automatically. After the download, korTTY shows the exact host-terminal command, equivalent to the following example, and keeps the downloaded path selectable:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>flatpak<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>./kortty-Linux-&lt;version&gt;-&lt;architecture&gt;.flatpak
 </span></code></pre></div>
-<p>The GitHub release page remains available through the guide if the package manager requires additional confirmation or a system-wide installation.</p></p>
+<p>The GitHub release page remains available through the guide if the package manager requires additional confirmation or a system-wide installation.</p>
+<h2 id="mandatory-enterprise-updates">Mandatory enterprise updates<a class="headerlink" href="#mandatory-enterprise-updates" title="Permanent link">&para;</a></h2>
+<p>On an enrolled Java client, the administrator can require a minimum version immediately or after a grace period. The client shows the deadline and the approved download page. An expired deadline closes a running client. At the next launch the update window opens before terminal sessions, jobs or the local control API start. Install the approved version and restart korTTY.</p>
+<p>The client checks the enterprise server on startup and every 30 seconds while running. A previously verified deadline also applies offline. The first managed launch needs a connection to verify the update policy. The personal update-check interval applies independently.</p></p>
     </article>
 </section>
             <!-- endblock -->

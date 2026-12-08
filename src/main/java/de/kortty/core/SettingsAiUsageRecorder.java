@@ -23,13 +23,23 @@ public final class SettingsAiUsageRecorder implements AiUsageRecorder {
 
     private final Supplier<GlobalSettings> settingsSupplier;
     private final Runnable saveScheduler;
+    private final Consumer<AiProfile> usedModel;
     private final List<Consumer<AiProfile>> listeners = new CopyOnWriteArrayList<>();
 
     public SettingsAiUsageRecorder(GlobalSettingsManager settingsManager) {
         this(settingsManager::getSettings, settingsManager::scheduleSave);
     }
 
+    public SettingsAiUsageRecorder(GlobalSettingsManager settings, Consumer<AiProfile> observer) {
+        this(settings::getSettings, settings::scheduleSave, observer);
+    }
+
     SettingsAiUsageRecorder(Supplier<GlobalSettings> settingsSupplier, Runnable saveScheduler) {
+        this(settingsSupplier, saveScheduler, profile -> { });
+    }
+
+    private SettingsAiUsageRecorder(Supplier<GlobalSettings> settingsSupplier, Runnable saveScheduler, Consumer<AiProfile> observer) {
+        this.usedModel = observer;
         this.settingsSupplier = Objects.requireNonNull(settingsSupplier, "settingsSupplier");
         this.saveScheduler = Objects.requireNonNull(saveScheduler, "saveScheduler");
     }
@@ -50,6 +60,7 @@ public final class SettingsAiUsageRecorder implements AiUsageRecorder {
         if (profile == null || profile.getId() == null || usage == null || usage.totalTokens() <= 0) {
             return;
         }
+        usedModel.accept(profile);
         GlobalSettings settings = settingsSupplier.get();
         if (settings == null || settings.getAiProfiles() == null) {
             return;

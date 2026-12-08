@@ -833,7 +833,7 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
             // connection ends at once and the server sees the disconnect (llama-server and the
             // MLX sidecar stop generating when the client goes away).
             try (AiCancellation.Registration ignored = AiCancellation.onCancel(() -> closeQuietly(response.body()))) {
-                body = readResponseBodyDetailed(bodyStream, timeout);
+                body = readResponseBodyDetailed(bodyStream, timeout, success && hasEventStreamContentType(response));
             }
             String responseBody = body.text();
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
@@ -949,14 +949,16 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
         return GSON.toJson(root);
     }
 
-    private static boolean isEventStreamResponse(HttpResponse<?> response, String responseBody) {
+    private static boolean hasEventStreamContentType(HttpResponse<?> response) {
         String contentType = response.headers().firstValue("Content-Type").orElse("");
-        if (contentType.toLowerCase(java.util.Locale.ROOT).contains("text/event-stream")) {
-            return true;
-        }
+        return contentType.toLowerCase(java.util.Locale.ROOT).contains("text/event-stream");
+    }
+
+    private static boolean isEventStreamResponse(HttpResponse<?> response, String responseBody) {
         // Test doubles and misconfigured proxies may drop the header; the SSE framing is
         // unambiguous enough to detect from the payload itself.
-        return responseBody != null && responseBody.stripLeading().startsWith("data:");
+        return hasEventStreamContentType(response)
+            || responseBody != null && responseBody.stripLeading().startsWith("data:");
     }
 
     private static boolean isUnsupportedStreamingError(AiApiException error) {
@@ -2539,10 +2541,16 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
     }
 
     ResponseBody readResponseBodyDetailed(InputStream responseStream, Duration timeout) throws IOException {
+        return readResponseBodyDetailed(responseStream, timeout, false);
+    }
+
+    ResponseBody readResponseBodyDetailed(InputStream responseStream, Duration timeout, boolean eventStream)
+            throws IOException {
         if (responseStream == null) {
             return new ResponseBody("", false);
         }
         long deadlineNanos = timeout != null ? System.nanoTime() + timeout.toNanos() : 0L;
+        var terminator = eventStream ? new SseTerminator() : null;
         try (InputStream input = responseStream; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             while (true) {
@@ -2562,6 +2570,10 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
                         break;
                     }
                     output.write(buffer, 0, read);
+                    if (terminator != null && terminator.accept(buffer, read)
+                            && !Thread.currentThread().isInterrupted() && !AiCancellation.isCancelled()) {
+                        break;
+                    }
                 } catch (IOException ex) {
                     // A cancel that lands while blocked inside read() surfaces here: the JDK's
                     // response stream re-sets the interrupt flag and throws an IOException
@@ -2580,6 +2592,32 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
                 }
             }
             return new ResponseBody(output.toString(StandardCharsets.UTF_8), false);
+        }
+    }
+
+    /** A completed SSE response can leave the underlying HTTP connection open. */
+    private static final class SseTerminator {
+        private final byte[] line = new byte[64];
+        private int length;
+
+        boolean accept(byte[] buffer, int count) {
+            for (int i = 0; i < count; i++) {
+                byte value = buffer[i];
+                if (value == '\n') {
+                    if (length <= line.length && done()) return true;
+                    length = 0;
+                } else if (length <= line.length) {
+                    if (length < line.length) line[length] = value;
+                    length++;
+                }
+            }
+            return false;
+        }
+
+        private boolean done() {
+            if (length < "data:[DONE]".length()) return false;
+            String text = new String(line, 0, length, StandardCharsets.US_ASCII).strip();
+            return text.startsWith("data:") && "[DONE]".equals(text.substring(5).strip());
         }
     }
 

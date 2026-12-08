@@ -10,10 +10,22 @@ import java.util.*;
 public final class ManagedProfileProbe {
     public static void main(String[] args) throws Exception {
         Path home = Path.of(args[0]);
-        checkCatalog(home.resolve("catalog.json"));
         System.setProperty("user.home", home.toString());
         System.setProperty("kortty.enterprise.trust", home.resolve("trust.properties").toString());
         PolicyManager.initialize();
+        if (Files.isRegularFile(home.resolve("update-check"))) {
+            var gate = new EnterpriseUpdateGate();
+            gate.refresh();
+            String result =
+                    gate.blocked() ? "blocked" : gate.pending() == null ? "current" : "grace";
+            if (!result.equals(Files.readString(home.resolve("update-check")).strip()))
+                throw new AssertionError("Unexpected update admission: " + result);
+            if (!result.equals("current") && gate.pending() == null)
+                throw new AssertionError("Missing verified rule");
+            System.out.println("Verified managed update admission: " + result);
+            return;
+        }
+        checkCatalog(home.resolve("catalog.json"));
         var client = new EnterpriseClient();
         long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(75);
         while (true) {
@@ -38,6 +50,11 @@ public final class ManagedProfileProbe {
         if (ServerAccessPolicy.isAllowed(blocked)
                 || PolicyManager.effective().fileTransferAllowed())
             throw new AssertionError("Managed policy lost on restart");
+        if (!PolicyManager.effective().telemetryAllowed())
+            throw new AssertionError("Test profile should allow model usage reporting");
+        var usedProfile = new de.kortty.model.AiProfile();
+        usedProfile.setModel("example/managed-model");
+        EnterpriseModelUsage.record(usedProfile);
         client.sync();
         System.out.println("Scheduled rule profile applied and acknowledged by the Java client.");
     }

@@ -45,13 +45,16 @@ final class EnterpriseWorkspace {
             var b = client.sync();
             Platform.runLater(
                     () -> {
+                        refreshAiProfiles();
                         error.set("");
                         snapshot.set(b);
                     });
         } catch (Exception e) {
             ManagedProfiles.connectionFailed();
+            if (e instanceof java.nio.file.AccessDeniedException) client.clearAi();
             Platform.runLater(
                     () -> {
+                        refreshAiProfiles();
                         snapshot.set(null);
                         error.set(
                                 I18n.get("enterprise.unavailable")
@@ -59,6 +62,13 @@ final class EnterpriseWorkspace {
                                         + e.getClass().getSimpleName()
                                         + ")");
                     });
+        }
+    }
+
+    private static void refreshAiProfiles() {
+        var app = de.kortty.KorTTYApplication.getInstance();
+        if (app != null && app.getGlobalSettingsManager() != null) {
+            de.kortty.policy.PolicyClamp.refreshEnterpriseAiProfiles(app.getGlobalSettingsManager().getSettings());
         }
     }
 

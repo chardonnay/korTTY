@@ -31,6 +31,8 @@ The client checks the signature and device binding before using a profile, inclu
 
 When the offline period expires, the last confirmed rules still apply. An administrator can additionally block new connections and reconnects until the next successful refresh. A device awaiting its first verified profile starts with restricted access.
 
+The server's device details identify each managed profile by its published name and revision once the client confirms application. A delivery awaiting application or restart has its own status. For the local installation policy, the client reports whether the file was loaded, absent or rejected. Its contents stay on the device.
+
 ## Users, groups and rule precedence
 
 Rules target the current OS login name (matched lowercase). Group membership comes from two sources at once: groups defined in the policy's `[groups]` table, and the user's OS-level group memberships. On domain-joined Windows machines the OS groups include Active Directory groups, so rules can target AD groups directly — both fully qualified (`ACME\Operations`) and as the bare name (`operations`) — without any directory server configuration.
@@ -242,6 +244,8 @@ Organisation memory is sent only while the policy allows the AI features and doe
 | `allow-runtime-downloads` | boolean | `false` | No llama.cpp/MLX runtime downloads or update checks |
 | `allow-model-downloads` | boolean | `false` | The Hugging Face model browser and downloads are disabled |
 | `allow-user-models` | boolean | `false` | Only admin-provisioned `[[ai-runtime.model]]` entries can be loaded by embedded AI profiles |
+
+When enrolled with korTTY Server, the client can install assigned signed AI runtime packages and fetch models from the server. GGUF uses llama.cpp on Apple Silicon and Intel Macs or Windows x64. MLX uses a Safetensors ZIP and its signed runtime on Apple Silicon Macs. Runtime installation requires access to the signed korTTY release index and permission under the runtime-download policy. The client verifies the package checksum and starts the model locally. A model that starts successfully appears as an administrator-managed profile in AI Manager.
 
 ### `[rule.updates]`
 
@@ -502,3 +506,11 @@ Users see only "API key provided by your organization" in the profile; the key i
 | A rule does not apply to a user | Rule scoping is lowercase OS login names; check `[groups]` membership and remember that a more specific tier (user > group > everyone) overrides less specific rules |
 | Warning "policy file is writable by the current user" | The installation directory permissions are too open — the enforcement model relies on admin-only write access |
 | Admin model does not appear | See the log: GGUF URL downloads happen in the background at startup, and registration requires an installed llama.cpp runtime; MLX sources must be local safetensors directories |
+
+## Mandatory client version
+
+The server signs the minimum client version, the absolute deadline and the approved HTTPS download page for each enrolled device. An installation with administrator-provisioned enterprise trust verifies the signer and device identity before caching the policy. Once the deadline expires, update korTTY and restart it to resume work.
+
+## Model usage in the enterprise console
+
+Enrolled Java clients report model identifiers and the most recent recorded use during regular synchronisation when the enterprise telemetry policy allows it. The server groups these reports by model and site for 24 hours. Prompts, responses, provider addresses, tokens and API keys are excluded. A downloaded or configured model appears only after a metered call records its use.

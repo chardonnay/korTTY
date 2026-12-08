@@ -27,3 +27,9 @@ flatpak install --user ./kortty-Linux-<version>-<architecture>.flatpak
 ```
 
 The GitHub release page remains available through the guide if the package manager requires additional confirmation or a system-wide installation.
+
+## Mandatory enterprise updates
+
+On an enrolled Java client, the administrator can require a minimum version immediately or after a grace period. The client shows the deadline and the approved download page. An expired deadline closes a running client. At the next launch the update window opens before terminal sessions, jobs or the local control API start. Install the approved version and restart korTTY.
+
+The client checks the enterprise server on startup and every 30 seconds while running. A previously verified deadline also applies offline. The first managed launch needs a connection to verify the update policy. The personal update-check interval applies independently.

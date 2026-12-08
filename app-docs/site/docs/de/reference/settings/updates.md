@@ -27,3 +27,9 @@ flatpak install --user ./kortty-Linux-<version>-<architecture>.flatpak
 ```
 
 Die GitHub-Release-Seite bleibt über die Anleitung verfügbar, wenn der Paketmanager eine zusätzliche Bestätigung oder eine systemweite Installation erfordert.
+
+## Verbindliche Unternehmensupdates
+
+Für einen registrierten Java-Client kann der Administrator eine Mindestversion sofort oder nach einer Frist vorschreiben. Der Client zeigt den Ablaufzeitpunkt und die freigegebene Downloadseite an. Bei Fristablauf beendet sich ein laufender Client. Beim nächsten Start öffnet sich das Updatefenster, bevor Terminalsitzungen, Jobs oder die lokale Steuerungs-API starten. Installiere die freigegebene Version und starte korTTY erneut.
+
+Der Client prüft die Vorgabe beim Start und im Betrieb alle 30 Sekunden. Eine bereits verifizierte Frist gilt auch offline. Der erste verwaltete Start benötigt eine Verbindung, um die Updatevorgabe zu prüfen. Das persönliche Intervall für Updateprüfungen gilt unabhängig davon.

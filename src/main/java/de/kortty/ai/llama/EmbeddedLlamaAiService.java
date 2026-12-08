@@ -38,6 +38,11 @@ public final class EmbeddedLlamaAiService implements AiPromptService, AiSkillUsa
     private final Supplier<LlamaRuntimeManager> runtimeManagerSupplier;
     /** {@code null} lets a request run to completion — see AiRequestTimeoutSupport. */
     private java.time.Duration requestTimeout;
+    private Integer maxOutputTokens;
+
+    public void setMaxOutputTokens(Integer maxOutputTokens) {
+        this.maxOutputTokens = maxOutputTokens;
+    }
 
     /** Creates a service using the lazily initialized application-wide runtime manager. */
     public EmbeddedLlamaAiService(
@@ -247,6 +252,7 @@ public final class EmbeddedLlamaAiService implements AiPromptService, AiSkillUsa
                 webSearchTool,
                 skillPromptSupport);
             delegate.setRequestTimeout(requestTimeout);
+            if (maxOutputTokens != null) delegate.setDefaultMaxCompletionTokens(maxOutputTokens);
             return call.invoke(delegate);
         }
     }

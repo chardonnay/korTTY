@@ -37,13 +37,13 @@ public final class PolicyClamp {
 
     /** Applies every forced scalar value and (re)injects policy-managed objects. */
     public void apply(GlobalSettings settings) {
-        if (!policy.fromPolicyFile()) {
-            return;
+        if (policy.fromPolicyFile()) {
+            applyScalars(settings);
+            applyAiInternetMode(settings);
+            applyManagedAiProfiles(settings);
+            applyManagedTeamworkSources(settings);
         }
-        applyScalars(settings);
-        applyAiInternetMode(settings);
-        applyManagedAiProfiles(settings);
-        applyManagedTeamworkSources(settings);
+        refreshEnterpriseAiProfiles(settings);
     }
 
     /**
@@ -221,11 +221,10 @@ public final class PolicyClamp {
      * {@link #afterSave(MarshalScope)} in a {@code finally} block.
      */
     public MarshalScope beforeSave(GlobalSettings settings) {
-        if (!policy.fromPolicyFile()) {
-            return MarshalScope.NONE;
+        if (policy.fromPolicyFile()) {
+            applyScalars(settings);
+            applyAiInternetMode(settings);
         }
-        applyScalars(settings);
-        applyAiInternetMode(settings);
         List<AiProfile> savedProfiles = settings.exchangeAiProfilesForMarshal(
             withoutManaged(settings.getAiProfiles(),
                 profile -> profile != null && profile.isPolicyManaged()));
@@ -255,6 +254,21 @@ public final class PolicyClamp {
         for (PolicyFile.AiProfileDef def : policy.aiProfiles()) {
             profiles.add(PolicyAiProfileSupport.toAiProfile(def));
         }
+    }
+
+    public static void refreshEnterpriseAiProfiles(GlobalSettings settings) {
+        var existing = settings.getAiProfiles();
+        var managed = de.kortty.enterprise.EnterpriseAiPackages.profiles();
+        if (managed.isEmpty() && existing.stream().noneMatch(PolicyClamp::isEnterpriseAiProfile)) return;
+        var profiles = new java.util.ArrayList<>(existing);
+        profiles.removeIf(PolicyClamp::isEnterpriseAiProfile);
+        profiles.addAll(managed);
+        settings.exchangeAiProfilesForMarshal(profiles);
+    }
+
+    private static boolean isEnterpriseAiProfile(AiProfile profile) {
+        return profile != null && profile.getId() != null
+            && profile.getId().startsWith(de.kortty.enterprise.EnterpriseAiPackages.PROFILE_PREFIX);
     }
 
     private void applyManagedTeamworkSources(GlobalSettings settings) {

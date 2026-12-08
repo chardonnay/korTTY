@@ -862,6 +862,23 @@ class OpenAiCompatibleAiServiceTest {
     }
 
     @Test
+    void stopsReadingAtTheSseTerminatorOnAnOpenConnection() throws Exception {
+        var service = new OpenAiCompatibleAiService(
+            "http://127.0.0.1/v1/chat/completions", "model", "secret-token");
+        String sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Hello\"}}]}\r\n\r\ndata: [DONE]\r\n";
+        InputStream stillOpen = new ByteArrayInputStream(sse.getBytes(StandardCharsets.UTF_8)) {
+            @Override
+            public synchronized int read(byte[] buffer, int offset, int length) {
+                if (available() == 0) throw new AssertionError("Reader waited for EOF after [DONE]");
+                return super.read(buffer, offset, Math.min(3, length));
+            }
+        };
+        var complete = service.readResponseBodyDetailed(stillOpen, Duration.ofSeconds(2), true);
+        assertThat(complete.text()).isEqualTo(sse);
+        assertThat(complete.salvaged()).isFalse();
+    }
+
+    @Test
     void readResponseBodyDetailedFailsInsteadOfSalvagingWhenTheReadingThreadIsInterrupted() {
         OpenAiCompatibleAiService service = new OpenAiCompatibleAiService(
             "https://api.example.test/v1/chat/completions",

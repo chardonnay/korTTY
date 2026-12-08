@@ -273,6 +273,11 @@ public final class AiServiceFactory {
 
     private static AiService decorate(
         AiProfile profile, String modelName, AiReasoningEffort effortInUse, AiService service) {
+        if (service instanceof EmbeddedLlamaAiService llama) {
+            llama.setMaxOutputTokens(profile.getMaxOutputTokens());
+        } else if (service instanceof EmbeddedMlxAiService mlx) {
+            mlx.setMaxOutputTokens(profile.getMaxOutputTokens());
+        }
         // Applied on the raw transport before any wrapper, so the whole request — RAG retrieval and
         // preset optimization included — runs under exactly the timeout the user configured, and
         // under none at all when they configured nothing.
@@ -460,6 +465,9 @@ public final class AiServiceFactory {
     }
 
     private static void requirePolicyAllowedModel(String embeddedModelId) {
+        if (!de.kortty.enterprise.EnterpriseAiPackages.permitsModel(embeddedModelId)) {
+            throw new IllegalStateException("The enterprise model is not currently assigned and ready.");
+        }
         if (!de.kortty.policy.PolicyManager.effective().userModelsAllowed()
             && !embeddedModelId.startsWith(
                 de.kortty.policy.PolicyRuntimeProvisioner.POLICY_MODEL_ID_PREFIX)) {

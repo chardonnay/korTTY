@@ -200,6 +200,9 @@ public class KorTTYApplication extends Application {
         return instance;
     }
     
+    private de.kortty.enterprise.EnterpriseUpdateGate enterpriseUpdates;
+    private boolean updateOnlyStartup;
+
     @Override
     public void init() throws Exception {
         // Unusable AI answers are archived beside the log only inside the running application.
@@ -209,6 +212,13 @@ public class KorTTYApplication extends Application {
         // Load the enterprise policy FIRST — the settings managers constructed below must see the
         // clamp before their first load, so a policy-managed value can never leak through.
         policyManager = de.kortty.policy.PolicyManager.initialize();
+        if (java.nio.file.Files.exists(de.kortty.enterprise.EnterpriseClient.CONFIG)
+                || de.kortty.enterprise.ManagedProfiles.configured()) {
+            enterpriseUpdates = new de.kortty.enterprise.EnterpriseUpdateGate();
+            enterpriseUpdates.refresh();
+            updateOnlyStartup = enterpriseUpdates.blocked();
+            if (updateOnlyStartup) return;
+        }
 
         // Remove the retired diagram renderer's app-owned download cache and abandoned work
         // directories before loading persisted application data. Cleanup is deliberately
@@ -253,7 +263,10 @@ public class KorTTYApplication extends Application {
         snippetManager = new SnippetManager(configDir);
         snippetVariableManager = new SnippetVariableManager(configDir);
         globalSettingsManager = new GlobalSettingsManager(configDir);
-        aiUsageRecorder = new de.kortty.core.SettingsAiUsageRecorder(globalSettingsManager);
+        aiUsageRecorder = enterpriseUpdates == null
+            ? new de.kortty.core.SettingsAiUsageRecorder(globalSettingsManager)
+            : new de.kortty.core.SettingsAiUsageRecorder(globalSettingsManager,
+                    de.kortty.enterprise.EnterpriseModelUsage::record);
         // Known secrets for the AI-skill and memory guard: the stored passwords of every connection, but only
         // while the vault is open. Installed here, read on every check, so an unlock later counts.
         de.kortty.core.AiSecretGuard.installKnownSecretsSource(() -> de.kortty.security.VaultKnownSecrets.ofOwners(
@@ -396,6 +409,14 @@ public class KorTTYApplication extends Application {
     
     @Override
     public void start(Stage primaryStage) {
+        if (enterpriseUpdates != null) {
+            if (updateOnlyStartup) {
+                de.kortty.ui.EnterpriseUpdateWindow.blocked(this, primaryStage, enterpriseUpdates);
+                return;
+            }
+            if (enterpriseUpdates.blocked()) { shutdownAndExit(); return; }
+            de.kortty.ui.EnterpriseUpdateWindow.monitor(this, enterpriseUpdates);
+        }
         try {
             prepareMacApplicationLifecycle();
 

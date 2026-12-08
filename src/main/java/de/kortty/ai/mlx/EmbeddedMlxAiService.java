@@ -42,6 +42,11 @@ public final class EmbeddedMlxAiService implements AiPromptService, AiSkillUsage
     private final Supplier<MlxRuntimeManager> runtimeManagerSupplier;
     /** {@code null} lets a request run to completion — see AiRequestTimeoutSupport. */
     private java.time.Duration requestTimeout;
+    private Integer maxOutputTokens;
+
+    public void setMaxOutputTokens(Integer maxOutputTokens) {
+        this.maxOutputTokens = maxOutputTokens;
+    }
 
     /** Creates a service using the lazily initialized application-wide runtime manager. */
     public EmbeddedMlxAiService(
@@ -222,7 +227,7 @@ public final class EmbeddedMlxAiService implements AiPromptService, AiSkillUsage
             // mlx_lm.server caps an absent max_tokens at 512 completion tokens; reasoning models
             // (gpt-oss) burn that entire budget in their analysis channel on complex tasks such as
             // the snippet code analysis and deterministically return a reasoning-only reply.
-            delegate.setDefaultMaxCompletionTokens(MAX_COMPLETION_TOKENS);
+            delegate.setDefaultMaxCompletionTokens(maxOutputTokens != null ? maxOutputTokens : MAX_COMPLETION_TOKENS);
             delegate.setRequestTimeout(requestTimeout);
             return call.invoke(delegate);
         }

@@ -873,6 +873,7 @@
 <p>In the server console, open the enrolled user's device trust details. Place the supplied server URL, device ID and public signing key in <code>policy/enterprise-trust.properties</code> beside the installation policy. Protect this file and its directory with administrator permissions. The device token stays in the user's separate access configuration.</p>
 <p>The client checks the signature and device binding before using a profile, including at startup. The server evaluates current group and organisation membership. The local installation policy supplies an additional restriction. The Enterprise tab reports application errors and settings awaiting a restart.</p>
 <p>When the offline period expires, the last confirmed rules still apply. An administrator can additionally block new connections and reconnects until the next successful refresh. A device awaiting its first verified profile starts with restricted access.</p>
+<p>The server's device details identify each managed profile by its published name and revision once the client confirms application. A delivery awaiting application or restart has its own status. For the local installation policy, the client reports whether the file was loaded, absent or rejected. Its contents stay on the device.</p>
 <h2 id="users-groups-and-rule-precedence">Users, groups and rule precedence<a class="headerlink" href="#users-groups-and-rule-precedence" title="Permanent link">&para;</a></h2>
 <p>Rules target the current OS login name (matched lowercase). Group membership comes from two sources at once: groups defined in the policy's <code>[groups]</code> table, and the user's OS-level group memberships. On domain-joined Windows machines the OS groups include Active Directory groups, so rules can target AD groups directly — both fully qualified (<code>ACME\Operations</code>) and as the bare name (<code>operations</code>) — without any directory server configuration.</p>
 <p>Each <code>[[rule]]</code> block optionally names <code>users</code> and/or <code>groups</code>; a rule naming neither applies to every user. Per setting, the most specific tier that sets it wins: <strong>user beats group beats everyone</strong>. That is the familiar group-policy pattern — lock everything down in a baseline rule for everyone, then relax individual settings for a trusted group. When several rules of the same tier set the same key, the most restrictive value applies (<code>deny</code> over <code>read-only</code> over <code>confirm</code> over <code>allow</code>); for server rules, a connection must pass every applicable restriction of the winning tier. The order of rules in the file has no significance.</p>
@@ -1442,6 +1443,7 @@ at an internal endpoint.</p>
 </tr>
 </tbody>
 </table>
+<p>When enrolled with korTTY Server, the client can install assigned signed AI runtime packages and fetch models from the server. GGUF uses llama.cpp on Apple Silicon and Intel Macs or Windows x64. MLX uses a Safetensors ZIP and its signed runtime on Apple Silicon Macs. Runtime installation requires access to the signed korTTY release index and permission under the runtime-download policy. The client verifies the package checksum and starts the model locally. A model that starts successfully appears as an administrator-managed profile in AI Manager.</p>
 <h3 id="ruleupdates"><code>[rule.updates]</code><a class="headerlink" href="#ruleupdates" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1992,7 +1994,11 @@ at an internal endpoint.</p>
 <td>See the log: GGUF URL downloads happen in the background at startup, and registration requires an installed llama.cpp runtime; MLX sources must be local safetensors directories</td>
 </tr>
 </tbody>
-</table></p>
+</table>
+<h2 id="mandatory-client-version">Mandatory client version<a class="headerlink" href="#mandatory-client-version" title="Permanent link">&para;</a></h2>
+<p>The server signs the minimum client version, the absolute deadline and the approved HTTPS download page for each enrolled device. An installation with administrator-provisioned enterprise trust verifies the signer and device identity before caching the policy. Once the deadline expires, update korTTY and restart it to resume work.</p>
+<h2 id="model-usage-in-the-enterprise-console">Model usage in the enterprise console<a class="headerlink" href="#model-usage-in-the-enterprise-console" title="Permanent link">&para;</a></h2>
+<p>Enrolled Java clients report model identifiers and the most recent recorded use during regular synchronisation when the enterprise telemetry policy allows it. The server groups these reports by model and site for 24 hours. Prompts, responses, provider addresses, tokens and API keys are excluded. A downloaded or configured model appears only after a metered call records its use.</p></p>
     </article>
 </section>
             <!-- endblock -->
