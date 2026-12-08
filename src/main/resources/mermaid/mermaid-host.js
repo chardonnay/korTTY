@@ -219,23 +219,25 @@
     });
   }
 
-  async function parse(requestId, source) {
-    try {
+  function parse(callback, source) {
+    Promise.resolve().then(() => {
       const renderer = api();
       renderer.initialize(config(false, "#FFFFFF"));
-      const parsed = await renderer.parse(source, { suppressErrors: false });
-      javaBridge.parseSucceeded(requestId, parsed && parsed.diagramType ? parsed.diagramType : "");
-    } catch (error) {
-      javaBridge.requestFailed(requestId, usefulError(error));
-    }
+      return renderer.parse(source, { suppressErrors: false });
+    }).then(
+      parsed => callback.parseSucceeded(parsed && parsed.diagramType ? parsed.diagramType : ""),
+      error => callback.requestFailed(usefulError(error)));
   }
 
-  async function render(requestId, source, dark, background, includePng, rasterScale) {
-    try {
+  function render(callback, requestId, source, dark, background, includePng, rasterScale) {
+    // Keep correlation in Java. The request ID here only names Mermaid's temporary SVG.
+    const renderId = "kortty-mermaid-" + requestId;
+    Promise.resolve().then(() => {
       const renderer = api();
       renderer.initialize(config(Boolean(dark), background));
-      await renderer.parse(source, { suppressErrors: false });
-      const rendered = await renderer.render("kortty-mermaid-" + requestId, source);
+      return renderer.parse(source, { suppressErrors: false })
+        .then(() => renderer.render(renderId, source));
+    }).then(rendered => {
       target.innerHTML = rendered.svg;
       const svg = target.querySelector("svg");
       if (!svg) throw new Error("Mermaid did not produce an SVG document.");
@@ -244,19 +246,12 @@
       insertBackground(svg, box, background || (dark ? "#111827" : "#FFFFFF"));
       const bounds = nodeBounds(svg, box);
       const svgText = new XMLSerializer().serializeToString(svg);
-      const png = includePng ? await rasterize(svgText, box.width, box.height, rasterScale) : "";
-      javaBridge.renderSucceeded(
-        requestId,
-        svgText,
-        png,
-        box.width,
-        box.height,
-        JSON.stringify(bounds));
-      target.replaceChildren();
-    } catch (error) {
-      target.replaceChildren();
-      javaBridge.requestFailed(requestId, usefulError(error));
-    }
+      const png = includePng ? rasterize(svgText, box.width, box.height, rasterScale) : Promise.resolve("");
+      return png.then(image => ({ svgText, image, box, bounds }));
+    }).finally(() => target.replaceChildren()).then(
+      result => callback.renderSucceeded(
+        result.svgText, result.image, result.box.width, result.box.height, JSON.stringify(result.bounds)),
+      error => callback.requestFailed(usefulError(error)));
   }
 
   window.korttyMermaid = { parse, render };

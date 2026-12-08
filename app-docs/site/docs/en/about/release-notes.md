@@ -20,6 +20,7 @@ What changed in the current release. The version this guide was built for is sho
 ### AI
 
 - **AI Agent Design** now has its own tab in the **AI Manager**.
+- Fixed an intermittent Mermaid diagram rendering timeout on Intel macOS.
 
 ### Dependencies
 

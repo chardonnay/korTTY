@@ -447,8 +447,6 @@ public final class MermaidRenderService {
         }
         try {
             JSObject window = (JSObject) engine.executeScript("window");
-            bridge = new Bridge(this, generation);
-            window.setMember("javaBridge", bridge);
             Object api = window.getMember("korttyMermaid");
             if (!(api instanceof JSObject jsApi)) {
                 throw new IllegalStateException("window.korttyMermaid is unavailable");
@@ -482,12 +480,14 @@ public final class MermaidRenderService {
             return;
         }
         try {
+            bridge = new Bridge(this, engineGeneration, pending);
             if (pending.kind == RequestKind.PARSE) {
-                mermaidApi.call("parse", pending.id, pending.parseSource);
+                mermaidApi.call("parse", bridge, pending.parseSource);
             } else {
                 RenderRequest request = pending.renderRequest;
                 mermaidApi.call(
                     "render",
+                    bridge,
                     pending.id,
                     request.source(),
                     request.theme() == Theme.DARK,
@@ -501,8 +501,8 @@ public final class MermaidRenderService {
         }
     }
 
-    private void completeParseOnFx(String requestId, long generation, String diagramType) {
-        if (!matchesActive(requestId, generation, RequestKind.PARSE)) {
+    private void completeParseOnFx(Bridge callback, String diagramType) {
+        if (!matchesActive(callback) || active.kind != RequestKind.PARSE) {
             return;
         }
         @SuppressWarnings("unchecked")
@@ -512,15 +512,14 @@ public final class MermaidRenderService {
     }
 
     private void completeRenderOnFx(
-        String requestId,
-        long generation,
+        Bridge callback,
         String svg,
         String pngBase64,
         double width,
         double height,
         String boundsJson) {
 
-        if (!matchesActive(requestId, generation, RequestKind.RENDER)) {
+        if (!matchesActive(callback) || active.kind != RequestKind.RENDER) {
             return;
         }
         @SuppressWarnings("unchecked")
@@ -537,13 +536,12 @@ public final class MermaidRenderService {
         } catch (RuntimeException e) {
             logger.warn("Could not accept Mermaid render result", e);
             pending.future.complete(RenderResult.failure("Mermaid returned an invalid render result."));
-            markBrokenAndFinishOnFx(generation);
+            markBrokenAndFinishOnFx(callback.generation);
         }
     }
 
-    private void completeFailureOnFx(String requestId, long generation, String message) {
-        if (active == null || active.future.isDone()
-            || generation != engineGeneration || !active.id.equals(requestId)) {
+    private void completeFailureOnFx(Bridge callback, String message) {
+        if (!matchesActive(callback)) {
             return;
         }
         String useful = message != null && !message.isBlank() ? message : "Mermaid rendering failed.";
@@ -559,12 +557,11 @@ public final class MermaidRenderService {
         finishActiveOnFx();
     }
 
-    private boolean matchesActive(String requestId, long generation, RequestKind kind) {
-        return active != null
-            && generation == engineGeneration
-            && active.kind == kind
-            && !active.future.isDone()
-            && active.id.equals(requestId);
+    private boolean matchesActive(Bridge callback) {
+        return callback == bridge
+            && callback.generation == engineGeneration
+            && active == callback.pending
+            && !active.future.isDone();
     }
 
     private void timeoutOnFx(Pending<?> pending) {
@@ -613,6 +610,7 @@ public final class MermaidRenderService {
     private void finishActiveOnFx() {
         Pending<?> finished = active;
         active = null;
+        bridge = null;
         cancelTimeout(finished);
         pumpOnFx();
     }
@@ -845,33 +843,34 @@ public final class MermaidRenderService {
         return color.toUpperCase(Locale.ROOT);
     }
 
-    /** Java bridge retained strongly for the lifetime of a WebEngine generation. */
+    /** A request-scoped callback retained strongly while the WebView runs the request. */
     public static final class Bridge {
         private final MermaidRenderService owner;
         private final long generation;
+        private final Pending<?> pending;
 
-        private Bridge(MermaidRenderService owner, long generation) {
+        private Bridge(MermaidRenderService owner, long generation, Pending<?> pending) {
             this.owner = owner;
             this.generation = generation;
+            this.pending = pending;
         }
 
-        public void parseSucceeded(String requestId, String diagramType) {
-            owner.completeParseOnFx(requestId, generation, diagramType);
+        public void parseSucceeded(String diagramType) {
+            owner.completeParseOnFx(this, diagramType);
         }
 
         public void renderSucceeded(
-            String requestId,
             String svg,
             String pngBase64,
             double width,
             double height,
             String boundsJson) {
 
-            owner.completeRenderOnFx(requestId, generation, svg, pngBase64, width, height, boundsJson);
+            owner.completeRenderOnFx(this, svg, pngBase64, width, height, boundsJson);
         }
 
-        public void requestFailed(String requestId, String message) {
-            owner.completeFailureOnFx(requestId, generation, message);
+        public void requestFailed(String message) {
+            owner.completeFailureOnFx(this, message);
         }
     }
 }

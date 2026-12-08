@@ -20,6 +20,7 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 ### KI
 
 - **KI-Agent Design** hat jetzt einen eigenen Tab im **KI-Manager**.
+- Ein sporadischer Timeout beim Rendern von Mermaid-Diagrammen unter macOS auf Intel wurde behoben.
 
 ### Abhängigkeiten
 

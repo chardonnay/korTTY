@@ -33,6 +33,7 @@ public final class MermaidRenderServiceSmoke {
                     verifySupportedDiagramFamilies();
                     verifyGeneratedDiagramFamilies();
                     verifyArchivedModelAnswersRender();
+                    verifyQueuedCallbacksKeepResultsSeparated();
                     verifySyntaxError();
                     verifyRendererRecoversAfterFailure();
                     verifyCancellationRestartsEngine();
@@ -328,6 +329,27 @@ public final class MermaidRenderServiceSmoke {
             }
             System.out.println("Archived answer " + resource + " renders: "
                 + SnippetDiagramSupport.flowchartStatistics(diagram.mermaid()));
+        }
+    }
+
+    private static void verifyQueuedCallbacksKeepResultsSeparated() throws Exception {
+        var first = MermaidRenderService.render(MermaidRenderService.RenderRequest.chat(
+            "flowchart TD\n  first[First result] --> endNode[Done]", MermaidRenderService.Theme.LIGHT));
+        var syntax = MermaidRenderService.checkSyntax("sequenceDiagram\n  Alice->>Bob: Hello");
+        var last = MermaidRenderService.render(MermaidRenderService.RenderRequest.chat(
+            "flowchart TD\n  last[Last result] --> endNode[Done]", MermaidRenderService.Theme.DARK));
+
+        var firstResult = first.get(45, TimeUnit.SECONDS);
+        var syntaxResult = syntax.get(45, TimeUnit.SECONDS);
+        var lastResult = last.get(45, TimeUnit.SECONDS);
+        if (!firstResult.success() || firstResult.nodeBounds().stream().noneMatch(node -> "first".equals(node.nodeId()))) {
+            throw new IllegalStateException("First queued diagram returned the wrong result: " + firstResult.message());
+        }
+        if (!syntaxResult.valid() || !"sequence".equals(syntaxResult.diagramType())) {
+            throw new IllegalStateException("Queued syntax check returned the wrong result: " + syntaxResult);
+        }
+        if (!lastResult.success() || lastResult.nodeBounds().stream().noneMatch(node -> "last".equals(node.nodeId()))) {
+            throw new IllegalStateException("Last queued diagram returned the wrong result: " + lastResult.message());
         }
     }
 
