@@ -239,7 +239,7 @@ public class MainWindow {
     private static final KeyCombination TERMINAL_ONLY_FULLSCREEN_ACCELERATOR =
         new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
     private static final KeyCombination FIND_IN_ALL_TERMINALS_ACCELERATOR =
-        new KeyCodeCombination(KeyCode.F3, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
+        new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
     // Keyword highlighting on/off for the focused pane. Never a plain Ctrl+letter: on Windows and
     // Linux plain Ctrl+H is the shell's backspace and must keep reaching it.
     private static final KeyCombination HIGHLIGHTING_TOGGLE_ACCELERATOR =
@@ -320,7 +320,7 @@ public class MainWindow {
     private final RoutedChord terminalOnlyFullscreenChord = new RoutedChord(
         "menu.view.terminalOnlyFullscreen", TERMINAL_ONLY_FULLSCREEN_ACCELERATOR, Residue.ofLetter('F'));
     private final RoutedChord findInAllTerminalsChord = new RoutedChord(
-        "menu.edit.findInAllTerminals", FIND_IN_ALL_TERMINALS_ACCELERATOR, Residue.NONE);
+        "menu.edit.findInAllTerminals", FIND_IN_ALL_TERMINALS_ACCELERATOR, Residue.anyCharacter());
     // Its default residue includes U+0008, which Ctrl turns H into: a backspace for the shell.
     private final RoutedChord highlightingToggleChord =
         new RoutedChord(HighlightMenuSupport.TOGGLE_KEY, HIGHLIGHTING_TOGGLE_ACCELERATOR, Residue.ofLetter('H'));

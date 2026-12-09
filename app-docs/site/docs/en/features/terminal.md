@@ -96,7 +96,7 @@ The **Extras** submenu at the end holds **Split Terminal**, **Font Size** (see [
 
 ## Find in all terminals { #find-in-all-terminals }
 
-Open **Edit → Find in All Terminals…** or press ++ctrl+shift+f3++ (++cmd+shift+f3++ on macOS). Enter the text and press ++enter++ or click **Search**. korTTY searches the current screen and retained scrollback of every open terminal pane across all tabs and windows. **Ignore case** is on by default.
+Open **Edit → Find in All Terminals…** or press ++ctrl+shift+comma++ (++cmd+shift+comma++ on macOS). Enter the text and press ++enter++ or click **Search**. korTTY searches the current screen and retained scrollback of every open terminal pane across all tabs and windows. **Ignore case** is on by default.
 
 Each result shows its terminal and an excerpt of the output. Double-click a result, press ++enter++ in the results table, or choose **Go to Match** to select the tab, focus the split pane and highlight the matching text. The search window stays open so you can return to the list and jump to another match.
 
