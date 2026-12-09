@@ -13,6 +13,7 @@ What changed in the current release. The version this guide was built for is sho
 - On macOS, the **Close All Tabs** confirmation stays attached to the main window. Repeated quit requests share one confirmation sequence.
 - On macOS, korTTY uses an alternate refresh timer to keep windows responsive when the native display timer stalls.
 - The log export dialog opens large enough to show all options when the screen has enough room.
+- **Find in All Terminals…** (++ctrl+shift+f3++, or ++cmd+shift+f3++ on macOS) searches open windows, tabs and split panes and takes you directly to matching output.
 
 ### Connections
 

@@ -26,6 +26,7 @@ Dies sind die Standardkürzel. Unter [Einstellungen → Tastatur](settings/keybo
 | ++ctrl+c++ | Kopie |
 | ++ctrl+v++ | Einfügen |
 | ++ctrl+f++ | Suchen im aktiven Tab (in einem fokussierten Terminal auf Windows und Linux geht die Taste zur Shell, siehe [Terminal](#terminal)) |
+| ++ctrl+shift+f3++ | [In allen Terminals suchen](../features/terminal.md#find-in-all-terminals), auch bei fokussiertem Terminal |
 | ++ctrl+shift+space++ | Schnellauswahl: die Webadressen, Pfade, E-Mail-Adressen, IP-Adressen, Hashes und Zahlen, die der fokussierte Terminalbereich anzeigt, mit Kürzeln versehen, um eines davon mit einer Taste zu kopieren oder zu öffnen (nur Terminal-Tabs), siehe [Schnellauswahl](../features/terminal.md#schnellauswahl) |
 | ++ctrl+k++ | Schnellverbindung |
 | ++ctrl+m++ | Verbindungen verwalten |

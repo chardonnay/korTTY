@@ -26,6 +26,7 @@ These are the default shortcuts. You can give most commands of the menus other k
 | ++ctrl+c++ | Copy |
 | ++ctrl+v++ | Paste |
 | ++ctrl+f++ | Find in the active tab (in a focused terminal on Windows and Linux the key goes to the shell, see [Terminal](#terminal)) |
+| ++ctrl+shift+f3++ | [Find in All Terminals](../features/terminal.md#find-in-all-terminals), also while a terminal has focus |
 | ++ctrl+shift+space++ | Quick Select: label the web addresses, paths, e-mail addresses, IP addresses, hashes and numbers the focused terminal pane shows, to copy one or open it with a key (terminal tabs only), see [Quick select](../features/terminal.md#quick-select) |
 | ++ctrl+k++ | Quick Connect |
 | ++ctrl+m++ | Manage Connections |
