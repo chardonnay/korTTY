@@ -135,15 +135,21 @@ public final class ShellIntegrationPromptSmoke {
                 }
                 output.append(ESC).append("]133;D;0\u0007");
             }
-            output.append(A).append("$ ").append(B);
-            connector.feed(output.toString());
-            await("the output never arrived", () -> onFxThread(() ->
-                panel.getTerminalTextBuffer().getScreenLines().contains("out " + (COMMANDS - 1) + "." + (OUTPUT_LINES - 1))
-                    && controller.canNavigate(widget)));
-
-            press(canvas, KeyCode.UP);
-            await("Previous Prompt did not show the last command's prompt at the top", () ->
-                ("$ c" + (COMMANDS - 1)).equals(topLine(panel)));
+            output.append(A).append("$ ").append(B).append("ready");
+            onFxThread(() -> {
+                // Keep this FX turn open while the emulator fills the buffer so the first key
+                // arrives before the redraw timer can synchronize the scrollbar with it.
+                connector.feed(output.toString());
+                await("the output never arrived", () ->
+                    panel.getTerminalTextBuffer().getScreenLines().contains("$ ready")
+                        && controller.canNavigate(widget));
+                check(panel.getScrollBar().getMin() > -panel.getTerminalTextBuffer().getHistoryLinesCount(),
+                    "the scrollbar was already up to date");
+                press(canvas, KeyCode.UP);
+                check(("$ c" + (COMMANDS - 1)).equals(topLine(panel)),
+                    "Previous Prompt did not show the last command's prompt before the next redraw");
+                return null;
+            });
             press(canvas, KeyCode.UP);
             await("a second Previous Prompt did not go one command further back", () ->
                 ("$ c" + (COMMANDS - 2)).equals(topLine(panel)));
@@ -272,6 +278,9 @@ public final class ShellIntegrationPromptSmoke {
     }
 
     private static <T> T onFxThread(java.util.concurrent.Callable<T> action) throws Exception {
+        if (Platform.isFxApplicationThread()) {
+            return action.call();
+        }
         java.util.concurrent.FutureTask<T> task = new java.util.concurrent.FutureTask<>(action);
         Platform.runLater(task);
         try {

@@ -28,7 +28,6 @@ import org.slf4j.LoggerFactory;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
@@ -510,11 +509,6 @@ final class ShellIntegrationController {
         TerminalTextBuffer buffer = marks.buffer();
         CommandBlockStore store = marks.store();
         ScrollBar scrollBar = panel.getScrollBar();
-        int origin = panel.getScrollOrigin();
-        PromptNavigator.Jump jump;
-        long cursorLine;
-        long targetLine = 0;
-        int history;
         buffer.lock();
         try {
             if (buffer.isUsingAlternateBuffer()) {
@@ -524,41 +518,38 @@ final class ShellIntegrationController {
             if (!store.hasPrompts()) {
                 return JumpResult.NO_PROMPTS;
             }
-            history = buffer.getHistoryLinesCount();
+            // Apply the emulator's pending scroll before reading the view. Keep the buffer locked
+            // through the jump so the next redraw cannot apply old scroll deltas to the new origin.
+            panel.refreshScrollBar();
+            int history = buffer.getHistoryLinesCount();
             int height = Math.max(1, buffer.getHeight());
             int cursorRow = Math.max(0, Math.min(height - 1, terminal.getCursorY() - 1));
-            cursorLine = store.lineId(history + cursorRow);
-            int visibleOrigin = Math.max(-history, Math.min(0, origin));
+            long cursorLine = store.lineId(history + cursorRow);
+            int visibleOrigin = Math.max(-history, Math.min(0, panel.getScrollOrigin()));
             OptionalLong current = store.currentPrompt();
             PromptNavigator.View view = new PromptNavigator.View(cursorLine,
                 current.isPresent() ? current.getAsLong() : null, store.lineId(history + visibleOrigin),
                 visibleOrigin == 0, scrollBar.getValue());
-            jump = marks.navigator().jump(direction, store, view);
-            if (jump instanceof PromptNavigator.Jump.ToPrompt toPrompt) {
-                targetLine = store.absoluteLine(toPrompt.line());
-            }
+            return switch (marks.navigator().jump(direction, store, view)) {
+                case PromptNavigator.Jump.Stay stay -> JumpResult.NO_TARGET;
+                case PromptNavigator.Jump.ToBottom bottom -> {
+                    scrollBar.setValue(scrollBar.getMax());
+                    marks.navigator().reset();
+                    yield JumpResult.JUMPED;
+                }
+                case PromptNavigator.Jump.ToPrompt toPrompt -> {
+                    int targetOrigin = TerminalScrollSupport.originForLine(store.absoluteLine(toPrompt.line()), history);
+                    TerminalScrollSupport.scrollValueForOrigin(targetOrigin,
+                        scrollBar.getMin(), scrollBar.getMax(), scrollBar.getVisibleAmount())
+                        .ifPresent(scrollBar::setValue);
+                    marks.navigator().jumped(toPrompt.line(), scrollBar.getValue(), cursorLine);
+                    logger.trace("Prompt jump {} to origin {}", direction, targetOrigin);
+                    yield JumpResult.JUMPED;
+                }
+            };
         } finally {
             buffer.unlock();
         }
-        return switch (jump) {
-            case PromptNavigator.Jump.Stay stay -> JumpResult.NO_TARGET;
-            case PromptNavigator.Jump.ToBottom bottom -> {
-                scrollBar.setValue(scrollBar.getMax());
-                marks.navigator().reset();
-                yield JumpResult.JUMPED;
-            }
-            case PromptNavigator.Jump.ToPrompt toPrompt -> {
-                int targetOrigin = TerminalScrollSupport.originForLine(targetLine, history);
-                OptionalDouble value = TerminalScrollSupport.scrollValueForOrigin(targetOrigin,
-                    scrollBar.getMin(), scrollBar.getMax(), scrollBar.getVisibleAmount());
-                if (value.isPresent()) {
-                    scrollBar.setValue(value.getAsDouble());
-                }
-                marks.navigator().jumped(toPrompt.line(), scrollBar.getValue(), cursorLine);
-                logger.trace("Prompt jump {} to origin {}", direction, targetOrigin);
-                yield JumpResult.JUMPED;
-            }
-        };
     }
 
     /**

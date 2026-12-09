@@ -272,6 +272,7 @@ val jpackageExecutable = packagingJavaLauncher.map { launcher ->
 val javaFxVersion = "21.0.12"
 val javaFxJsObjectVersion = "25.0.2"
 val atlantaFxVersion = "3.0.0"
+val sithtermfxVersion = "1.2.9"
 val javaFxPlatform = when {
     isWindows -> "win"
     isMac && System.getProperty("os.arch", "").lowercase() in setOf("aarch64", "arm64") -> "mac-aarch64"
@@ -383,8 +384,11 @@ dependencies {
     // with an unfixed signature-malleability flaw (CVE-2020-36843, no patched release exists).
 
     // SithTermFX - Terminal emulator for JavaFX (built from source by installSithtermfxLocal)
-    implementation("com.sithtermfx:sithtermfx-core:1.2.7")
-    implementation("com.sithtermfx:sithtermfx-ui:1.2.7")
+    implementation("com.sithtermfx:sithtermfx-core:$sithtermfxVersion")
+    implementation("com.sithtermfx:sithtermfx-ui:$sithtermfxVersion") {
+        // Use korTTY's verified JavaFX runtime instead of SithTermFX's transitive OpenJFX modules.
+        exclude(group = "org.openjfx")
+    }
     
     // Lanterna - Text-based terminal emulator with better zoom support
     implementation("com.googlecode.lanterna:lanterna:3.1.5")
@@ -548,7 +552,6 @@ tasks.named<JavaExec>("run") {
 
 // ==================== SithTermFX from source (no GitHub token required) ====================
 
-val sithtermfxVersion = "1.2.7"
 val sithtermfxDir = layout.projectDirectory.dir("vendor/sithtermfx")
 
 tasks.register("cloneSithtermfx") {
