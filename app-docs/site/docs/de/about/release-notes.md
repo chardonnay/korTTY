@@ -11,6 +11,7 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 - Zeigen Sie auf einen Terminal-Tab, um die Verbindung, den Erstellungszeitpunkt sowie den Status von Inkognitomodus, Sandbox und Prozessisolation zu sehen.
 - Bei entsperrtem Tresor sichert korTTY regelmäßig die Ausgabe aller Terminalbereiche für die Wiederherstellung nach einem Absturz. Das gilt auch für geteilte Tabs. Ob die Ausgabe nach dem regulären Beenden erhalten bleibt, lässt sich einstellen.
 - Unter macOS bleibt der Bestätigungsdialog für **Alle Tabs schließen** am Hauptfenster. Bei wiederholten Beendigungsanfragen erscheint die Bestätigung nur einmal.
+- Unter macOS verwendet korTTY einen alternativen Aktualisierungstimer, um die Reaktionsfähigkeit der Fenster aufrechtzuerhalten, wenn der native Anzeigetimer stehen bleibt.
 - Wenn der Bildschirm genügend Platz bietet, zeigt der Exportdialog alle Optionen direkt beim Öffnen.
 
 ### Verbindungen

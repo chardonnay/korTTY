@@ -9,6 +9,8 @@ Each native asset name includes its processor architecture. Use `aarch64` or `ar
 === "macOS"
     Use the `aarch64` assets on Apple Silicon and the `x86_64` assets on an Intel Mac. The DMG provides the normal installation experience; the ZIP contains the complete portable `.app` bundle.
 
+    korTTY uses an interval timer to keep windows updating when the macOS display timer stalls. To restore the native timer for troubleshooting, start korTTY from Terminal with `JAVA_TOOL_OPTIONS="-Djavafx.animation.fullspeed=false" /Applications/korTTY.app/Contents/MacOS/korTTY`.
+
 === "Windows"
     Use the `x86_64` assets on Intel/AMD PCs and on Windows on ARM, where Windows runs them through x64 emulation. korTTY detects that emulated Windows ARM combination at startup and uses JavaFX's software renderer because the emulated Direct3D pipeline can leave windows blank; native x64 systems retain hardware rendering. korTTY does not currently publish a native Windows ARM package because the pinned OpenJFX line has no Windows ARM natives. The MSI is the installer; the ZIP contains the complete portable application directory, including `korTTY.exe` and its runtime. The executable inside that directory is not a stand-alone single-file application.
 
