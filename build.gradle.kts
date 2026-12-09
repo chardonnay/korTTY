@@ -1556,7 +1556,7 @@ listOf(
 // mosh4j release to bundle.
 // mosh4jVersion must match Mosh4jTtyConnector.MOSH4J_VERSION (artifact/file-name version, no "v").
 // mosh4jReleaseTag must match Mosh4jTtyConnector.MOSH4J_RELEASE_TAG (GitHub tag; carries a leading "v" since 2.0.1).
-val mosh4jVersion = "2.0.3"
+val mosh4jVersion = "2.0.4"
 val mosh4jReleaseTag = "v$mosh4jVersion"
 val mosh4jReleaseUrl = "https://github.com/chardonnay/mosh4j/releases/download/$mosh4jReleaseTag"
 val mosh4jModules = listOf("protocol", "crypto", "transport", "terminal", "core")
@@ -1567,18 +1567,18 @@ val mosh4jProtobufJar = "protobuf-java-$mosh4jProtobufVersion.jar"
 val mosh4jProtobufSha256 = "0773e72eaf375e1285df330575bfec5bda5da674d544d0e142a17f89c8f754da"
 val mosh4jSha256 = mapOf(
     "amd64" to mapOf(
-        "core" to "891072d049ca689bcba74ef85eb357a59e98bc18c57ece42c417b4291e6fa325",
-        "crypto" to "59a226f265eea268c3963286462fcfa1c9949f5b0fe57d690f0d686cb36dd71b",
-        "protocol" to "525640d906af61b6fc0db42d8b4d8e7ddc6604f3defeecd69a39173d737eb5f8",
-        "terminal" to "5c8b2670a3ad73741207c79bad6048a13cbff09be7fa78167ae4e202180dafd6",
-        "transport" to "28fea08c34603a5b5a2b94ca4298f4c8aff28d9a6e2d06ba34a7f5f7aa8f35f2"
+        "core" to "ca2b3b10211cd75406c035310baba9427e311228b8a58fc0a41d061be893be75",
+        "crypto" to "212dae6341a988cc55c1aea0066c48919352a613ff2b708152f31daf2bfef101",
+        "protocol" to "99f3e40a87b0582720f2e1fe2e64a1a03898540f75c58f4daf6a6458b82dedf7",
+        "terminal" to "79c1116b80beab97c4e6986349d5b79be0caf55e9108ab2164c76018b5a5ecd4",
+        "transport" to "e6ee3e42137eaa3aeb20bdc50846299c89675569927391c1dbac36b84d169511"
     ),
     "arm64" to mapOf(
-        "core" to "c5918fcab89fcceacf2c65816213ea3baf238089c97cd43ebbb93641712e29df",
-        "crypto" to "6e4c9274361d997716b82e87c0362fd8b0282acbf33b9766262f49ac89951571",
-        "protocol" to "ee3cfdf53531a3ab16782cbb0210acc1255d9960b20a694f40a72fc34c95dbe3",
-        "terminal" to "3c3435e64b2363e09ba86cf0f059b2779858749632bda48d9a748d81b065af71",
-        "transport" to "cf985f505338d496a5be2c2039ed8dbe1186c8c2956c7ca4b93c9bb42caac080"
+        "core" to "4518bdbbc2fea878451f03663506ce0e58f29d326d88bd95714ae81900763800",
+        "crypto" to "66066aa55421c6d18af6a2f865ab7213a7c46c7c144225129786f0956244cefe",
+        "protocol" to "e90bcc360d79a4efa21f7e965a1429eed35a8824517bc2842e356d9a2eebccb9",
+        "terminal" to "c04bd2ed3b57614fa84a1022ba2cf8f2ca7986bcb720d90e22cd37a4f1f56fac",
+        "transport" to "354c95268c8cd7e28390ed3a0388d2a87055efd05bd1dbaf86d77e72b54bdd63"
     )
 )
 

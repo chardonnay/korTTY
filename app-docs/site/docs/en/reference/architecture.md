@@ -282,7 +282,7 @@ KorTTY relies on carefully curated, production-tested dependencies:
 | **Utilities** | jfiglet | 0.0.9 | ASCII art banners |
 | | zxcvbn | 1.9.0 | Password strength (offline) |
 | **Logging** | SLF4J / Logback | 2.0.19 / 1.6.3 | Structured logging |
-| **Optional** | mosh4j | 2.0.3 | Mosh protocol (dynamically loaded) |
+| **Optional** | mosh4j | 2.0.4 | Mosh protocol (dynamically loaded) |
 | **Local AI** | llama.cpp `llama-server` | Source-pinned runtime package | Local GGUF chat-completions and embeddings sidecar |
 
 ### Dynamic Dependencies

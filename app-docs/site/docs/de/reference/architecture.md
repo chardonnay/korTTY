@@ -282,7 +282,7 @@ KorTTY basiert auf sorgfältig kuratierten, produktionsgetesteten Abhängigkeite
 | **Dienstprogramme** | jfiglet | 0.0.9 | ASCII-Art-Banner |
 | | zxcvbn | 1.9.0 | Passwortstärke (offline) |
 | **Protokollierung** | SLF4J / Logback | 2.0.19 / 1.6.3 | Strukturierte Protokollierung |
-| **Optional** | mosh4j | 2.0.3 | Mosh-Protokoll (dynamisch geladen) |
+| **Optional** | mosh4j | 2.0.4 | Mosh-Protokoll (dynamisch geladen) |
 | **Lokale KI** | llama.cpp `llama-server` | Quellfixiertes Laufzeitpaket | Lokaler GGUF-Chat-Vervollständigungs- und Einbettungs-Sidecar |
 
 ### Dynamische Abhängigkeiten

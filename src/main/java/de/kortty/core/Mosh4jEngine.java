@@ -15,6 +15,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -23,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * server's output on, keeps the session alive with heartbeats and notices interruptions. Free of
  * JavaFX, so it runs in korTTY ({@link Mosh4jTtyConnector}) and in a session worker alike.
  *
- * <p>Threading: {@link #start()} spawns one output thread; {@link #sendInput}, {@link #resize} and
+ * <p>Threading: {@link #start()} spawns a protocol thread and an output thread; {@link #sendInput}, {@link #resize} and
  * {@link #setTerminalActive} may be called from any thread.
  */
 public final class Mosh4jEngine {
@@ -72,18 +74,25 @@ public final class Mosh4jEngine {
     private final int rows;
     private final Listener listener;
     private final AtomicBoolean running = new AtomicBoolean();
+    private final BlockingQueue<PendingSend> pendingSends = new ArrayBlockingQueue<>(1024);
+
+    @FunctionalInterface
+    private interface PendingSend {
+        void send() throws ReflectiveOperationException;
+    }
 
     private volatile URLClassLoader classLoader;
     private volatile Object frontend;
     private volatile Method frontendSendUserInput;
     private volatile Method frontendSendResize;
+    private volatile Method frontendPollOnce;
     private volatile Method frontendTakeRenderedOutput;
     private volatile Method frontendTakeHostBytes;
     private volatile Method frontendSendHeartbeat;
-    private volatile Method frontendStart;
     private volatile Method frontendClose;
-    private volatile Method frontendIsRunning;
+    private volatile Thread protocolThread;
     private volatile Thread outputThread;
+    private volatile Throwable protocolFailure;
     private volatile long interruptionStartedAtMs = -1L;
     private volatile long logoutRequestedAtMs = -1L;
     private volatile boolean terminalActive = true;
@@ -107,7 +116,23 @@ public final class Mosh4jEngine {
     }
 
     /** Loads mosh4j, opens the session and starts handing output to the listener. */
-    public void start() throws Exception {
+    public synchronized void start() throws Exception {
+        try {
+            openFrontend();
+        } catch (Exception error) {
+            closeResources();
+            throw error;
+        }
+        running.set(true);
+        protocolThread = new Thread(this::protocolLoop, "MOSH4J-Protocol");
+        protocolThread.setDaemon(true);
+        outputThread = new Thread(this::outputLoop, "MOSH4J-Output");
+        outputThread.setDaemon(true);
+        protocolThread.start();
+        outputThread.start();
+    }
+
+    private void openFrontend() throws Exception {
         URL[] urls = new URL[classpath.size()];
         for (int i = 0; i < classpath.size(); i++) {
             urls[i] = classpath.get(i).toUri().toURL();
@@ -124,6 +149,7 @@ public final class Mosh4jEngine {
         frontend = frontendClass.getConstructor(sessionClass).newInstance(session);
         frontendSendUserInput = frontendClass.getMethod("sendUserInput", byte[].class);
         frontendSendResize = frontendClass.getMethod("sendResize", int.class, int.class);
+        frontendPollOnce = frontendClass.getMethod("pollOnce");
         frontendTakeRenderedOutput = frontendClass.getMethod("takeRenderedOutput", long.class);
         try {
             frontendTakeHostBytes = frontendClass.getMethod("takeHostBytes", long.class);
@@ -136,19 +162,12 @@ public final class Mosh4jEngine {
         } catch (NoSuchMethodException ignored) {
             frontendSendHeartbeat = null;
         }
-        frontendStart = frontendClass.getMethod("start");
         frontendClose = frontendClass.getMethod("close");
-        frontendIsRunning = frontendClass.getMethod("isRunning");
 
         sendInitialWakeUp.invoke(frontend);
-        frontendStart.invoke(frontend);
         // Native mosh-client sends an early resize; do the same so the server-side PTY is set up
         // before the first prompt is rendered.
         frontendSendResize.invoke(frontend, columns, rows);
-        running.set(true);
-        outputThread = new Thread(this::outputLoop, "MOSH4J-Frontend");
-        outputThread.setDaemon(true);
-        outputThread.start();
     }
 
     /** Sends what the user typed; Ctrl+D is remembered so the end can be told apart from a failure. */
@@ -156,34 +175,36 @@ public final class Mosh4jEngine {
         if (!running.get() || bytes == null || bytes.length == 0) {
             return;
         }
-        for (byte b : bytes) {
+        byte[] input = bytes.clone();
+        if (!pendingSends.offer(() -> sendUserInput(input))) {
+            throw new IOException("The Mosh input queue is full");
+        }
+    }
+
+    private void sendUserInput(byte[] input) throws ReflectiveOperationException {
+        frontendSendUserInput.invoke(frontend, (Object) input);
+        for (byte b : input) {
             if (b == 0x04) {
                 logoutRequestedAtMs = System.currentTimeMillis();
                 break;
             }
         }
-        Object localFrontend = frontend;
-        Method send = frontendSendUserInput;
-        if (localFrontend == null || send == null) {
-            return;
-        }
-        try {
-            send.invoke(localFrontend, (Object) bytes);
-        } catch (Exception e) {
-            throw new IOException("mosh4j could not send the input", e);
-        }
     }
 
     public void resize(int newColumns, int newRows) {
-        Object localFrontend = frontend;
-        Method localResize = frontendSendResize;
-        if (!running.get() || localFrontend == null || localResize == null) {
-            return;
+        if (running.get() && !pendingSends.offer(() -> frontendSendResize.invoke(frontend, newColumns, newRows))) {
+            logger.debug("The Mosh send queue is full, could not schedule a resize");
         }
-        try {
-            localResize.invoke(localFrontend, newColumns, newRows);
-        } catch (Exception e) {
-            logger.debug("Failed to send mosh4j resize: {}", e.getMessage());
+    }
+
+    private void sendPending() throws ReflectiveOperationException {
+        // Bound each batch so sustained input still leaves time to receive acknowledgements.
+        for (int i = 0; i < 64 && running.get(); i++) {
+            PendingSend next = pendingSends.poll();
+            if (next == null) {
+                return;
+            }
+            next.send();
         }
     }
 
@@ -211,13 +232,19 @@ public final class Mosh4jEngine {
     }
 
     /** Stops the session; the listener hears {@link End#STOPPED} unless it ended already. */
-    public void close() {
+    public synchronized void close() {
         running.set(false);
-        Thread thread = outputThread;
-        outputThread = null;
+        Thread thread = protocolThread;
         if (thread != null) {
             thread.interrupt();
+            outputThread.interrupt();
+        } else {
+            closeResources();
         }
+    }
+
+    private void closeResources() {
+        pendingSends.clear();
         closeFrontend();
         URLClassLoader loader = classLoader;
         classLoader = null;
@@ -230,7 +257,7 @@ public final class Mosh4jEngine {
         }
     }
 
-    /** Waits for the output thread to end. */
+    /** Waits for the terminal output to end. */
     public void join() throws InterruptedException {
         Thread thread = outputThread;
         if (thread != null) {
@@ -250,117 +277,94 @@ public final class Mosh4jEngine {
         }
     }
 
+    private void protocolLoop() {
+        try {
+            while (running.get()) {
+                sendPending();
+                if (running.get()) {
+                    // pollOnce also sends protocol acknowledgements. Do not start mosh4j's own
+                    // receive thread: it would encrypt ACKs concurrently with input and resize
+                    // packets through the same mutable OCB cipher and client state.
+                    frontendPollOnce.invoke(frontend);
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            if (running.get()) {
+                protocolFailure = error.getCause() != null ? error.getCause() : error;
+                logger.warn("Mosh protocol loop failed", protocolFailure);
+            }
+        } finally {
+            running.set(false);
+            closeResources();
+            outputThread.interrupt();
+        }
+    }
+
     private void outputLoop() {
-        End end = End.ENDED;
+        End end = End.STOPPED;
         String message = null;
         long lastHostBytesAt = System.currentTimeMillis();
         long lastKeepaliveAt = 0;
         boolean promptNudgeSent = false;
+        Object localFrontend = frontend;
         try {
             while (running.get()) {
-                try {
-                    if (!isFrontendRunning()) {
-                        if (interruptionStartedAtMs < 0) {
-                            interruptionStartedAtMs = System.currentTimeMillis();
-                            listener.interrupted();
-                        }
-                        // Network glitches must not end the session: revive the receive loop.
-                        frontendStart.invoke(frontend);
-                        Thread.sleep(100);
-                        continue;
+                String chunk;
+                if (frontendTakeHostBytes != null) {
+                    byte[] hostBytes = (byte[]) frontendTakeHostBytes.invoke(localFrontend, 250L);
+                    chunk = hostBytes == null ? null : new String(hostBytes, CHARSET);
+                } else {
+                    chunk = (String) frontendTakeRenderedOutput.invoke(localFrontend, 250L);
+                }
+                long now = System.currentTimeMillis();
+                if (chunk != null && !chunk.isEmpty()) {
+                    listener.output(chunk);
+                    lastHostBytesAt = now;
+                    long wasInterrupted = interruptionStartedAtMs;
+                    interruptionStartedAtMs = -1L;
+                    if (wasInterrupted > 0) {
+                        listener.recovered();
                     }
-                    if (frontendTakeHostBytes != null) {
-                        byte[] hostBytes = (byte[]) frontendTakeHostBytes.invoke(frontend, 250L);
-                        if (hostBytes != null && hostBytes.length > 0) {
-                            listener.output(new String(hostBytes, CHARSET));
-                            lastHostBytesAt = System.currentTimeMillis();
-                            long wasInterrupted = interruptionStartedAtMs;
-                            interruptionStartedAtMs = -1L;
-                            if (wasInterrupted > 0) {
-                                listener.recovered();
-                            }
-                            if (!promptNudgeSent) {
-                                frontendSendUserInput.invoke(frontend, (Object) "\r".getBytes(CHARSET));
-                                promptNudgeSent = true;
-                            }
-                            continue;
-                        }
-                        long now = System.currentTimeMillis();
-                        // "Interrupted" only for the active tab, and not right after it became active.
-                        if (terminalActive && now - lastActivatedAtMs > 2_000L
-                                && now - lastHostBytesAt >= NO_HOST_BYTES_INTERRUPTION_MS && interruptionStartedAtMs < 0) {
-                            interruptionStartedAtMs = now;
-                            listener.interrupted();
-                        }
-                        // Keep the session alive with the protocol heartbeat, never with input: a NUL
-                        // would show up as ^@ and corrupt the prompt.
-                        if (now - lastHostBytesAt >= KEEPALIVE_INTERVAL_MS
-                                && now - lastKeepaliveAt >= KEEPALIVE_INTERVAL_MS && frontendSendHeartbeat != null) {
-                            frontendSendHeartbeat.invoke(frontend);
-                            lastKeepaliveAt = now;
-                        }
-                        continue;
+                    if (!promptNudgeSent && frontendTakeHostBytes != null) {
+                        promptNudgeSent = pendingSends.offer(() -> frontendSendUserInput.invoke(frontend, (Object) new byte[]{'\r'}));
                     }
-                    // Older frontends without raw host bytes.
-                    String frame = (String) frontendTakeRenderedOutput.invoke(frontend, 250L);
-                    if (frame != null && !frame.isEmpty()) {
-                        listener.output(frame);
-                    }
-                } catch (Exception loopError) {
-                    Throwable cause = loopError instanceof InvocationTargetException ite ? ite.getCause() : loopError;
-                    if (cause instanceof InterruptedException || Thread.currentThread().isInterrupted()) {
-                        Thread.currentThread().interrupt();
-                        end = End.STOPPED;
-                        break;
-                    }
-                    if (loopError instanceof IOException && !(loopError instanceof java.io.InterruptedIOException)
-                            && cause == loopError) {
-                        // The listener could not take the output: the terminal side is gone.
-                        end = End.STOPPED;
-                        break;
-                    }
-                    if (interruptionStartedAtMs < 0) {
-                        interruptionStartedAtMs = System.currentTimeMillis();
-                        listener.interrupted();
-                    }
-                    if (DEBUG) {
-                        logger.info("MOSH4J transient frontend loop issue: {}",
-                            cause != null ? cause.getMessage() : loopError.getMessage());
-                    }
-                    try {
-                        Thread.sleep(100);
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                        end = End.STOPPED;
-                        break;
-                    }
+                    continue;
+                }
+                // Only report an interruption for the active tab, after its activation grace period.
+                if (terminalActive && now - lastActivatedAtMs > 2_000L
+                        && now - lastHostBytesAt >= NO_HOST_BYTES_INTERRUPTION_MS && interruptionStartedAtMs < 0) {
+                    interruptionStartedAtMs = now;
+                    listener.interrupted();
+                }
+                if (now - lastHostBytesAt >= KEEPALIVE_INTERVAL_MS
+                        && now - lastKeepaliveAt >= KEEPALIVE_INTERVAL_MS && frontendSendHeartbeat != null
+                        && pendingSends.offer(() -> frontendSendHeartbeat.invoke(frontend))) {
+                    lastKeepaliveAt = now;
                 }
             }
-            if (!running.get() && end == End.ENDED) {
-                end = End.STOPPED;
+        } catch (IOException error) {
+            // The listener could not take the output: the terminal side is gone.
+            if (DEBUG) {
+                logger.info("Mosh terminal output ended: {}", error.getMessage());
             }
-        } catch (RuntimeException e) {
-            end = End.FAILED;
-            message = e.getMessage();
-            logger.warn("mosh4j frontend failed: {}", e.getMessage(), e);
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            Throwable cause = error instanceof InvocationTargetException ? error.getCause() : error;
+            if (!(cause instanceof InterruptedException) && running.get()) {
+                end = End.FAILED;
+                message = cause.toString();
+                logger.warn("Mosh output loop failed", cause);
+            }
         } finally {
-            if (end != End.FAILED && logoutRequestedAtMs > 0
+            if (protocolFailure != null) {
+                end = End.FAILED;
+                message = protocolFailure.toString();
+            } else if (end != End.FAILED && logoutRequestedAtMs > 0
                     && System.currentTimeMillis() - logoutRequestedAtMs <= 5000L) {
-                // Ctrl+D shortly before: a logout, so the tab may close.
                 end = End.REMOTE_LOGOUT;
             }
             running.set(false);
-            closeFrontend();
+            protocolThread.interrupt();
             listener.ended(end, message);
-        }
-    }
-
-    private boolean isFrontendRunning() {
-        try {
-            Object state = frontendIsRunning.invoke(frontend);
-            return state instanceof Boolean b && b;
-        } catch (Exception e) {
-            return false;
         }
     }
 }
