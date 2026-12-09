@@ -154,7 +154,7 @@ public class KorTTYApplication extends Application {
     private de.kortty.policy.PolicyManager policyManager;
     
     public static void main(String[] args) {
-        JavaFxPlatformSupport.configureRenderer();
+        JavaFxPlatformSupport.configureStartup();
         // Admin console mode: encrypt a sensitive policy-file value (e.g. an AI-profile API key)
         // into the kortty-enc:v1: envelope, without starting JavaFX.
         if (args.length > 0 && "--encrypt-policy-value".equals(args[0])) {
@@ -396,6 +396,7 @@ public class KorTTYApplication extends Application {
     
     @Override
     public void start(Stage primaryStage) {
+        JavaFxPlatformSupport.installPulseRateLimit(logger);
         try {
             prepareMacApplicationLifecycle();
 

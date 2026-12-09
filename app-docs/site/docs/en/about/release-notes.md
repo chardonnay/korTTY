@@ -11,6 +11,7 @@ What changed in the current release. The version this guide was built for is sho
 - Hover over a terminal tab to see its connection, creation time, and the status of incognito mode, sandboxing, and process isolation.
 - When the vault is unlocked, korTTY checkpoints each terminal pane for crash recovery, including split panes. Keeping terminal output after a normal exit is optional.
 - On macOS, the **Close All Tabs** confirmation stays attached to the main window. Repeated quit requests share one confirmation sequence.
+- On macOS, korTTY uses an alternate refresh timer to keep windows responsive when the native display timer stalls.
 - The log export dialog opens large enough to show all options when the screen has enough room.
 
 ### Connections
