@@ -238,6 +238,8 @@ public class MainWindow {
     // fullscreen, so terminal-only fullscreen uses a modifier combo instead of a bare function key.
     private static final KeyCombination TERMINAL_ONLY_FULLSCREEN_ACCELERATOR =
         new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
+    private static final KeyCombination FIND_IN_ALL_TERMINALS_ACCELERATOR =
+        new KeyCodeCombination(KeyCode.F3, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
     // Keyword highlighting on/off for the focused pane. Never a plain Ctrl+letter: on Windows and
     // Linux plain Ctrl+H is the shell's backspace and must keep reaching it.
     private static final KeyCombination HIGHLIGHTING_TOGGLE_ACCELERATOR =
@@ -317,6 +319,8 @@ public class MainWindow {
         new RoutedChord("menu.view.menuBar", MENU_BAR_TOGGLE_ACCELERATOR, Residue.ofLetter('L'));
     private final RoutedChord terminalOnlyFullscreenChord = new RoutedChord(
         "menu.view.terminalOnlyFullscreen", TERMINAL_ONLY_FULLSCREEN_ACCELERATOR, Residue.ofLetter('F'));
+    private final RoutedChord findInAllTerminalsChord = new RoutedChord(
+        "menu.edit.findInAllTerminals", FIND_IN_ALL_TERMINALS_ACCELERATOR, Residue.NONE);
     // Its default residue includes U+0008, which Ctrl turns H into: a backspace for the shell.
     private final RoutedChord highlightingToggleChord =
         new RoutedChord(HighlightMenuSupport.TOGGLE_KEY, HIGHLIGHTING_TOGGLE_ACCELERATOR, Residue.ofLetter('H'));
@@ -479,6 +483,7 @@ public class MainWindow {
     private final List<ConnectionImporter> importers;
     
     private static final List<MainWindow> openWindows = new ArrayList<>();
+    private static TerminalSearchDialog terminalSearchDialog;
     /** The window that had the focus last; stands in for the frontmost one (see {@link #getFrontmostOpenWindow}). */
     private static MainWindow lastFocusedWindow;
 
@@ -1165,6 +1170,9 @@ public class MainWindow {
                 // On macOS the application stays alive after the last window closes so the
                 // dock icon can reopen a new window without restarting the process.
                 if (openWindows.isEmpty()) {
+                    if (terminalSearchDialog != null) {
+                        terminalSearchDialog.close();
+                    }
                     if (applicationQuitRequested) {
                         logger.info("Application quit requested, exiting");
                         clearApplicationQuitState();
@@ -2018,6 +2026,10 @@ public class MainWindow {
         find.setAccelerator(new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN));
         find.setOnAction(e -> findInCurrentTab());
 
+        MenuItem findInAllTerminals = menuItem("menu.edit.findInAllTerminals");
+        findInAllTerminals.setAccelerator(FIND_IN_ALL_TERMINALS_ACCELERATOR);
+        findInAllTerminals.setOnAction(e -> showTerminalSearch());
+
         MenuItem quickSelect = menuItem("menu.edit.quickSelect");
         quickSelect.setAccelerator(QUICK_SELECT_ACCELERATOR);
         quickSelect.setOnAction(e -> quickSelectInCurrentTab());
@@ -2045,7 +2057,7 @@ public class MainWindow {
         shellIntegrationMenuItems.addAll(List.of(previousPrompt, nextPrompt, selectLastOutput, copyLastOutput));
         updateEditMenuItemsForSelection();
 
-        editMenu.getItems().addAll(cut, copy, paste, new SeparatorMenuItem(), find, quickSelect,
+        editMenu.getItems().addAll(cut, copy, paste, new SeparatorMenuItem(), find, findInAllTerminals, quickSelect,
             new SeparatorMenuItem(), previousPrompt, nextPrompt, selectLastOutput, copyLastOutput);
         return editMenu;
     }
@@ -3257,6 +3269,8 @@ public class MainWindow {
                 () -> toggleMenuBarVisibility(menuBar == null || !menuBar.isVisible()), menuBarToggleChord::residue)
             .consume(terminalOnlyFullscreenChord::matches, SceneShortcutRouter.ALWAYS,
                 this::toggleTerminalOnlyFullscreen, terminalOnlyFullscreenChord::residue)
+            .consume(findInAllTerminalsChord::matches, SceneShortcutRouter.ALWAYS,
+                MainWindow::showTerminalSearch, findInAllTerminalsChord::residue)
             // Highlighting acts on the focused pane, so only while a terminal tab is selected.
             .consume(highlightingToggleChord::matches, terminalSelected,
                 () -> toggleHighlightingInActiveTerminal(HighlightTelemetry.SOURCE_SHORTCUT),
@@ -3360,7 +3374,7 @@ public class MainWindow {
     /** Every rebindable chord of this window's scene shortcut router. */
     private List<RoutedChord> routedChords() {
         List<RoutedChord> chords = new ArrayList<>(List.of(commandPaletteChord, snippetPaletteChord, menuBarToggleChord,
-            terminalOnlyFullscreenChord, highlightingToggleChord, credentialsChord, reopenClosedTabChord,
+            terminalOnlyFullscreenChord, findInAllTerminalsChord, highlightingToggleChord, credentialsChord, reopenClosedTabChord,
             quickSelectChord));
         chords.addAll(paneChords.values());
         return chords;
@@ -6461,6 +6475,18 @@ public class MainWindow {
         } else if (currentTab instanceof FileEditorTab editorTab) {
             editorTab.showFind();
         }
+    }
+
+    private static void showTerminalSearch() {
+        if (terminalSearchDialog == null) {
+            TerminalSearchDialog dialog = new TerminalSearchDialog();
+            dialog.setOnHidden(event -> {
+                dialog.cancelSearch();
+                terminalSearchDialog = null;
+            });
+            terminalSearchDialog = dialog;
+        }
+        terminalSearchDialog.open();
     }
 
     /**

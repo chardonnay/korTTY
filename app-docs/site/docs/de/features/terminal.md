@@ -94,6 +94,16 @@ Klicken Sie mit der rechten Maustaste in ein Terminal, um dessen Kontextmenü zu
 Darunter folgen die Einträge weiterer Funktionen, in dieser Reihenfolge und einige nur dort, wo sie zutreffen: **Menüleiste anzeigen** (während die Menüleiste ausgeblendet ist), **Im Snippet-Editor öffnen**, **SFTP hier öffnen** (nur SSH-Panes, siehe [SFTP](sftp.md)), das **AI** Untermenü, der Screenshot und die Notizeinträge des Sitzungsjournals, **Vorheriger Prompt**, **Nächster Prompt**, **Letzte Ausgabe auswählen** und **Letzte Ausgabe kopieren** oder **Shell-Integration einrichten…** (siehe [Shell-Integration](shell-integration.md)), **Thema**, **Hervorhebung** (siehe [Hervorhebung von Schlüsselwörtern](highlighting.md)), **Terminal-Effekt** (nur wenn Terminaleffekte aktiviert sind, siehe [Terminaleffekte](#terminale-auswirkungen)), **Neu verbinden** und **Befehls-Zeitstempel anzeigen**.
 Das **Extras**-Untermenü am Ende enthält **Terminal teilen**, **Schriftgröße** (siehe [Schriftgröße und Zoom](#schriftgroe-und-zoom)) und **Broadcast-Modus**, gefolgt, während der Broadcast-Modus Bereiche ausschließt, wie viele er ausschließt (siehe [Broadcast-Modus](#broadcast-modus)), und **Multi-Exec: Diesen Bereich einbeziehen** (siehe [Multi-Exec](#multi-exec)).
 
+## In allen Terminals suchen { #find-in-all-terminals }
+
+Öffnen Sie **Bearbeiten → In allen Terminals suchen…** oder drücken Sie ++ctrl+shift+f3++ (++cmd+shift+f3++ unter macOS). Geben Sie den Suchtext ein und drücken Sie ++enter++ oder klicken Sie auf **Suchen**. korTTY durchsucht den aktuellen Bildschirminhalt und den vorhandenen Scrollback aller offenen Terminalbereiche in sämtlichen Tabs und Fenstern. **Groß-/Kleinschreibung ignorieren** ist standardmäßig aktiviert.
+
+Jeder Treffer zeigt das zugehörige Terminal und einen Ausschnitt der Ausgabe. Doppelklicken Sie auf einen Treffer, drücken Sie ++enter++ in der Trefferliste oder wählen Sie **Zum Treffer springen**. korTTY öffnet den Tab, fokussiert den passenden Terminalbereich und markiert den gefundenen Text. Das Suchfenster bleibt geöffnet, sodass Sie weitere Treffer aus der Liste aufrufen können.
+
+![Find in All Terminals with results from two windows](../assets/screenshots/terminal/find-all.png)
+
+Bei vielen Treffern in einem Terminalbereich zeigt die Liste bis zu 200 aus den neuesten passenden Zeilen. Klicken Sie erneut auf **Suchen**, um die Liste nach neuer Ausgabe oder bei einem nicht mehr verfügbaren Treffer zu aktualisieren. Sie können **In allen Terminals suchen…** auch über die [Befehlspalette](command-palette.md) aufrufen und unter [Einstellungen → Tastatur](../reference/settings/keyboard.md) ein Tastenkürzel dafür festlegen.
+
 ## Text einfügen
 
 Jeder Weg, Text in ein Terminal einzufügen, läuft über korTTY: *Bearbeiten → Einfügen*, ++cmd+v++ unter macOS, ++ctrl+shift+v++ unter Windows und Linux, **Einfügen** im Rechtsklick-Menü, ein Mittelklick, der unter Linux die X11-Primärauswahl und auf den anderen Systemen die Zwischenablage einfügt, sowie Text, den Sie [auf einem Bereich ablegen](#text-ablegen). Der Text geht an den Bereich, in den Sie einfügen, und seine Zeilenumbrüche kommen als Enter an, so wie beim Tippen.

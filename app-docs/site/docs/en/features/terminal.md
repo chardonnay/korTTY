@@ -94,6 +94,16 @@ Right-click inside a terminal to open its context menu; in a split tab it acts o
 Below them come the entries of other features, in this order and some only where they apply: **Show Menu Bar** (while the menu bar is hidden), **Open in Snippet Editor**, **Open SFTP here** (SSH panes only, see [SFTP](sftp.md)), the **AI** submenu, the session-journal screenshot and note entries, **Previous Prompt**, **Next Prompt**, **Select Last Output** and **Copy Last Output** or **Set Up Shell Integration…** (see [Shell integration](shell-integration.md)), **Theme**, **Highlighting** (see [Keyword highlighting](highlighting.md)), **Terminal Effect** (only while terminal effects are enabled, see [Terminal effects](#terminal-effects)), **Reconnect** and **Show Command Timestamps**.
 The **Extras** submenu at the end holds **Split Terminal**, **Font Size** (see [Font size and zoom](#font-size-and-zoom)) and **Broadcast Mode**, followed, while broadcast mode leaves panes out, by how many it leaves out (see [Broadcast mode](#broadcast-mode)), and **Multi-exec: Include This Pane** (see [Multi-exec](#multi-exec)).
 
+## Find in all terminals { #find-in-all-terminals }
+
+Open **Edit → Find in All Terminals…** or press ++ctrl+shift+f3++ (++cmd+shift+f3++ on macOS). Enter the text and press ++enter++ or click **Search**. korTTY searches the current screen and retained scrollback of every open terminal pane across all tabs and windows. **Ignore case** is on by default.
+
+Each result shows its terminal and an excerpt of the output. Double-click a result, press ++enter++ in the results table, or choose **Go to Match** to select the tab, focus the split pane and highlight the matching text. The search window stays open so you can return to the list and jump to another match.
+
+![Find in All Terminals with results from two windows](../assets/screenshots/terminal/find-all.png)
+
+If a pane has many matches, the list shows up to 200 from its most recent matching lines. Run **Search** again to refresh the list after new output or when a match is no longer available. You can also open **Find in All Terminals…** through the [command palette](command-palette.md) and assign it a shortcut under [Settings → Keyboard](../reference/settings/keyboard.md).
+
 ## Pasting text
 
 Every way of pasting into a terminal goes through korTTY: *Edit → Paste*, ++cmd+v++ on macOS, ++ctrl+v++ or ++ctrl+shift+v++ on Windows, ++ctrl+shift+v++ on Linux, where ++ctrl+v++ stays with the shell, **Paste** in the right-click menu, a middle-click, which pastes the X11 primary selection on Linux and the clipboard elsewhere, and text you [drop onto a pane](#dropping-text). The text goes to the pane you paste into, and its line breaks arrive as Enter, the way they do when you type them.
