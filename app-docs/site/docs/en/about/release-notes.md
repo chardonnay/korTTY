@@ -2,32 +2,21 @@
 
 What changed in the current release. The version this guide was built for is shown in the footer.
 
-## v2.27.0
+## v2.28.0
 
-### Terminal and Dashboard
+### Terminal
 
-- The tab bar shows named brackets over adjacent sessions in the same group, an underline under the active tab, and dividers between tabs. Toggle **Group tabs in the tab bar** from the tab bar menu or Window settings.
-- The Dashboard connects sessions to their group with branch lines and highlights the active session with a close button.
-- Hover over a terminal tab to see its connection, creation time, and the status of incognito mode, sandboxing, and process isolation.
-- When the vault is unlocked, korTTY checkpoints each terminal pane for crash recovery, including split panes. Keeping terminal output after a normal exit is optional.
-- On macOS, the **Close All Tabs** confirmation stays attached to the main window. Repeated quit requests share one confirmation sequence.
+- **Find in All Terminals…** searches visible output and retained scrollback across open windows, tabs and split panes. Press ++ctrl+shift+comma++ (++cmd+shift+comma++ on macOS) and select a result to jump to it.
+- Jumping to a shell prompt refreshes the terminal scrollbar first, so it reaches the correct prompt even when a redraw is pending.
 - On macOS, korTTY uses an alternate refresh timer to keep windows responsive when the native display timer stalls.
-- The log export dialog opens large enough to show all options when the screen has enough room.
-- **Find in All Terminals…** (++ctrl+shift+comma++, or ++cmd+shift+comma++ on macOS) searches open windows, tabs and split panes and takes you directly to matching output.
 
-### Connections
+### Mosh
 
-- Quick Connect shows serial port and line settings only when you select **Serial**.
-
-### AI
-
-- **AI Agent Design** now has its own tab in the **AI Manager**.
-- Fixed an intermittent Mermaid diagram rendering timeout on Intel macOS.
+- Fixed dropped keystrokes in isolated Mosh sessions.
 
 ### Dependencies
 
-- Updated the DOMPurify version bundled with Monaco to 3.5.1.
-- Updated Mermaid to 12.4.1, CommonMark and its strikethrough extension to 0.33.0, zstd-jni to 1.6.0-1, the Gradle wrapper to 9.9.3, and the Node.js build runtime to 24.23.0.
+- Updated SithTermFX to 1.2.9, mosh4j to 2.0.4 and Bouncy Castle to 1.87.
 
 !!! info "Earlier releases"
     See the [GitHub releases page](https://github.com/chardonnay/korTTY/releases) for earlier releases.

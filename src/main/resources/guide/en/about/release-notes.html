@@ -839,31 +839,20 @@
     <article>
         <p><h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>What changed in the current release. The version this guide was built for is shown in the footer.</p>
-<h2 id="v2270">v2.27.0<a class="headerlink" href="#v2270" title="Permanent link">&para;</a></h2>
-<h3 id="terminal-and-dashboard">Terminal and Dashboard<a class="headerlink" href="#terminal-and-dashboard" title="Permanent link">&para;</a></h3>
+<h2 id="v2280">v2.28.0<a class="headerlink" href="#v2280" title="Permanent link">&para;</a></h2>
+<h3 id="terminal">Terminal<a class="headerlink" href="#terminal" title="Permanent link">&para;</a></h3>
 <ul>
-<li>The tab bar shows named brackets over adjacent sessions in the same group, an underline under the active tab, and dividers between tabs. Toggle <strong>Group tabs in the tab bar</strong> from the tab bar menu or Window settings.</li>
-<li>The Dashboard connects sessions to their group with branch lines and highlights the active session with a close button.</li>
-<li>Hover over a terminal tab to see its connection, creation time, and the status of incognito mode, sandboxing, and process isolation.</li>
-<li>When the vault is unlocked, korTTY checkpoints each terminal pane for crash recovery, including split panes. Keeping terminal output after a normal exit is optional.</li>
-<li>On macOS, the <strong>Close All Tabs</strong> confirmation stays attached to the main window. Repeated quit requests share one confirmation sequence.</li>
+<li><strong>Find in All Terminals…</strong> searches visible output and retained scrollback across open windows, tabs and split panes. Press <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-shift">Shift</kbd><span>+</span><kbd class="key-comma">,</kbd></span> (<span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-shift">Shift</kbd><span>+</span><kbd class="key-comma">,</kbd></span> on macOS) and select a result to jump to it.</li>
+<li>Jumping to a shell prompt refreshes the terminal scrollbar first, so it reaches the correct prompt even when a redraw is pending.</li>
 <li>On macOS, korTTY uses an alternate refresh timer to keep windows responsive when the native display timer stalls.</li>
-<li>The log export dialog opens large enough to show all options when the screen has enough room.</li>
-<li><strong>Find in All Terminals…</strong> (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-shift">Shift</kbd><span>+</span><kbd class="key-comma">,</kbd></span>, or <span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-shift">Shift</kbd><span>+</span><kbd class="key-comma">,</kbd></span> on macOS) searches open windows, tabs and split panes and takes you directly to matching output.</li>
 </ul>
-<h3 id="connections">Connections<a class="headerlink" href="#connections" title="Permanent link">&para;</a></h3>
+<h3 id="mosh">Mosh<a class="headerlink" href="#mosh" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Quick Connect shows serial port and line settings only when you select <strong>Serial</strong>.</li>
-</ul>
-<h3 id="ai">AI<a class="headerlink" href="#ai" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>AI Agent Design</strong> now has its own tab in the <strong>AI Manager</strong>.</li>
-<li>Fixed an intermittent Mermaid diagram rendering timeout on Intel macOS.</li>
+<li>Fixed dropped keystrokes in isolated Mosh sessions.</li>
 </ul>
 <h3 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Updated the DOMPurify version bundled with Monaco to 3.5.1.</li>
-<li>Updated Mermaid to 12.4.1, CommonMark and its strikethrough extension to 0.33.0, zstd-jni to 1.6.0-1, the Gradle wrapper to 9.9.3, and the Node.js build runtime to 24.23.0.</li>
+<li>Updated SithTermFX to 1.2.9, mosh4j to 2.0.4 and Bouncy Castle to 1.87.</li>
 </ul>
 <div class="admonition info">
 <p class="admonition-title">Earlier releases</p>
@@ -876,7 +865,7 @@
             <!-- block footer -->
 <footer class="kt-footer">
   <div class="kt-footer__line">MIT-licensed &middot; Developed by Daniel Mengel</div>
-  <div class="kt-footer__line">korTTY <strong>v2.27.0</strong></div>
+  <div class="kt-footer__line">korTTY <strong>v2.28.0</strong></div>
 </footer>
 
             <!-- endblock -->

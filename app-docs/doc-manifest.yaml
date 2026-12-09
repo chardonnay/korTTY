@@ -10,7 +10,7 @@
 schema_version: 1
 
 # Mirrored from build.gradle.kts:12 by scripts/sync-version.py.
-version: "2.27.0"
+version: "2.28.0"
 
 coverage:
   i18n_source: src/main/resources/i18n/messages.properties
@@ -620,7 +620,7 @@ pages:
     # package will not flag the module table.
     owns_code: [build.gradle.kts, src/mermaid]
     diagrams: [architecture.svg, modules-overview.svg, app-startup-manager-init.svg]
-    last_synced_ref: "f8e06604"
+    last_synced_ref: "ea6bbc1b"
   - path: app-docs/site/docs/en/reference/config-files.md
     owns_i18n: []
     owns_code: [src/main/java/de/kortty/persistence, src/main/java/de/kortty/model/ServerConnection.java, src/main/java/de/kortty/model/EnvironmentColor.java, src/main/java/de/kortty/model/SnippetDiagram.java, src/main/java/de/kortty/model/GlobalSettings.java, src/main/java/de/kortty/model/IconToolbarSettings.java, src/main/java/de/kortty/ai/llama/LlamaModelRegistry.java, src/main/java/de/kortty/rag/RagConfigurationManager.java, src/main/java/de/kortty/core/SessionSnapshotStore.java]

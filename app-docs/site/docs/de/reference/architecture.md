@@ -259,7 +259,7 @@ KorTTY basiert auf sorgfältig kuratierten, produktionsgetesteten Abhängigkeite
 | **Kategorie** | **Bibliothek** | **Version** | **Zweck** |
 |---|---|---|---|
 | **SSH** | Apache SSHD (Core, Common, SFTP) | 2.19.0 | SSH-Protokollimplementierung |
-| | BouncyCastle (bcprov, bcpkix) | 1.86 | Kryptografieanbieter, SSH-Schlüsselanalyse und Ed25519/EdDSA-Schlüsselunterstützung |
+| | BouncyCastle (bcprov, bcpkix) | 1.87 | Kryptografieanbieter, Verarbeitung von SSH-Schlüsseln und Unterstützung für Ed25519-/EdDSA-Schlüssel |
 | **Terminal** | SithTermFX (core, ui) | 1.2.9 | Terminal-Emulations-Engine |
 | | Lanterna | 3.1.5 | Textbasierte UI-Komponenten |
 | | pty4j (JetBrains) | 0,12,25 | PTY-Zuweisung für Mosh |
