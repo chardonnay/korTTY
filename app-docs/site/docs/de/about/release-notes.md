@@ -13,7 +13,7 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 - Unter macOS bleibt der Bestätigungsdialog für **Alle Tabs schließen** am Hauptfenster. Bei wiederholten Beendigungsanfragen erscheint die Bestätigung nur einmal.
 - Unter macOS verwendet korTTY einen alternativen Aktualisierungstimer, um die Reaktionsfähigkeit der Fenster aufrechtzuerhalten, wenn der native Anzeigetimer stehen bleibt.
 - Wenn der Bildschirm genügend Platz bietet, zeigt der Exportdialog alle Optionen direkt beim Öffnen.
-- **In allen Terminals suchen…** (++ctrl+shift+f3++ oder ++cmd+shift+f3++ unter macOS) durchsucht offene Fenster, Tabs und Terminalbereiche und springt direkt zur Fundstelle.
+- **In allen Terminals suchen…** (++ctrl+shift+comma++ oder ++cmd+shift+comma++ unter macOS) durchsucht offene Fenster, Tabs und Terminalbereiche und springt direkt zur Fundstelle.
 
 ### Verbindungen
 

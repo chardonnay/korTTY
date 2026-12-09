@@ -96,7 +96,7 @@ Das **Extras**-Untermenü am Ende enthält **Terminal teilen**, **Schriftgröße
 
 ## In allen Terminals suchen { #find-in-all-terminals }
 
-Öffnen Sie **Bearbeiten → In allen Terminals suchen…** oder drücken Sie ++ctrl+shift+f3++ (++cmd+shift+f3++ unter macOS). Geben Sie den Suchtext ein und drücken Sie ++enter++ oder klicken Sie auf **Suchen**. korTTY durchsucht den aktuellen Bildschirminhalt und den vorhandenen Scrollback aller offenen Terminalbereiche in sämtlichen Tabs und Fenstern. **Groß-/Kleinschreibung ignorieren** ist standardmäßig aktiviert.
+Öffnen Sie **Bearbeiten → In allen Terminals suchen…** oder drücken Sie ++ctrl+shift+comma++ (++cmd+shift+comma++ unter macOS). Geben Sie den Suchtext ein und drücken Sie ++enter++ oder klicken Sie auf **Suchen**. korTTY durchsucht den aktuellen Bildschirminhalt und den vorhandenen Scrollback aller offenen Terminalbereiche in sämtlichen Tabs und Fenstern. **Groß-/Kleinschreibung ignorieren** ist standardmäßig aktiviert.
 
 Jeder Treffer zeigt das zugehörige Terminal und einen Ausschnitt der Ausgabe. Doppelklicken Sie auf einen Treffer, drücken Sie ++enter++ in der Trefferliste oder wählen Sie **Zum Treffer springen**. korTTY öffnet den Tab, fokussiert den passenden Terminalbereich und markiert den gefundenen Text. Das Suchfenster bleibt geöffnet, sodass Sie weitere Treffer aus der Liste aufrufen können.
 
