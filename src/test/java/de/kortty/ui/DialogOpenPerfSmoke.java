@@ -32,6 +32,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 
@@ -42,10 +43,8 @@ import java.util.function.ToDoubleFunction;
  *
  * <ul>
  *   <li>{@code construct} — the dialog constructor,</li>
- *   <li>{@code show} — {@code DIALOG_SHOWING} → {@code DIALOG_SHOWN} (stage mapping + every
- *       global window listener),</li>
- *   <li>{@code firstPulse} — {@code DIALOG_SHOWN} → first post-layout pulse (skins, CSS, layout,
- *       first frame),</li>
+ *   <li>{@code openToFirstLayout} — the call to {@code show()} or {@code showAndWait()} through the
+ *       first post-layout pulse of the showing dialog (including synchronous CSS and layout),</li>
  *   <li>{@code maxStall} — the longest gap between two animation frames while the dialog was open,
  *       i.e. the longest freeze of the FX thread the user would perceive (this is where a WebView
  *       boot lands, because JavaFX WebKit runs its JavaScript on the FX thread),</li>
@@ -57,6 +56,7 @@ import java.util.function.ToDoubleFunction;
  * (time a dialog stays open before closing, default 3000 — long enough for a Monaco boot),
  * {@code kortty.perf.dialogs} (comma list of {@code alert,settings,connection,ai,snippet}, plus the
  * opt-in {@code snippetWorkspace}),
+ * {@code kortty.perf.openMode} ({@code show}, the default, or {@code showAndWait}),
  * {@code kortty.perf.design} (an {@link AppDesign} name), {@code kortty.perf.fontScale} (percent),
  * {@code kortty.perf.startupSettleMs} (pause after the main window shows, default 5000),
  * {@code kortty.perf.sample} (sample the FX thread's stack every 2 ms from construction to the first
@@ -66,7 +66,27 @@ import java.util.function.ToDoubleFunction;
  */
 public final class DialogOpenPerfSmoke {
 
-    private record Sample(long start, long stop, double construct, double show, double firstPulse,
+    private enum OpenMode {
+        SHOW("show"),
+        SHOW_AND_WAIT("showAndWait");
+
+        private final String method;
+
+        OpenMode(String method) {
+            this.method = method;
+        }
+
+        static OpenMode configured() {
+            String method = System.getProperty("kortty.perf.openMode", SHOW.method);
+            return switch (method) {
+                case "show" -> SHOW;
+                case "showAndWait" -> SHOW_AND_WAIT;
+                default -> throw new IllegalArgumentException("Unknown dialog opening method: " + method);
+            };
+        }
+    }
+
+    private record Sample(long start, long stop, double construct, double openToFirstLayout,
                           double maxStall, double close) {
     }
 
@@ -81,8 +101,8 @@ public final class DialogOpenPerfSmoke {
     }
 
     private static final List<Timing> TIMINGS = List.of(
-        new Timing("construct", Sample::construct), new Timing("show", Sample::show),
-        new Timing("firstPulse", Sample::firstPulse), new Timing("maxStall", Sample::maxStall),
+        new Timing("construct", Sample::construct), new Timing("openToFirstLayout", Sample::openToFirstLayout),
+        new Timing("maxStall", Sample::maxStall),
         new Timing("close", Sample::close));
     private static final Map<String, List<Sample>> RESULTS = new LinkedHashMap<>();
 
@@ -90,22 +110,23 @@ public final class DialogOpenPerfSmoke {
     }
 
     public static void main(String[] args) throws Exception {
+        OpenMode mode = OpenMode.configured();
         long started = System.currentTimeMillis();
         int exitCode;
         try {
-            exitCode = runBenchmark();
+            exitCode = runBenchmark(mode);
         } catch (Exception | LinkageError e) {
             e.printStackTrace();
             exitCode = 1;
         }
         String allureResults = System.getProperty("kortty.perf.allureResults");
         if (allureResults != null) {
-            writeAllureResults(Path.of(allureResults), started, exitCode);
+            writeAllureResults(Path.of(allureResults), mode, started, exitCode);
         }
         System.exit(exitCode);
     }
 
-    private static int runBenchmark() throws Exception {
+    private static int runBenchmark(OpenMode mode) throws Exception {
         Path home = Files.createTempDirectory("kortty-dialog-perf");
         System.setProperty("user.home", home.toString());
         System.setProperty("kortty.ui.perf", "true");
@@ -122,12 +143,15 @@ public final class DialogOpenPerfSmoke {
 
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
+        Consumer<Throwable> fail = throwable -> {
+            failure.set(throwable);
+            done.countDown();
+        };
         Platform.startup(() -> {
             try {
-                run(iterations, settleMs, dialogs, done);
+                run(mode, iterations, settleMs, dialogs, done, fail);
             } catch (Throwable t) {
-                failure.set(t);
-                done.countDown();
+                fail.accept(t);
             }
         });
         boolean finished = done.await(20, TimeUnit.MINUTES);
@@ -139,11 +163,12 @@ public final class DialogOpenPerfSmoke {
             System.err.println("DIALOG PERF TIMEOUT");
             return 2;
         }
-        printSummary(iterations);
+        printSummary(mode, iterations);
         return 0;
     }
 
-    private static void run(int iterations, int settleMs, List<String> dialogs, CountDownLatch done) throws Exception {
+    private static void run(OpenMode mode, int iterations, int settleMs, List<String> dialogs,
+                            CountDownLatch done, Consumer<Throwable> fail) throws Exception {
         KorTTYApplication app = new KorTTYApplication();
         app.init();
         GlobalSettings settings = app.getGlobalSettingsManager().getSettings();
@@ -211,7 +236,13 @@ public final class DialogOpenPerfSmoke {
                 throw new IllegalArgumentException("Unknown dialog: " + name);
             }
             for (int i = 0; i < iterations; i++) {
-                steps.add(() -> measure(name, factory, settleMs, DialogOpenPerfSmoke::next));
+                steps.add(() -> {
+                    try {
+                        measure(name, factory, mode, settleMs, fail);
+                    } catch (Throwable t) {
+                        fail.accept(t);
+                    }
+                });
             }
         }
         steps.add(done::countDown);
@@ -220,7 +251,7 @@ public final class DialogOpenPerfSmoke {
         // after show) before the first measurement — the realistic case is a user opening a dialog
         // seconds after startup, not in the very first moment. kortty.perf.startupSettleMs overrides.
         PauseTransition settle = new PauseTransition(Duration.millis(Integer.getInteger("kortty.perf.startupSettleMs", 5000)));
-        settle.setOnFinished(e -> next());
+        settle.setOnFinished(e -> Platform.runLater(DialogOpenPerfSmoke::next));
         settle.play();
     }
 
@@ -241,7 +272,8 @@ public final class DialogOpenPerfSmoke {
         return Path.of(System.getProperty("user.home"));
     }
 
-    private static void measure(String name, Supplier<Dialog<?>> factory, int settleMs, Runnable next) {
+    private static void measure(String name, Supplier<Dialog<?>> factory, OpenMode mode, int settleMs,
+                                Consumer<Throwable> fail) {
         int run = RESULTS.getOrDefault(name, List.of()).size() + 1;
         FxStackSampler sampler = Boolean.getBoolean("kortty.perf.sample")
             && run <= Integer.getInteger("kortty.perf.sampleRuns", 1)
@@ -253,48 +285,64 @@ public final class DialogOpenPerfSmoke {
         long t0 = System.nanoTime();
         Dialog<?> dialog = factory.get();
         long constructed = System.nanoTime();
-        long[] showing = {0L};
-        long[] shown = {0L};
-        long[] firstPulse = {0L};
+        long[] openStarted = {0L};
+        long[] firstLayout = {0L};
         long[] hiding = {0L};
         StallMonitor stalls = new StallMonitor();
 
-        dialog.addEventHandler(DialogEvent.DIALOG_SHOWING, e -> showing[0] = System.nanoTime());
-        dialog.addEventHandler(DialogEvent.DIALOG_SHOWN, e -> {
-            shown[0] = System.nanoTime();
-            Scene scene = dialog.getDialogPane().getScene();
-            Runnable[] once = new Runnable[1];
-            once[0] = () -> {
-                scene.removePostLayoutPulseListener(once[0]);
-                firstPulse[0] = System.nanoTime();
+        Scene scene = dialog.getDialogPane().getScene();
+        Runnable firstLayoutListener = new Runnable() {
+            @Override
+            public void run() {
+                if (!dialog.isShowing()) {
+                    return;
+                }
+                firstLayout[0] = System.nanoTime();
+                scene.removePostLayoutPulseListener(this);
                 if (sampler != null) {
                     sampler.stopAndPrint();
                 }
                 PauseTransition wait = new PauseTransition(Duration.millis(settleMs));
                 wait.setOnFinished(ev -> dialog.close());
                 wait.play();
-            };
-            scene.addPostLayoutPulseListener(once[0]);
-        });
+            }
+        };
+        // The modal dialog fires DIALOG_SHOWN before its stage is shown. Listen on the
+        // scene itself so both opening methods share the same starting and ending points.
+        scene.addPostLayoutPulseListener(firstLayoutListener);
         dialog.addEventHandler(DialogEvent.DIALOG_HIDING, e -> hiding[0] = System.nanoTime());
         dialog.addEventHandler(DialogEvent.DIALOG_HIDDEN, e -> Platform.runLater(() -> {
             long closed = System.nanoTime();
             stalls.stop();
+            if (firstLayout[0] == 0L) {
+                scene.removePostLayoutPulseListener(firstLayoutListener);
+                if (sampler != null) {
+                    sampler.stopAndPrint();
+                }
+                fail.accept(new IllegalStateException(name + " closed before its first layout pulse"));
+                return;
+            }
             Sample sample = new Sample(
                 startMillis, startMillis + Math.max(1, TimeUnit.NANOSECONDS.toMillis(closed - t0)),
-                ms(constructed - t0), ms(shown[0] - showing[0]), ms(firstPulse[0] - shown[0]),
+                ms(constructed - t0), ms(firstLayout[0] - openStarted[0]),
                 ms(stalls.maxGapNanos), ms(closed - hiding[0]));
             RESULTS.computeIfAbsent(name, k -> new ArrayList<>()).add(sample);
-            System.out.printf(Locale.ROOT, "PERF %-10s #%d construct=%.0f show=%.0f firstPulse=%.0f maxStall=%.0f close=%.0f%n",
-                name, RESULTS.get(name).size(), sample.construct, sample.show, sample.firstPulse,
+            System.out.printf(Locale.ROOT, "PERF %-10s #%d construct=%.0f openToFirstLayout=%.0f maxStall=%.0f close=%.0f%n",
+                name, RESULTS.get(name).size(), sample.construct, sample.openToFirstLayout,
                 sample.maxStall, sample.close);
             // Give the closed dialog's deferred work (geometry save log, WebKit teardown) a moment.
             PauseTransition gap = new PauseTransition(Duration.millis(400));
-            gap.setOnFinished(ev -> next.run());
+            // showAndWait() needs to enter its nested loop outside the animation pulse.
+            gap.setOnFinished(ev -> Platform.runLater(DialogOpenPerfSmoke::next));
             gap.play();
         }));
         stalls.start();
-        dialog.show();
+        openStarted[0] = System.nanoTime();
+        if (mode == OpenMode.SHOW_AND_WAIT) {
+            dialog.showAndWait();
+        } else {
+            dialog.show();
+        }
     }
 
     private static double ms(long nanos) {
@@ -404,10 +452,10 @@ public final class DialogOpenPerfSmoke {
         }
     }
 
-    private static void printSummary(int iterations) {
+    private static void printSummary(OpenMode mode, int iterations) {
         System.out.println();
-        System.out.printf(Locale.ROOT, "%-10s %-8s %10s %8s %10s %9s %8s%n",
-            "dialog", "run", "construct", "show", "firstPulse", "maxStall", "close");
+        System.out.printf(Locale.ROOT, "%-10s %-8s %10s %17s %9s %8s%n",
+            "dialog", "run", "construct", "openToFirstLayout", "maxStall", "close");
         for (Map.Entry<String, List<Sample>> entry : RESULTS.entrySet()) {
             List<Sample> samples = entry.getValue();
             if (samples.isEmpty()) {
@@ -418,16 +466,16 @@ public final class DialogOpenPerfSmoke {
                 List<Sample> warm = samples.subList(1, samples.size());
                 print(entry.getKey(), "warm-med", new Sample(
                     warm.getFirst().start(), warm.getLast().stop(),
-                    median(warm, Sample::construct), median(warm, Sample::show), median(warm, Sample::firstPulse),
+                    median(warm, Sample::construct), median(warm, Sample::openToFirstLayout),
                     median(warm, Sample::maxStall), median(warm, Sample::close)));
             }
         }
-        System.out.println("(iterations=" + iterations + ", times in ms)");
+        System.out.println("(" + mode.method + "(), iterations=" + iterations + ", times in ms)");
     }
 
     private static void print(String name, String run, Sample s) {
-        System.out.printf(Locale.ROOT, "%-10s %-8s %10.0f %8.0f %10.0f %9.0f %8.0f%n",
-            name, run, s.construct, s.show, s.firstPulse, s.maxStall, s.close);
+        System.out.printf(Locale.ROOT, "%-10s %-8s %10.0f %17.0f %9.0f %8.0f%n",
+            name, run, s.construct, s.openToFirstLayout, s.maxStall, s.close);
     }
 
     private static double median(List<Sample> samples, ToDoubleFunction<Sample> getter) {
@@ -439,33 +487,34 @@ public final class DialogOpenPerfSmoke {
         return n % 2 == 1 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2.0;
     }
 
-    private static void writeAllureResults(Path directory, long started, int exitCode) throws Exception {
+    private static void writeAllureResults(Path directory, OpenMode mode, long started, int exitCode) throws Exception {
         Files.createDirectories(directory);
         Gson gson = new Gson();
         String platform = (System.getProperty("os.name") + "-" + System.getProperty("os.arch"))
             .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
         if (exitCode == 0) {
             List<AllureMeasurement> measurements = new ArrayList<>();
-            RESULTS.forEach((dialog, samples) -> addAllureMeasurements(measurements, platform, dialog, samples));
-            Files.writeString(directory.resolve("dialog-open-perf.json"), gson.toJson(measurements));
+            RESULTS.forEach((dialog, samples) -> addAllureMeasurements(measurements, platform, mode, dialog, samples));
+            Files.writeString(directory.resolve("dialog-open-" + mode.method + "-perf.json"), gson.toJson(measurements));
         }
         Map<String, String> details = switch (exitCode) {
             case 0 -> null;
             case 2 -> Map.of("message", "The JavaFX dialog benchmark did not finish within 20 minutes.");
             default -> Map.of("message", "The JavaFX dialog benchmark failed. See the Gradle console for details.");
         };
-        var result = new AllureResult(UUID.randomUUID().toString(), "Open and close dialogs (" + platform + ")",
-            DialogOpenPerfSmoke.class.getName() + "." + platform, exitCode == 0 ? "passed" : "broken",
+        var result = new AllureResult(UUID.randomUUID().toString(),
+            "Open and close dialogs with " + mode.method + "() (" + platform + ")",
+            DialogOpenPerfSmoke.class.getName() + "." + platform + "." + mode.method, exitCode == 0 ? "passed" : "broken",
             "finished", started, Math.max(started, System.currentTimeMillis()), details);
-        Files.writeString(directory.resolve("dialog-open-result.json"), gson.toJson(result));
+        Files.writeString(directory.resolve("dialog-open-" + mode.method + "-result.json"), gson.toJson(result));
     }
 
-    private static void addAllureMeasurements(List<AllureMeasurement> measurements, String platform, String dialog,
-                                               List<Sample> samples) {
+    private static void addAllureMeasurements(List<AllureMeasurement> measurements, String platform, OpenMode mode,
+                                               String dialog, List<Sample> samples) {
         Sample cold = samples.getFirst();
         List<Sample> warm = samples.subList(1, samples.size());
         for (Timing timing : TIMINGS) {
-            String key = "dialog." + platform + "." + dialog + "." + timing.name();
+            String key = "dialog." + platform + "." + mode.method + "." + dialog + "." + timing.name();
             measurements.add(new AllureMeasurement(dialog, key + ".coldMs", timing.value().applyAsDouble(cold),
                 cold.start(), cold.stop()));
             if (!warm.isEmpty()) {

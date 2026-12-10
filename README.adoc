@@ -178,7 +178,9 @@ Run the TestNG suite and the dialog benchmark on a machine with a desktop sessio
 ./gradlew test dialogOpenPerfSmoke allureResults --continue
 ----
 
-`allureResults` collects the latest result files in `build/allure-results`. `--continue` lets Gradle collect the reports even when a test fails. The dialog benchmark reports cold timings and warm medians in milliseconds. Add `"-Pkortty.perf.iterations=21"` to also report the warm 95th percentile, based on at least 20 warm iterations per dialog.
+`allureResults` collects the latest result files in `build/allure-results`. `--continue` lets Gradle collect the reports even when a test fails.
+
+`dialogOpenPerfSmoke` runs `show()` and `showAndWait()` in separate JVMs with fresh profiles. For each dialog the `openToFirstLayout` metric measures from the opening call to the first post-layout pulse while the dialog is showing. Construction time is reported separately. Each method has its own Allure metrics. The benchmark reports cold timings and warm medians in milliseconds. Add `"-Pkortty.perf.iterations=21"` to also report the warm 95th percentile, based on at least 20 warm iterations per dialog and method.
 
 Generate a report with a local Allure Report 3 CLI, or pass the contents of `build/allure-results` to a self-hosted generator. For release comparisons, use the same machine and benchmark options, keep the same `historyPath` in the Allure configuration, and label each run with its release tag.
 

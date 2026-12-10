@@ -3477,32 +3477,43 @@ tasks.register<JavaExec>("monacoWebViewSmoke") {
 }
 
 val dialogPerfResults = layout.buildDirectory.dir("test-results/dialogOpenPerfSmoke")
-val dialogOpenPerfSmoke = tasks.register<JavaExec>("dialogOpenPerfSmoke") {
+val dialogPerfRuns = listOf("show" to "dialogOpenPerfShow", "showAndWait" to "dialogOpenPerfShowAndWait")
+    .map { (mode, taskName) ->
+        tasks.register<JavaExec>(taskName) {
+            group = "verification"
+            description = "Measures JavaFX dialog opening through the first layout pulse using ${mode}()."
+            dependsOn("testClasses", "processResources")
+            mainClass.set("de.kortty.ui.DialogOpenPerfSmoke")
+            classpath = sourceSets.test.get().runtimeClasspath
+            systemProperty("kortty.perf.openMode", mode)
+            systemProperty("kortty.perf.allureResults", dialogPerfResults.get().asFile.absolutePath)
+            listOf("kortty.perf.iterations", "kortty.perf.settleMs", "kortty.perf.dialogs",
+                "kortty.perf.design", "kortty.perf.fontScale").forEach { key ->
+                (findProperty(key) as String?)?.let { systemProperty(key, it) }
+            }
+            doFirst {
+                val directory = dialogPerfResults.get().asFile.toPath()
+                Files.deleteIfExists(directory.resolve("dialog-open-$mode-perf.json"))
+                Files.deleteIfExists(directory.resolve("dialog-open-$mode-result.json"))
+            }
+        }
+    }
+dialogPerfRuns[1].configure { mustRunAfter(dialogPerfRuns[0]) }
+tasks.register("dialogOpenPerfSmoke") {
     group = "verification"
-    description = "Measures dialog opening times with JavaFX and writes Allure Report 3 results."
-    dependsOn("testClasses", "processResources")
-    mainClass.set("de.kortty.ui.DialogOpenPerfSmoke")
-    classpath = sourceSets.test.get().runtimeClasspath
-    systemProperty("kortty.ui.perf", "true")
-    systemProperty("kortty.perf.allureResults", dialogPerfResults.get().asFile.absolutePath)
-    listOf("kortty.perf.iterations", "kortty.perf.settleMs", "kortty.perf.dialogs",
-        "kortty.perf.design", "kortty.perf.fontScale").forEach { key ->
-        (findProperty(key) as String?)?.let { systemProperty(key, it) }
-    }
-    doFirst {
-        val directory = dialogPerfResults.get().asFile.toPath()
-        Files.deleteIfExists(directory.resolve("dialog-open-perf.json"))
-        Files.deleteIfExists(directory.resolve("dialog-open-result.json"))
-    }
+    description = "Measures dialog opening with show() and showAndWait() and writes Allure Report 3 results."
+    dependsOn(dialogPerfRuns)
 }
 
 tasks.register<Sync>("allureResults") {
     group = "verification"
     description = "Collects the latest TestNG and JavaFX dialog results for Allure Report 3."
     // Keep collection independent so --continue can export failed test runs as well.
-    mustRunAfter(tasks.test, dialogOpenPerfSmoke)
+    mustRunAfter(tasks.test, dialogPerfRuns)
     from(layout.buildDirectory.dir("test-results/test")) { include("TEST-*.xml") }
-    from(dialogPerfResults) { include("dialog-open-result.json", "dialog-open-perf.json") }
+    from(dialogPerfResults) {
+        include("dialog-open-show-*.json", "dialog-open-showAndWait-*.json")
+    }
     into(layout.buildDirectory.dir("allure-results"))
 }
 
