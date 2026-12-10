@@ -8488,9 +8488,7 @@ public class TerminalView extends BorderPane {
 
             // Clear terminal before first attempt
             clearTerminal();
-            if (retryCount > 1) {
-                showMessage(I18n.get("terminal.connectionAttempt", 1, retryCount));
-            } else {
+            if (retryCount == 1) {
                 showMessage(I18n.get("terminal.connecting"));
             }
 
@@ -8586,8 +8584,8 @@ public class TerminalView extends BorderPane {
                             try {
                                 if (terminalWidget == null) return; // Tab was closed during connect
                                 // Before start(): the emulator reads no remote byte yet, so the
-                                // restored block lands between "Connecting…" and the first live
-                                // output — no race with the MOTD, and nothing reaches the server.
+                                // restored block lands before the first live output — no race
+                                // with the MOTD, and nothing reaches the server.
                                 replayPendingRestoredHistory(terminalWidget);
                                 // A new session: the title the old one's shell set no longer applies.
                                 shellTitles.paneReset(terminalWidget);
@@ -8742,7 +8740,7 @@ public class TerminalView extends BorderPane {
             if (!authenticationFailed && !configurationRefused) {
                 clearTerminal();
                 if (retryCount > 1) {
-                    showMessage(I18n.get("terminal.allAttemptsFailed", retryCount));
+                    showMessage(I18n.get("terminal.allAttemptsFailed", attempt));
                 } else {
                     showMessage(I18n.get("terminal.connectionFailed"));
                 }
@@ -8763,7 +8761,7 @@ public class TerminalView extends BorderPane {
                 errorMessage = I18n.get("terminal.authFailed");
             } else {
                 errorMessage = retryCount > 1
-                    ? I18n.get("terminal.allAttemptsFailed", retryCount)
+                    ? I18n.get("terminal.allAttemptsFailed", attempt)
                     : I18n.get("terminal.connectionFailed");
             }
             if (externalDisconnectListener != null) {
