@@ -1015,7 +1015,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         // The constructor ends with refresh(): registry reload, runtime status, table refresh.
         LazyTabContent.defer(tab, () -> {
             localModelManagerPane = new LocalModelManagerPane(app, paneOwner, this::mergeExternalProfileChanges);
-            return localModelManagerPane;
+            return AiManagerSections.fillingScroller(localModelManagerPane);
         });
         return tab;
     }

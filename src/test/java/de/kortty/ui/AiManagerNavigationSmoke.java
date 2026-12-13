@@ -10,10 +10,12 @@ import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.embed.swing.SwingFXUtils;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DialogPane;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
@@ -51,7 +53,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class AiManagerNavigationSmoke {
 
     private static final double WIDTH = 1180;
-    private static final double HEIGHT = 820;
+    private static final double HEIGHT = 1150;
 
     private AiManagerNavigationSmoke() {
     }
@@ -137,9 +139,9 @@ public final class AiManagerNavigationSmoke {
                         "selected tab lost its visible bottom marker after focus moved");
                     snapshot(dialogPane, "ai-manager-navigation.png");
                     snapshot(modelsPane, "local-model-download-status.png");
+                    checkLocalModelsScrolling(stage, finalDialog, localModels, modelsPane, failure, done);
                 } catch (Throwable error) {
                     failure.compareAndSet(null, stack(error));
-                } finally {
                     finalDialog.close();
                     done.countDown();
                 }
@@ -152,6 +154,41 @@ public final class AiManagerNavigationSmoke {
             failure.compareAndSet(null, stack(error));
             done.countDown();
         }
+    }
+
+    private static void checkLocalModelsScrolling(Stage stage, AiManagerDialog dialog, Tab tab,
+                                                  LocalModelManagerPane modelsPane,
+                                                  AtomicReference<String> failure, CountDownLatch done) throws Exception {
+        ScrollPane scroll = (ScrollPane) tab.getContent();
+        Node cancelDownload = field(modelsPane, "cancelDownload");
+        check(scroll.getViewportBounds().getHeight() + 1 >= modelsPane.getHeight(),
+            "Local Models needs scrolling in a " + stage.getHeight() + "px window: "
+                + modelsPane.getHeight() + "px of content in a " + scroll.getViewportBounds().getHeight()
+                + "px viewport");
+        stage.setHeight(500);
+        PauseTransition resized = new PauseTransition(Duration.millis(350));
+        resized.setOnFinished(event -> {
+            try {
+                check(scroll.getViewportBounds().getHeight() < modelsPane.getHeight(),
+                    "Local Models does not scroll in a short window");
+                scroll.setVvalue(scroll.getVmin());
+                cancelDownload.requestFocus();
+                dialog.getDialogPane().layout();
+                check(scroll.getScene().getFocusOwner() == cancelDownload && scroll.getVvalue() > scroll.getVmin(),
+                    "Keyboard focus did not scroll to the download controls");
+                Bounds button = cancelDownload.localToScene(cancelDownload.getLayoutBounds());
+                Node viewport = scroll.lookup(".viewport");
+                Bounds visible = viewport.localToScene(viewport.getLayoutBounds());
+                check(button.getMaxY() <= visible.getMaxY() + 1,
+                    "Cancel Download is clipped below the viewport after scrolling");
+            } catch (Throwable error) {
+                failure.compareAndSet(null, stack(error));
+            } finally {
+                dialog.close();
+                done.countDown();
+            }
+        });
+        resized.play();
     }
 
     private static Region selectedHeader(TabPane navigation) {

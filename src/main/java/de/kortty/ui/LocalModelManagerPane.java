@@ -216,6 +216,9 @@ final class LocalModelManagerPane extends VBox {
         VBox installed = buildInstalledSection();
         VBox hub = buildHubSection();
         buildDownloadStatusPanel();
+        // Keep both tables usable when the tab scrolls, and let them grow in a taller window.
+        installedTable.setPrefHeight(150);
+        hubTable.setPrefHeight(150);
         VBox.setVgrow(installedTable, Priority.ALWAYS);
         VBox.setVgrow(hubTable, Priority.ALWAYS);
         getChildren().addAll(intro, runtimes, installed, hub, status, downloadStatusPanel);
@@ -793,11 +796,7 @@ final class LocalModelManagerPane extends VBox {
         FlowPane buttons = new FlowPane(8, 8, wizard, importModel, configure, makeDefault, start, stop, remove,
             refreshButton);
         buttons.setAlignment(Pos.CENTER_LEFT);
-        VBox box = new VBox(7, title, installedTable, buttons);
-        box.minHeightProperty().bind(Bindings.when(downloadStatusPanel.visibleProperty())
-            .then(155d)
-            .otherwise(210d));
-        return box;
+        return new VBox(7, title, installedTable, buttons);
     }
 
     private VBox buildHubSection() {
@@ -847,11 +846,7 @@ final class LocalModelManagerPane extends VBox {
             downloadModel);
         actions.setAlignment(Pos.CENTER_LEFT);
 
-        VBox box = new VBox(7, title, searchBox, hubTable, actions);
-        box.minHeightProperty().bind(Bindings.when(downloadStatusPanel.visibleProperty())
-            .then(175d)
-            .otherwise(230d));
-        return box;
+        return new VBox(7, title, searchBox, hubTable, actions);
     }
 
     private void buildDownloadStatusPanel() {

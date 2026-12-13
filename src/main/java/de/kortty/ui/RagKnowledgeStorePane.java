@@ -32,6 +32,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
@@ -41,6 +42,7 @@ import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TableColumn;
@@ -341,6 +343,7 @@ final class RagKnowledgeStorePane extends VBox implements AutoCloseable {
         DialogThemeHelper.applyTheme(dialog);
         dialog.setTitle(existing == null ? I18n.get("ai.rag.create") : I18n.get("ai.rag.configure"));
         dialog.setHeaderText(I18n.get("ai.rag.storeWizard.header"));
+        dialog.setResizable(true);
         ButtonType save = new ButtonType(I18n.get("settings.save"), ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(save, ButtonType.CANCEL);
         TextField name = new TextField(existing != null ? existing.displayName() : "");
@@ -406,7 +409,21 @@ final class RagKnowledgeStorePane extends VBox implements AutoCloseable {
         }
         TitledPane advanced = new TitledPane(I18n.get("ai.rag.advanced"), advancedGrid);
         advanced.setExpanded(existing != null && existing.type() == RagStoreType.QDRANT);
-        dialog.getDialogPane().setContent(new VBox(8, grid, advanced));
+        advanced.setAnimated(false);
+        ScrollPane form = new ScrollPane(new VBox(8, grid, advanced));
+        form.setFitToWidth(true);
+        form.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+        dialog.getDialogPane().setContent(form);
+        advanced.expandedProperty().addListener((ignored, previous, expanded) -> {
+            if (expanded) {
+                // Let the titled pane apply its expanded state before measuring the form.
+                Platform.runLater(() -> {
+                    if (dialog.isShowing() && advanced.isExpanded()) {
+                        growStoreDialogToFitForm(dialog, form);
+                    }
+                });
+            }
+        });
         dialog.setResultConverter(button -> {
             if (button != save || name.getText().isBlank() || embedding.getValue() == null) {
                 return null;
@@ -416,6 +433,19 @@ final class RagKnowledgeStorePane extends VBox implements AutoCloseable {
                 endpoint.getText().trim(), collection.getText().trim(), apiKey.getText().trim());
         });
         return dialog.showAndWait().orElse(null);
+    }
+
+    private static void growStoreDialogToFitForm(Dialog<?> dialog, ScrollPane form) {
+        Rectangle2D screen = DialogContentFit.screenFor(form.getScene().getWindow());
+        if (screen == null) {
+            return;
+        }
+        double extraHeight = Math.ceil(form.prefHeight(form.getWidth()) - form.getHeight());
+        double height = Math.min(dialog.getHeight() + extraHeight, screen.getHeight());
+        if (height > dialog.getHeight()) {
+            dialog.setHeight(height);
+            dialog.setY(Math.clamp(dialog.getY(), screen.getMinY(), screen.getMaxY() - height));
+        }
     }
 
     private List<RagSource> chooseInitialSources() {

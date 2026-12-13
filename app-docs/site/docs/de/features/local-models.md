@@ -14,6 +14,8 @@ korTTY kann lokale Sprachmodelle direkt über integrierte, modellspezifische Sid
 
 Jede Aktionsschaltfläche auf der Registerkarte trägt ein entsprechendes Symbol (Installieren, Assistent, Importieren, Konfigurieren, Als Standard festlegen, Starten, Stoppen, Entfernen, Aktualisieren, Suchen, Weitere laden, Herunterladen, Anhalten, Abbrechen), und die Pausensteuerung wechselt während eines Downloads zwischen den Symbolen „Pause“ und „Fortsetzen“.
 
+Scrollen Sie im Reiter **Lokale Modelle**, wenn das Fenster zu klein für alle Bereiche und Download-Bedienelemente ist.
+
 ![Local Models showing the sortable Hugging Face browser with format filter and a GGUF download in progress](../assets/screenshots/ai/local-models.png)
 
 ## Laufzeiten
