@@ -15,6 +15,11 @@ What changed in the current release. The version this guide was built for is sho
 
 - Fixed dropped keystrokes in isolated Mosh sessions.
 
+### AI Manager
+
+- The knowledge store dialog is resizable and grows to show **Advanced**. On smaller screens the form scrolls and **Save** and **Cancel** stay visible.
+- The **Local Models** tab scrolls when the window is too small to show all model and download controls.
+
 ### Dependencies
 
 - Updated SithTermFX to 1.2.9, mosh4j to 2.0.4 and Bouncy Castle to 1.87.

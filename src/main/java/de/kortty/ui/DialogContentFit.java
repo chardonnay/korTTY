@@ -417,7 +417,7 @@ final class DialogContentFit {
     }
 
     /** The usable area of the screen the owner sits on (primary without one); null without a toolkit. */
-    private static Rectangle2D screenFor(Window owner) {
+    static Rectangle2D screenFor(Window owner) {
         try {
             if (owner != null && !Double.isNaN(owner.getX()) && owner.getWidth() > 0) {
                 List<Screen> screens = Screen.getScreensForRectangle(

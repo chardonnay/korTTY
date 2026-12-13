@@ -14,6 +14,8 @@ Open **AI > AI Manager** and use these tabs:
 
 Every action button in the tab carries a matching glyph (install, wizard, import, configure, set as default, start, stop, remove, refresh, search, load more, download, pause, cancel), and the pause control switches between pause and resume glyphs during a download.
 
+Scroll the **Local Models** tab when the window is too small to show all sections and download controls.
+
 ![Local Models showing the sortable Hugging Face browser with format filter and a GGUF download in progress](../assets/screenshots/ai/local-models.png)
 
 ## Runtimes

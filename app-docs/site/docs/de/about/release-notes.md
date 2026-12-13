@@ -15,6 +15,11 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 - In isolierten Mosh-Sitzungen gehen keine Tastatureingaben mehr verloren.
 
+### KI-Manager
+
+- Die Größe des Wissensspeicher-Dialogs lässt sich ändern. Beim Öffnen von **Erweitert** vergrößert sich das Fenster. Auf kleineren Bildschirmen können Sie im Formular scrollen. **Speichern** und **Abbrechen** bleiben sichtbar.
+- Der Reiter **Lokale Modelle** lässt sich scrollen, wenn das Fenster zu klein für alle Modell- und Download-Bedienelemente ist.
+
 ### Abhängigkeiten
 
 - SithTermFX wurde auf 1.2.9, mosh4j auf 2.0.4 und Bouncy Castle auf 1.87 aktualisiert.

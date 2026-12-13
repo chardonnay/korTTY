@@ -56,7 +56,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class LocalModelsTabScreenshotGenerator {
 
     private static final double WIDTH = 1180;
-    private static final double HEIGHT = 950;
+    private static final double HEIGHT = 1120;
     private static final List<String> OUTPUT_FILES = List.of(
         "app-docs/screenshots/ai/local-models.png");
 
