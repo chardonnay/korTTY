@@ -7,7 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static com.google.common.truth.Truth.assertThat;
-import static com.google.common.truth.Truth.assertWithMessage;
 
 /**
  * The AI manager's review fixes: a press acknowledges a korTTY skill even when it is already selected, the memory rows do
@@ -53,14 +52,10 @@ class AiUiReviewFixesSourceScanTest {
     @Test
     void theScrollingAiManagerTabsRevealTheFocusedControl() throws IOException {
         String manager = source("AiManagerDialog");
-        String call = "AiManagerSections.fillingScroller(";
-        int scrollers = 0;
-        for (int at = manager.indexOf(call); at >= 0; at = manager.indexOf(call, at + call.length())) {
-            scrollers++;
-        }
-
-        // Skills, memory, and agent design use the shared scroller, which reveals the focused control.
-        assertWithMessage("scrolling tabs built by the shared scroller").that(scrollers).isEqualTo(3);
+        assertThat(manager).contains("AiManagerSections.fillingScroller(aiSkillsPane)");
+        assertThat(manager).contains("AiManagerSections.fillingScroller(aiMemoryPane)");
+        assertThat(manager).contains("AiManagerSections.fillingScroller(agentDesignPane)");
+        assertThat(manager).contains("AiManagerSections.fillingScroller(localModelManagerPane)");
         String sections = source("AiManagerSections");
         int scroller = sections.indexOf("static ScrollPane fillingScroller(Region content)");
         assertThat(scroller).isAtLeast(0);
