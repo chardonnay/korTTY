@@ -241,7 +241,17 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         timeout-minutes: 10
-        run: bash scripts/ci-retry.sh "brew install native build dependencies" brew install cmake ninja jq
+        run: |
+          # Intel runners ship these tools. Homebrew upgrades can trigger slow source builds there.
+          missing=()
+          for tool in cmake ninja jq; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              missing+=("$tool")
+            fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            bash scripts/ci-retry.sh "brew install native build dependencies" brew install "${missing[@]}"
+          fi
 
       - name: Install native build dependencies (Windows)
         if: runner.os == 'Windows' && matrix.backend == 'VULKAN'
