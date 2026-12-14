@@ -160,6 +160,13 @@ public final class AiSecretGuard {
             + "(?:(?:\\.|->)[A-Za-z_]\\w*+|" + CALL + "|" + SUBSCRIPT + ")*+"
             + "|[a-z_]\\w*(?:(?:\\.|::)[A-Za-z_]\\w*)+");
 
+    private static final Pattern LEADING_VALUE_PUNCTUATION = Pattern.compile("^[\"'`*(\\[]+");
+    private static final Pattern TRAILING_VALUE_PUNCTUATION = Pattern.compile("[\"'`*)\\].,;:!?]+$");
+    private static final Pattern TRAILING_CODE_PUNCTUATION = Pattern.compile("[;,.]+$");
+    private static final Pattern TRAILING_PATH_PUNCTUATION = Pattern.compile("[\"'`,;]+$");
+    private static final Pattern NON_ASCII_LETTERS = Pattern.compile("[^a-z]");
+    private static final Pattern CONNECTOR_DELIMITERS = Pattern.compile("[\\s:]");
+
     /** Shorter assigned values are operators or code fragments ({@code =>}, {@code $1}); the vault floor. */
     private static final int MIN_ASSIGNED_VALUE_LENGTH = 4;
 
@@ -285,7 +292,7 @@ public final class AiSecretGuard {
         SecretTokenPatterns.findNamedValues(line, named -> {
             String cleaned = clean(named.value());
             if (cleaned.codePointCount(0, cleaned.length()) >= MIN_ASSIGNED_VALUE_LENGTH
-                && !isPlaceholderOrCode(named.value())
+                && !isPlaceholderOrCode(named.value(), cleaned)
                 && !isCountOrSizeAssignment(named, cleaned)) {
                 hits.add(new Hit(assignment, named.value()));
             }
@@ -337,7 +344,7 @@ public final class AiSecretGuard {
             String cleaned = clean(value);
             String name = cue.group("cue");
             if (cleaned.codePointCount(0, cleaned.length()) < MIN_PROSE_VALUE_LENGTH
-                || isPlaceholderOrCode(value)
+                || isPlaceholderOrCode(value, cleaned)
                 || PROSE_STOPWORDS.contains(cleaned.toLowerCase(Locale.ROOT))
                 || isCountOrSizeValue(name, cleaned)
                 || isWorkingDirectoryAssignment(text, cue.start("cue"), cue.end("cue"), value)
@@ -357,7 +364,7 @@ public final class AiSecretGuard {
             String cleaned = clean(value);
             String name = bare.group("cue");
             if (cleaned.codePointCount(0, cleaned.length()) < MIN_PROSE_VALUE_LENGTH
-                || isPlaceholderOrCode(value)
+                || isPlaceholderOrCode(value, cleaned)
                 || PROSE_STOPWORDS.contains(cleaned.toLowerCase(Locale.ROOT))
                 || isCountOrSizeValue(name, cleaned)
                 || isWorkingDirectoryAssignment(text, bare.start("cue"), bare.end("cue"), value)
@@ -392,7 +399,7 @@ public final class AiSecretGuard {
 
     /** Token, API key and secret names without any password word: the names whose number is a count or a size. */
     private static boolean isCountFamilyName(String name) {
-        String letters = name == null ? "" : name.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
+        String letters = name == null ? "" : NON_ASCII_LETTERS.matcher(name.toLowerCase(Locale.ROOT)).replaceAll("");
         return (letters.contains("token") || letters.contains("apikey") || letters.contains("secret"))
             && !letters.contains("pass") && !letters.contains("pw");
     }
@@ -413,7 +420,8 @@ public final class AiSecretGuard {
                 return false;
             }
         }
-        String path = raw.replaceAll("^[\"'`*(\\[]+", "").replaceAll("[\"'`,;]+$", "").strip();
+        String unquoted = LEADING_VALUE_PUNCTUATION.matcher(raw).replaceFirst("");
+        String path = TRAILING_PATH_PUNCTUATION.matcher(unquoted).replaceAll("").strip();
         return WORKING_DIRECTORY_VALUE.matcher(path).matches();
     }
 
@@ -432,7 +440,8 @@ public final class AiSecretGuard {
 
     /** The plural password and credential names: "passwords", "Passwörter", "Kennwörter", "credentials", "Zugangsdaten". */
     private static boolean pluralCredentialCue(String cue) {
-        String name = cue == null ? "" : cue.toLowerCase(Locale.ROOT).replace('ö', 'o').replaceAll("[^a-z]", "");
+        String name = cue == null ? ""
+            : NON_ASCII_LETTERS.matcher(cue.toLowerCase(Locale.ROOT).replace('ö', 'o')).replaceAll("");
         return PLURAL_CREDENTIAL_CUE.matcher(name).matches();
     }
 
@@ -571,7 +580,8 @@ public final class AiSecretGuard {
 
     /** A value with quotes, emphasis or trailing punctuation removed, so it is judged by its content. */
     private static String clean(String raw) {
-        return raw.replaceAll("^[\"'`*(\\[]+", "").replaceAll("[\"'`*)\\].,;:!?]+$", "").strip();
+        String unquoted = LEADING_VALUE_PUNCTUATION.matcher(raw).replaceFirst("");
+        return TRAILING_VALUE_PUNCTUATION.matcher(unquoted).replaceAll("").strip();
     }
 
     /** Whether the connector is "ist", "is", "sind", "are" or "were": the forms that can introduce an ordinary word. */
@@ -589,7 +599,7 @@ public final class AiSecretGuard {
 
     /** The connector word of a prose match, lower-cased, without spaces and colons; empty when there is none. */
     private static String connector(String sentence) {
-        return sentence == null ? "" : sentence.replaceAll("[\\s:]", "").toLowerCase(Locale.ROOT);
+        return sentence == null ? "" : CONNECTOR_DELIMITERS.matcher(sentence).replaceAll("").toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -597,21 +607,21 @@ public final class AiSecretGuard {
      * Password cues always check their value.
      */
     private static boolean proseOnlyCue(String cue) {
-        String name = cue == null ? "" : cue.toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
+        String name = cue == null ? "" : NON_ASCII_LETTERS.matcher(cue.toLowerCase(Locale.ROOT)).replaceAll("");
         return name.startsWith("token") || name.startsWith("apikey") || name.startsWith("secret");
     }
 
     /** {@code raw} is the value as matched; placeholders are judged without quotes and punctuation. */
-    private static boolean isPlaceholderOrCode(String raw) {
+    private static boolean isPlaceholderOrCode(String raw, String cleaned) {
         // The mask is judged before clean() strips its trailing stars: "ghp_***" is a masked token, not a value.
-        if (SecretTokenPatterns.isAlreadyMasked(raw.strip())) {
+        String stripped = raw.strip();
+        if (SecretTokenPatterns.isAlreadyMasked(stripped)) {
             return true;
         }
-        String cleaned = clean(raw);
         if (cleaned.isEmpty() || CODE_OR_PLACEHOLDER.matcher(cleaned).matches()) {
             return true;
         }
-        if (CODE_EXPRESSION.matcher(raw.strip().replaceAll("[;,.]+$", "")).matches()) {
+        if (CODE_EXPRESSION.matcher(TRAILING_CODE_PUNCTUATION.matcher(stripped).replaceAll("")).matches()) {
             return true;
         }
         if (MASK_ONLY.matcher(cleaned).matches()
