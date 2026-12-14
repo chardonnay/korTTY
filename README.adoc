@@ -294,7 +294,7 @@ image::app-docs/diagrams/modules-overview.svg[Modules overview,align=center]
 | *Optional system tools* | rsync + ssh for JobScheduler Rsync jobs | external
 |===
 
-SithTermFX is built from source (see <<#sithtermfx-integration,SithTermFX Integration>>). pty4j backs both the native Mosh client and the <<#local-shell,Local Shell>> feature (spawning `cmd.exe`/PowerShell or `$SHELL` in a local PTY). mosh4j JARs are bundled in release builds so Mosh works without a first-run download. mosh4j `2.0.4` updates Bouncy Castle to 1.87. Its parent-first classloader reuses korTTY's top-level Bouncy Castle `bcprov-jdk18on` `1.87`; only `protobuf-java` `4.36.2` is added to the dynamic child classpath. The GitHub release tag is `v2.0.4` while the artifact files remain versioned `2.0.4`.
+SithTermFX is built from source (see <<#sithtermfx-integration,SithTermFX Integration>>). pty4j backs both the native Mosh client and the <<#local-shell,Local Shell>> feature (spawning `cmd.exe`/PowerShell or `$SHELL` in a local PTY). mosh4j JARs are bundled in release builds so Mosh works without a first-run download. mosh4j `2.0.4` updates Bouncy Castle to 1.87. Its parent-first classloader reuses korTTY's top-level Bouncy Castle `bcprov-jdk18on` `1.87`; only `protobuf-java` `4.37.0` is added to the dynamic child classpath. The GitHub release tag is `v2.0.4` while the artifact files remain versioned `2.0.4`.
 
 == Create Native Release
 
