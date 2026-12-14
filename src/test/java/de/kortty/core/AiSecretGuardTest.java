@@ -5,8 +5,10 @@ import org.testng.annotations.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.function.LongSupplier;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -350,22 +352,25 @@ class AiSecretGuardTest {
     }
 
     @Test
-    void aLargePastedLogIsCheckedInWellUnderASecond() {
+    void aLargePastedLogStaysWithinTheScanBudget() {
         StringBuilder log = new StringBuilder();
         for (int line = 0; line < 10_000; line++) {
             log.append("password: value").append(line).append('\n');
         }
-        AiSecretGuard.Result result = AiSecretGuard.check(log.toString(), List.of());
+        String text = log.toString();
+        AiSecretGuard.Result result = AiSecretGuard.check(text, List.of());
         assertThat(result.findings().size()).isAtLeast(10_000);
 
-        // The check guards against backtracking that grows with the input, which costs
-        // seconds per attempt. A single cold timing missed 1.5 s on the macOS Intel release
-        // runner (v2.25.0), so the run above warms the JIT and the best of three attempts counts.
+        // Measure the scanner's CPU time so a busy shared runner cannot spend its budget
+        // while the test thread is descheduled. The call above warms the JIT.
+        var threads = ManagementFactory.getThreadMXBean();
+        LongSupplier clock = threads.isCurrentThreadCpuTimeSupported() && threads.isThreadCpuTimeEnabled()
+            ? threads::getCurrentThreadCpuTime : System::nanoTime;
         long bestMillis = Long.MAX_VALUE;
         for (int attempt = 0; attempt < 3; attempt++) {
-            long started = System.nanoTime();
-            AiSecretGuard.check(log.toString(), List.of());
-            bestMillis = Math.min(bestMillis, (System.nanoTime() - started) / 1_000_000);
+            long started = clock.getAsLong();
+            AiSecretGuard.check(text, List.of());
+            bestMillis = Math.min(bestMillis, (clock.getAsLong() - started) / 1_000_000);
         }
         assertThat(bestMillis).isLessThan(1_500L);
     }
