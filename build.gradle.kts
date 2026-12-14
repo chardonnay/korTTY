@@ -802,7 +802,7 @@ val bundledFormatterDir = layout.buildDirectory.dir("bundled-formatters")
 val bundledMosh4jDir = layout.buildDirectory.dir("bundled-mosh4j")
 val slimRuntimeJarDir = layout.buildDirectory.dir("slim-runtime-jars")
 val monacoBuildNodeDir = layout.buildDirectory.dir("monaco-node")
-val formatterNodeVersion = "24.23.0"
+val formatterNodeVersion = "24.24.0"
 val formatterShfmtVersion = "3.13.1"
 val formatterPrettierVersion = "3.6.2"
 val formatterPrettierSha256 = "bc81ab83674f175a8601b7d013786f48ec2507dd4a5fcf3415831ff13a875bdf"
@@ -837,11 +837,11 @@ fun shfmtAsset(): Pair<String, String>? {
 fun nodeArchive(): Pair<String, String>? {
     val arch = formatterArch()
     return when {
-        isMac && arch == "x64" -> "node-v${formatterNodeVersion}-darwin-x64.tar.gz" to "fea7684ed898b204119a840a8283e7062eb61c5a185c1965996d2ebfc36ef666"
-        isMac && arch == "arm64" -> "node-v${formatterNodeVersion}-darwin-arm64.tar.gz" to "fceeebf57c1f4f18aa6aa92114e60e3a55fa8a31210fffac52a2886b24a957c6"
-        isLinux && arch == "x64" -> "node-v${formatterNodeVersion}-linux-x64.tar.gz" to "87245483164e626bcc267117435d5642609c53df37a26cc51d9545cc9956b49a"
-        isLinux && arch == "arm64" -> "node-v${formatterNodeVersion}-linux-arm64.tar.gz" to "bf65da170e4379961830989f2ae8e56cc537797ff836568da955ea66a267a7fd"
-        isWindows && arch == "x64" -> "node-v${formatterNodeVersion}-win-x64.zip" to "7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772"
+        isMac && arch == "x64" -> "node-v${formatterNodeVersion}-darwin-x64.tar.gz" to "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272"
+        isMac && arch == "arm64" -> "node-v${formatterNodeVersion}-darwin-arm64.tar.gz" to "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"
+        isLinux && arch == "x64" -> "node-v${formatterNodeVersion}-linux-x64.tar.gz" to "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937"
+        isLinux && arch == "arm64" -> "node-v${formatterNodeVersion}-linux-arm64.tar.gz" to "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8"
+        isWindows && arch == "x64" -> "node-v${formatterNodeVersion}-win-x64.zip" to "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc"
         else -> null
     }
 }
@@ -1562,9 +1562,9 @@ val mosh4jReleaseUrl = "https://github.com/chardonnay/mosh4j/releases/download/$
 val mosh4jModules = listOf("protocol", "crypto", "transport", "terminal", "core")
 // The protobuf runtime that ships next to the mosh4j jars. Kept as one version value: the download
 // URL and the file name are built from it, so a bump cannot leave them disagreeing.
-val mosh4jProtobufVersion = "4.36.2"
+val mosh4jProtobufVersion = "4.37.0"
 val mosh4jProtobufJar = "protobuf-java-$mosh4jProtobufVersion.jar"
-val mosh4jProtobufSha256 = "0773e72eaf375e1285df330575bfec5bda5da674d544d0e142a17f89c8f754da"
+val mosh4jProtobufSha256 = "043e6078ef32c2d68f161e22740b6b5002800f4b850b6ed918381f241f49c781"
 val mosh4jSha256 = mapOf(
     "amd64" to mapOf(
         "core" to "ca2b3b10211cd75406c035310baba9427e311228b8a58fc0a41d061be893be75",

@@ -28,7 +28,7 @@ public class Mosh4jReleaseIntegrationTest {
     private static final String EXPECTED_VERSION = "2.0.4";
     private static final String EXPECTED_RELEASE_TAG = "v2.0.4";
     private static final String EXPECTED_BCPROV_VERSION = "1.87";
-    private static final String EXPECTED_PROTOBUF_VERSION = "4.36.2";
+    private static final String EXPECTED_PROTOBUF_VERSION = "4.37.0";
     private static final String[] MODULES = {"protocol", "crypto", "transport", "terminal", "core"};
 
     @Test
