@@ -87,6 +87,7 @@ import javafx.util.Duration;
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.ZipParameters;
 import net.lingala.zip4j.model.enums.CompressionLevel;
+import net.lingala.zip4j.model.enums.CompressionMethod;
 import org.apache.sshd.sftp.client.SftpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -6845,19 +6846,22 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
     
     private void createLocalZip(List<Path> files, String archivePath, int compression, String password, List<String> excludePatterns) throws Exception {
         List<String> exclude = excludePatterns != null ? excludePatterns : List.of();
-        try (net.lingala.zip4j.ZipFile zipFile = new net.lingala.zip4j.ZipFile(archivePath)) {
+        try (ZipFile zipFile = new ZipFile(archivePath)) {
             if (password != null && !password.isEmpty()) {
                 zipFile.setPassword(password.toCharArray());
             }
             
-            net.lingala.zip4j.model.ZipParameters zipParams = new net.lingala.zip4j.model.ZipParameters();
-            zipParams.setCompressionLevel(
-                compression == 0 ? net.lingala.zip4j.model.enums.CompressionLevel.NO_COMPRESSION :
-                compression <= 1 ? net.lingala.zip4j.model.enums.CompressionLevel.FASTEST :
-                compression <= 3 ? net.lingala.zip4j.model.enums.CompressionLevel.FAST :
-                compression <= 6 ? net.lingala.zip4j.model.enums.CompressionLevel.NORMAL :
-                net.lingala.zip4j.model.enums.CompressionLevel.MAXIMUM
-            );
+            ZipParameters zipParams = new ZipParameters();
+            if (compression == 0) {
+                zipParams.setCompressionMethod(CompressionMethod.STORE);
+            } else {
+                zipParams.setCompressionLevel(
+                    compression <= 1 ? CompressionLevel.FASTEST :
+                    compression <= 3 ? CompressionLevel.FAST :
+                    compression <= 6 ? CompressionLevel.NORMAL :
+                    CompressionLevel.MAXIMUM
+                );
+            }
             
             if (password != null && !password.isEmpty()) {
                 zipParams.setEncryptFiles(true);
