@@ -207,6 +207,12 @@ public class GlobalSettings {
     @XmlElement
     private boolean tabSwitchMostRecentFirst = false;
 
+    @XmlElement
+    private boolean showMacMenuShortcuts;
+
+    @XmlElement
+    private boolean showTerminalContextMenuShortcuts;
+
     // The user's own shortcuts for korTTY's actions, one "actionId=chord" or "actionId=none" entry per
     // rebound action (the id is the action's menu i18n key). Parsed by KeymapOverrides, which skips
     // unusable entries and ignores unknown actions; a settings file without it keeps every default.
@@ -2091,6 +2097,22 @@ public class GlobalSettings {
 
     public void setTabSwitchMostRecentFirst(boolean tabSwitchMostRecentFirst) {
         this.tabSwitchMostRecentFirst = tabSwitchMostRecentFirst;
+    }
+
+    public boolean isShowTerminalContextMenuShortcuts() {
+        return showTerminalContextMenuShortcuts;
+    }
+
+    public void setShowTerminalContextMenuShortcuts(boolean showTerminalContextMenuShortcuts) {
+        this.showTerminalContextMenuShortcuts = showTerminalContextMenuShortcuts;
+    }
+
+    public boolean isShowMacMenuShortcuts() {
+        return showMacMenuShortcuts;
+    }
+
+    public void setShowMacMenuShortcuts(boolean showMacMenuShortcuts) {
+        this.showMacMenuShortcuts = showMacMenuShortcuts;
     }
 
     /**

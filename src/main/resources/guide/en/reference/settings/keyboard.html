@@ -858,8 +858,24 @@
 <td>the shortcut its menu shows</td>
 <td><code>keyBindingOverrides</code> (one <code>binding</code> per changed command)</td>
 </tr>
+<tr>
+<td>Show shortcuts in the macOS menu bar</td>
+<td>checkbox</td>
+<td>on / off (macOS)</td>
+<td>off</td>
+<td><code>showMacMenuShortcuts</code></td>
+</tr>
+<tr>
+<td>Show shortcuts in the terminal context menu</td>
+<td>checkbox</td>
+<td>on / off</td>
+<td>off</td>
+<td><code>showTerminalContextMenuShortcuts</code></td>
+</tr>
 </tbody>
 </table>
+<p>Enable <strong>Show shortcuts in the macOS menu bar</strong> to display the active shortcut next to each command that has one in the macOS menu bar at the top of the screen. The labels update when you save.</p>
+<p>Enable <strong>Show shortcuts in the terminal context menu</strong> to display available shortcuts the next time you right-click inside a terminal pane.</p>
 <p>The list holds every command of the window's menu bar, also the ones without a shortcut, in menu order. Its columns are the <strong>Action</strong>, the <strong>Menu</strong> it is in (its menu path, as the <a href="../../features/command-palette.html">command palette</a> shows it), the <strong>Shortcut</strong> and a <strong>Status</strong>: empty for a command on its default shortcut, <strong>Changed</strong> or <strong>Removed</strong> for one you changed, <strong>Fixed</strong> for a shortcut that cannot be changed, <strong>Also used by …</strong> for a <a href="#conflicts">conflict</a> and <strong>Not used here</strong> for a stored shortcut this computer <a href="#shortcuts-from-another-computer-or-version">does not accept</a>. Type part of a command's name, its menu or its keys into <strong>Filter by action, menu or shortcut</strong> to find it, for example <code>dashboard</code>, <code>view</code> or, on macOS, <code>shift+cmd+d</code>, and tick <strong>Only changed</strong> to list only the commands you changed.</p>
 <h2 id="changing-a-shortcut">Changing a shortcut<a class="headerlink" href="#changing-a-shortcut" title="Permanent link">&para;</a></h2>
 <ol>

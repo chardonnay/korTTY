@@ -312,6 +312,7 @@ public class TerminalSplitPane extends StackPane {
 
     // Optional supplier of extra menu items to add to the context menu (e.g. timestamp toggle)
     private Function<SithTermFxWidget, List<MenuItem>> extraMenuItemsFactory;
+    private BiFunction<SithTermFxWidget, String, String> contextMenuLabel = (widget, key) -> I18n.get(key);
 
     // Optional supplier of the items below Broadcast Mode in the context menu's Extras submenu
     // (the host app's multi-exec toggle).
@@ -987,6 +988,10 @@ public class TerminalSplitPane extends StackPane {
         } else {
             widget.getPane().requestFocus();
         }
+    }
+
+    public void setContextMenuLabel(@NotNull BiFunction<SithTermFxWidget, String, String> contextMenuLabel) {
+        this.contextMenuLabel = contextMenuLabel;
     }
 
     public void setExtraMenuItemsFactory(@Nullable Function<SithTermFxWidget, List<MenuItem>> factory) {
@@ -1677,10 +1682,10 @@ public class TerminalSplitPane extends StackPane {
             new TerminalMenuAction("terminal.contextMenu.reset", reset));
     }
 
-    private static @NotNull List<MenuItem> toMenuItems(@NotNull List<TerminalMenuAction> actions) {
+    private @NotNull List<MenuItem> toMenuItems(SithTermFxWidget widget, List<TerminalMenuAction> actions) {
         List<MenuItem> items = new ArrayList<>(actions.size());
         for (TerminalMenuAction action : actions) {
-            MenuItem item = new MenuItem(I18n.get(action.i18nKey()));
+            MenuItem item = new MenuItem(contextMenuLabel.apply(widget, action.i18nKey()));
             item.setOnAction(e -> action.action().run());
             items.add(item);
         }
@@ -1713,14 +1718,14 @@ public class TerminalSplitPane extends StackPane {
     private @NotNull ContextMenu createFullContextMenu(@NotNull SithTermFxWidget widget) {
         ContextMenu menu = new ContextMenu();
         // Right-clicked on a link: the link's own entries come first, as in other terminals.
-        List<MenuItem> linkItems = toMenuItems(linkActions(widget));
+        List<MenuItem> linkItems = toMenuItems(widget, linkActions(widget));
         if (!linkItems.isEmpty()) {
             menu.getItems().addAll(linkItems);
             menu.getItems().add(new SeparatorMenuItem());
         }
         TerminalPaneActions actions = paneActionsOf(widget);
         if (actions != null) {
-            List<MenuItem> editItems = toMenuItems(editActions(actions));
+            List<MenuItem> editItems = toMenuItems(widget, editActions(actions));
             // Copy without a selection would do nothing, so it is greyed out.
             editItems.get(0).setDisable(widget.getTerminalPanel().getSelection() == null);
             menu.getItems().addAll(editItems);
@@ -1751,26 +1756,26 @@ public class TerminalSplitPane extends StackPane {
             }
         };
         TerminalPaneActions actions = paneActionsOf(widget);
-        fontMenu.getItems().addAll(toMenuItems(actions != null
+        fontMenu.getItems().addAll(toMenuItems(widget, actions != null
             ? fontSizeActions(actions, resetFont)
             : List.of(new TerminalMenuAction("terminal.contextMenu.reset", resetFont))));
         
         Menu splitMenu = new Menu(I18n.get("terminal.contextMenu.splitTerminal"));
-        MenuItem splitRightSame = new MenuItem(I18n.get("terminal.contextMenu.splitRightSame"));
+        MenuItem splitRightSame = new MenuItem(contextMenuLabel.apply(widget, "terminal.contextMenu.splitRightSame"));
         splitRightSame.setOnAction(e -> split(SplitRequest.SplitMode.SAME_SERVER_NEW_SHELL, Orientation.HORIZONTAL));
         MenuItem splitRightNew = new MenuItem(I18n.get("terminal.contextMenu.splitRightNew"));
         splitRightNew.setOnAction(e -> split(SplitRequest.SplitMode.NEW_CONNECTION, Orientation.HORIZONTAL));
-        MenuItem splitDownSame = new MenuItem(I18n.get("terminal.contextMenu.splitDownSame"));
+        MenuItem splitDownSame = new MenuItem(contextMenuLabel.apply(widget, "terminal.contextMenu.splitDownSame"));
         splitDownSame.setOnAction(e -> split(SplitRequest.SplitMode.SAME_SERVER_NEW_SHELL, Orientation.VERTICAL));
         MenuItem splitDownNew = new MenuItem(I18n.get("terminal.contextMenu.splitDownNew"));
         splitDownNew.setOnAction(e -> split(SplitRequest.SplitMode.NEW_CONNECTION, Orientation.VERTICAL));
-        MenuItem closeSplit = new MenuItem(I18n.get("terminal.contextMenu.closeSplit"));
+        MenuItem closeSplit = new MenuItem(contextMenuLabel.apply(widget, "terminal.contextMenu.closeSplit"));
         closeSplit.setOnAction(e -> closeSplit(widget));
         closeSplit.setDisable(rootCell.countWidgets() <= 1);
         splitMenu.getItems().addAll(splitRightSame, splitRightNew, new SeparatorMenuItem(),
                                     splitDownSame, splitDownNew, new SeparatorMenuItem(), closeSplit);
         
-        CheckMenuItem broadcastToggle = new CheckMenuItem(I18n.get("terminal.contextMenu.broadcastMode"));
+        CheckMenuItem broadcastToggle = new CheckMenuItem(contextMenuLabel.apply(widget, "terminal.contextMenu.broadcastMode"));
         broadcastToggle.setSelected(broadcastMode);
         broadcastToggle.setOnAction(e -> setBroadcastMode(broadcastToggle.isSelected()));
         broadcastToggle.setDisable(rootCell.countWidgets() <= 1 || (!broadcastMode && !broadcastAllowed()));

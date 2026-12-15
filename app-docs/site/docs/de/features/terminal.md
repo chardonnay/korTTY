@@ -84,6 +84,8 @@ Wenn **Verlorene Verbindungen automatisch wiederherstellen** aktiviert ist (**Ei
 
 ## Terminal-Kontextmenü
 
+Aktivieren Sie **Tastenkürzel im Terminal-Kontextmenü anzeigen** unter [Globale Einstellungen → Tastatur](../reference/settings/keyboard.md). Beim nächsten Rechtsklick im Terminal erscheinen die verfügbaren Tastenkürzel.
+
 Klicken Sie mit der rechten Maustaste in ein Terminal, um dessen Kontextmenü zu öffnen; in einem geteilten Tab wirkt es auf den angeklickten Bereich. Das Menü beginnt mit den unten aufgeführten Bearbeitungsbefehlen; wenn Sie mit der rechten Maustaste auf einen Link klicken, stehen **Link öffnen** und **Linkadresse kopieren** davor, bei einem Link auf eine Datei **Datei im Snippet-Editor öffnen** und **Pfad kopieren** (siehe [Links in der Terminalausgabe](#links-in-der-terminalausgabe)):
 
 | Eintrag | Was es tut |

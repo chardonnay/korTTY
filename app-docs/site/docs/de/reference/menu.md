@@ -2,6 +2,8 @@
 
 Jeder Eintrag in der Menüleiste von korTTY, mit seiner Tastenkombination (wenn definiert) und dessen Funktion. Die Menüleiste innerhalb des Fensters wird in jedem neuen Fenster standardmäßig angezeigt. Klicken Sie mit der rechten Maustaste auf eine der Zeilen der Symbolleiste und wählen Sie **Menüleiste ein/ausblenden**, um sie zu aktivieren oder zu deaktivieren, oder drücken Sie ++ctrl+shift+l++ (++cmd+shift+l++ auf macOS). Sie können die Menüleiste auch durch Klicken mit der rechten Maustaste auf das Terminal oder die Statusleiste wiederherstellen. Die Sichtbarkeit gilt für das aktuelle Fenster dieser Sitzung; die Systemmenüleiste von macOS bleibt verfügbar.
 
+Aktivieren Sie **Tastenkürzel in der macOS-Menüleiste anzeigen** unter [Globale Einstellungen → Tastatur](settings/keyboard.md), um die Kürzel dort einzublenden.
+
 ## Datei
 
 Wenn die Bestätigung zum Schließen aller Tabs geöffnet ist, bleiben beim Abbrechen alle Tabs und ihre aktive Verbindung geöffnet.

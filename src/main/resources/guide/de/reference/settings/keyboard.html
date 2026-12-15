@@ -858,8 +858,24 @@
 <td>das Kürzel, das sein Menü anzeigt</td>
 <td><code>keyBindingOverrides</code> (ein <code>binding</code> pro geändertem Befehl)</td>
 </tr>
+<tr>
+<td>Tastenkürzel in der macOS-Menüleiste anzeigen</td>
+<td>Kontrollkästchen</td>
+<td>ein / aus (macOS)</td>
+<td>aus</td>
+<td><code>showMacMenuShortcuts</code></td>
+</tr>
+<tr>
+<td>Tastenkürzel im Terminal-Kontextmenü anzeigen</td>
+<td>Kontrollkästchen</td>
+<td>ein / aus</td>
+<td>aus</td>
+<td><code>showTerminalContextMenuShortcuts</code></td>
+</tr>
 </tbody>
 </table>
+<p>Aktivieren Sie <strong>Tastenkürzel in der macOS-Menüleiste anzeigen</strong>, damit die Menüleiste am oberen Bildschirmrand die aktuellen Kürzel neben den jeweiligen Befehlen anzeigt. Die Anzeige wird beim Speichern aktualisiert.</p>
+<p>Aktivieren Sie <strong>Tastenkürzel im Terminal-Kontextmenü anzeigen</strong>. Beim nächsten Rechtsklick in einem Terminalbereich erscheinen die verfügbaren Tastenkürzel.</p>
 <p>Die Liste enthält jeden Befehl der Menüleiste des Fensters, auch die ohne Kürzel, in Menüreihenfolge. Ihre Spalten sind die <strong>Aktion</strong>, das <strong>Menü</strong> (sein Menüpfad, wie es die <a href="../../features/command-palette.html">Befehls-Palette</a> anzeigt), das <strong>Kürzel</strong> und ein <strong>Status</strong>: leer für einen Befehl mit seinem Standardkürzel, <strong>Geändert</strong> oder <strong>Entfernt</strong> für einen, den Sie geändert haben, <strong>Fest</strong> für ein Kürzel, das nicht geändert werden kann, <strong>Auch von … verwendet</strong> für einen <a href="#konflikte">Konflikt</a> und <strong>Nicht hier verwendet</strong> für ein gespeichertes Kürzel, das dieser Computer <a href="#kurzel-von-einem-anderen-computer-oder-einer-anderen-version">nicht akzeptiert</a>. Geben Sie einen Teil des Befehlsnamens, seines Menüs oder seiner Tasten in <strong>Nach Aktion, Menü oder Kürzel filtern</strong> ein, um ihn zu finden, zum Beispiel <code>dashboard</code>, <code>view</code> oder, auf macOS, <code>shift+cmd+d</code>, und aktivieren Sie <strong>Nur geänderte</strong>, um nur die Befehle aufzulisten, die Sie geändert haben.</p>
 <h2 id="kurzel-andern">Kürzel ändern<a class="headerlink" href="#kurzel-andern" title="Permanent link">&para;</a></h2>
 <ol>

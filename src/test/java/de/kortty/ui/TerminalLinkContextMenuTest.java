@@ -297,8 +297,8 @@ public class TerminalLinkContextMenuTest {
         assertThat(splitPane).contains("TerminalLinkContextMenu.entries( korttyWidget.contextMenuLink(), "
             + "korttyWidget::openLink, KorttyClipboard::setText)");
         int menuStart = splitPane.indexOf("private @NotNull ContextMenu createFullContextMenu(");
-        int linkItems = splitPane.indexOf("toMenuItems(linkActions(widget))", menuStart);
-        int editItems = splitPane.indexOf("toMenuItems(editActions(actions))", menuStart);
+        int linkItems = splitPane.indexOf("toMenuItems(widget, linkActions(widget))", menuStart);
+        int editItems = splitPane.indexOf("toMenuItems(widget, editActions(actions))", menuStart);
         assertThat(menuStart).isAtLeast(0);
         assertThat(linkItems).isGreaterThan(menuStart);
         assertThat(editItems).isGreaterThan(linkItems);

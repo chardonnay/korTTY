@@ -53,6 +53,19 @@ class GlobalSettingsKeyBindingOverridesTest {
     }
 
     @Test
+    void shortcutLabelPreferencesSurviveASettingsRoundTrip() throws Exception {
+        GlobalSettings oldSettings = unmarshal("<globalSettings/>");
+        assertThat(oldSettings.isShowMacMenuShortcuts()).isFalse();
+        assertThat(oldSettings.isShowTerminalContextMenuShortcuts()).isFalse();
+
+        oldSettings.setShowMacMenuShortcuts(true);
+        oldSettings.setShowTerminalContextMenuShortcuts(true);
+        GlobalSettings loaded = unmarshal(marshal(oldSettings));
+        assertThat(loaded.isShowMacMenuShortcuts()).isTrue();
+        assertThat(loaded.isShowTerminalContextMenuShortcuts()).isTrue();
+    }
+
+    @Test
     void aHandEditedEntryKorttyCannotUseIsSkipped() throws Exception {
         GlobalSettings settings = unmarshal("<globalSettings><keyBindingOverrides>"
             + "<binding>menu.view.menuBar=Shortcut+Banana</binding>"

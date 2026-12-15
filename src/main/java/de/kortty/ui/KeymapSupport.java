@@ -10,6 +10,8 @@ import de.kortty.ui.SceneShortcutRouter.KeyPress;
 import de.kortty.ui.actions.ActionIds;
 import de.kortty.ui.actions.MenuActionHarvester;
 import de.kortty.ui.actions.MenuItemActivation;
+import javafx.beans.binding.Bindings;
+import javafx.beans.value.ObservableBooleanValue;
 import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
@@ -183,6 +185,23 @@ final class KeymapSupport {
             (FIXED_ACTION_IDS.contains(entry.getKey()) ? fixed : rebindable).put(entry.getKey(), chord);
         }
         return new Defaults(rebindable, fixed);
+    }
+
+    /** Mirrors the window's action labels and effective shortcuts without registering native key equivalents. */
+    static void bindShortcutLabels(List<Menu> systemMenus, List<Menu> windowMenus, ObservableBooleanValue showShortcuts) {
+        Map<String, MenuItem> windowItems = actionItems(windowMenus);
+        actionItems(systemMenus).forEach((id, systemItem) -> {
+            MenuItem windowItem = windowItems.get(id);
+            if (windowItem != null) {
+                systemItem.textProperty().bind(Bindings.createStringBinding(() -> {
+                    return shortcutLabel(windowItem.getText(), showShortcuts.get() ? windowItem.getAccelerator() : null);
+                }, showShortcuts, windowItem.textProperty(), windowItem.acceleratorProperty()));
+            }
+        });
+    }
+
+    static String shortcutLabel(String label, @Nullable KeyCombination shortcut) {
+        return shortcut == null ? label : label + "  (" + shortcut.getDisplayText() + ")";
     }
 
     /** The accelerator {@code item} had before the keymap first touched it; recorded on the first call. */

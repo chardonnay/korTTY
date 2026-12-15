@@ -3239,6 +3239,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             globalSettings.setSessionRestoreScrollbackLines(sessionRestoreScrollbackLinesSpinner.getValue() != null
                 ? sessionRestoreScrollbackLinesSpinner.getValue() : de.kortty.core.ScrollbackSnapshotCodec.DEFAULT_LINES);
 
+            if (keyboardPage != null) {
+                globalSettings.setShowMacMenuShortcuts(keyboardPage.showsMacMenuShortcuts());
+                globalSettings.setShowTerminalContextMenuShortcuts(keyboardPage.showsTerminalContextMenuShortcuts());
+            }
             // Save the shortcut overrides, only when the Keyboard page changed them: stored entries
             // it does not show (another platform's, a newer version's) are kept as they are.
             if (keyboardPage != null && keyboardPage.hasChanges()) {
@@ -4190,7 +4194,9 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             }
             de.kortty.core.KeymapOverrides stored = de.kortty.core.KeymapOverrides.parse(
                 globalSettings != null ? globalSettings.getKeyBindingOverrides() : List.of());
-            keyboardPage = new KeyboardSettingsPage(new KeyboardSettingsModel(catalog, stored));
+            keyboardPage = new KeyboardSettingsPage(new KeyboardSettingsModel(catalog, stored), catalog.os().isMac(),
+                globalSettings != null && globalSettings.isShowMacMenuShortcuts(),
+                globalSettings != null && globalSettings.isShowTerminalContextMenuShortcuts());
             tab.setGraphic(keyboardPage.badge());
             return keyboardPage.node();
         });

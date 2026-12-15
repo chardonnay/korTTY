@@ -68,11 +68,16 @@ final class KeyboardSettingsPage {
     static final String INFO_KEY = "settings.keyboard.info";
     static final String UNAVAILABLE_KEY = "settings.keyboard.unavailable";
 
+    static final String SHOW_MAC_MENU_SHORTCUTS_KEY = "settings.keyboard.showMacMenuShortcuts";
+
+    static final String SHOW_TERMINAL_CONTEXT_MENU_SHORTCUTS_KEY = "settings.keyboard.showTerminalContextMenuShortcuts";
+
     /** Every key this page reads besides the model's, for the i18n coverage test. */
     static final List<String> KEYS = List.of(FILTER_PROMPT_KEY, ONLY_CHANGED_KEY, COLUMN_ACTION_KEY, COLUMN_MENU_KEY,
         COLUMN_SHORTCUT_KEY, COLUMN_STATUS_KEY, NO_MATCH_KEY, SELECTED_KEY, NO_SELECTION_KEY, RECORDER_PROMPT_KEY,
         RECORDER_RECORDING_KEY, RECORDER_TOOLTIP_KEY, DEFAULT_KEY, REMOVE_KEY, RESET_KEY, RESET_ALL_KEY,
-        BADGE_TOOLTIP_KEY, INFO_KEY, UNAVAILABLE_KEY);
+        BADGE_TOOLTIP_KEY, INFO_KEY, UNAVAILABLE_KEY, SHOW_MAC_MENU_SHORTCUTS_KEY,
+        SHOW_TERMINAL_CONTEXT_MENU_SHORTCUTS_KEY);
 
     private static final String ERROR_STYLE = "-fx-text-fill: #d9534f;";
     private static final String WARNING_STYLE = "-fx-text-fill: #d97706;";
@@ -85,6 +90,9 @@ final class KeyboardSettingsPage {
     private final Label conflictsBanner = new Label();
     private final Label unknownNotice = new Label();
     private final TextField filterField = new TextField();
+    private final CheckBox showTerminalContextMenuShortcuts =
+        new CheckBox(I18n.get(SHOW_TERMINAL_CONTEXT_MENU_SHORTCUTS_KEY));
+    private final CheckBox showMacMenuShortcuts = new CheckBox(I18n.get(SHOW_MAC_MENU_SHORTCUTS_KEY));
     private final CheckBox onlyChangedCheck = new CheckBox(I18n.get(ONLY_CHANGED_KEY));
     private final Button resetAllButton = new Button(I18n.get(RESET_ALL_KEY));
     private final TableView<Row> table = new TableView<>(rows);
@@ -97,7 +105,12 @@ final class KeyboardSettingsPage {
     /** Set while the rows are replaced, so the selection change does not clear the last message. */
     private boolean refreshing;
 
-    KeyboardSettingsPage(@NotNull KeyboardSettingsModel model) {
+    KeyboardSettingsPage(@NotNull KeyboardSettingsModel model, boolean macOs, boolean showMacShortcuts,
+                         boolean showTerminalShortcuts) {
+        showTerminalContextMenuShortcuts.setSelected(showTerminalShortcuts);
+        showMacMenuShortcuts.setSelected(showMacShortcuts);
+        showMacMenuShortcuts.setVisible(macOs);
+        showMacMenuShortcuts.setManaged(macOs);
         this.model = Objects.requireNonNull(model, "model");
         build();
         refresh();
@@ -114,6 +127,14 @@ final class KeyboardSettingsPage {
 
     @NotNull Node node() {
         return root;
+    }
+
+    boolean showsTerminalContextMenuShortcuts() {
+        return showTerminalContextMenuShortcuts.isSelected();
+    }
+
+    boolean showsMacMenuShortcuts() {
+        return showMacMenuShortcuts.isSelected();
     }
 
     /** The red count of conflicting chords for the tab header; hidden while there is none. */
@@ -216,7 +237,8 @@ final class KeyboardSettingsPage {
         info.setWrapText(true);
         info.setStyle("-fx-font-size: 0.7692em; -fx-text-fill: gray;");
 
-        root.getChildren().addAll(header, description, conflictsBanner, unknownNotice, toolbar, table, editor, info);
+        root.getChildren().addAll(header, description, showMacMenuShortcuts, showTerminalContextMenuShortcuts,
+            conflictsBanner, unknownNotice, toolbar, table, editor, info);
     }
 
     private void buildTable() {

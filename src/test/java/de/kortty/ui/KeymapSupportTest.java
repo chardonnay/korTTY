@@ -11,6 +11,7 @@ import de.kortty.core.KeymapOverrides.Resolution;
 import de.kortty.model.ConnectionSettings;
 import de.kortty.ui.KeyTypedResidueGuard.Residue;
 import de.kortty.ui.actions.ActionIds;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
@@ -69,6 +70,30 @@ class KeymapSupportTest {
         }
         assertThat(KeymapSupport.combinationOf(KeyChord.parse("Shortcut+Shift+P"))).isEqualTo(PALETTE);
         assertThat(KeymapSupport.combinationOf(null)).isNull();
+    }
+
+    @Test
+    void nativeLabelsFollowTheEffectiveKeymapWithoutInstallingAccelerators() {
+        MenuItem windowItem = ActionIds.tag(new MenuItem("New Tab"), "menu.file.newTab");
+        windowItem.setAccelerator(NEW_TAB);
+        MenuItem systemItem = ActionIds.tag(new MenuItem("New Tab"), "menu.file.newTab");
+        Menu windowMenu = new Menu("File", null, windowItem);
+        Menu systemMenu = new Menu("File", null, systemItem);
+        var showShortcuts = new SimpleBooleanProperty();
+
+        KeymapSupport.bindShortcutLabels(List.of(systemMenu), List.of(windowMenu), showShortcuts);
+        assertThat(systemItem.getText()).isEqualTo("New Tab");
+        showShortcuts.set(true);
+        assertThat(systemItem.getText()).isEqualTo("New Tab  (" + NEW_TAB.getDisplayText() + ")");
+        windowItem.setAccelerator(PALETTE);
+        assertThat(systemItem.getText()).isEqualTo("New Tab  (" + PALETTE.getDisplayText() + ")");
+        windowItem.setText("Open Tab");
+        showShortcuts.set(false);
+        assertThat(systemItem.getText()).isEqualTo("Open Tab");
+        showShortcuts.set(true);
+        windowItem.setAccelerator(null);
+        assertThat(systemItem.getText()).isEqualTo("Open Tab");
+        assertThat(systemItem.getAccelerator()).isNull();
     }
 
     @Test

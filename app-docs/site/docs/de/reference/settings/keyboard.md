@@ -11,6 +11,12 @@ Auf dieser Registerkarte wählen Sie eigene Tastaturkürzel für die Befehle von
 | Einstellung | Typ | Werte | Standard | Gespeichert als |
 | --- | --- | --- | --- | --- |
 | Kürzel eines Befehls | Tastenkombination | eine Taste mit ++ctrl++, ++alt++ oder ++cmd++, ++f1++ bis ++f12++ allein oder keines | das Kürzel, das sein Menü anzeigt | `keyBindingOverrides` (ein `binding` pro geändertem Befehl) |
+| Tastenkürzel in der macOS-Menüleiste anzeigen | Kontrollkästchen | ein / aus (macOS) | aus | `showMacMenuShortcuts` |
+| Tastenkürzel im Terminal-Kontextmenü anzeigen | Kontrollkästchen | ein / aus | aus | `showTerminalContextMenuShortcuts` |
+
+Aktivieren Sie **Tastenkürzel in der macOS-Menüleiste anzeigen**, damit die Menüleiste am oberen Bildschirmrand die aktuellen Kürzel neben den jeweiligen Befehlen anzeigt. Die Anzeige wird beim Speichern aktualisiert.
+
+Aktivieren Sie **Tastenkürzel im Terminal-Kontextmenü anzeigen**. Beim nächsten Rechtsklick in einem Terminalbereich erscheinen die verfügbaren Tastenkürzel.
 
 Die Liste enthält jeden Befehl der Menüleiste des Fensters, auch die ohne Kürzel, in Menüreihenfolge. Ihre Spalten sind die **Aktion**, das **Menü** (sein Menüpfad, wie es die [Befehls-Palette](../../features/command-palette.md) anzeigt), das **Kürzel** und ein **Status**: leer für einen Befehl mit seinem Standardkürzel, **Geändert** oder **Entfernt** für einen, den Sie geändert haben, **Fest** für ein Kürzel, das nicht geändert werden kann, **Auch von … verwendet** für einen [Konflikt](#konflikte) und **Nicht hier verwendet** für ein gespeichertes Kürzel, das dieser Computer [nicht akzeptiert](#kurzel-von-einem-anderen-computer-oder-einer-anderen-version). Geben Sie einen Teil des Befehlsnamens, seines Menüs oder seiner Tasten in **Nach Aktion, Menü oder Kürzel filtern** ein, um ihn zu finden, zum Beispiel `dashboard`, `view` oder, auf macOS, `shift+cmd+d`, und aktivieren Sie **Nur geänderte**, um nur die Befehle aufzulisten, die Sie geändert haben.
 

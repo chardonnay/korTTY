@@ -84,6 +84,8 @@ Open additional windows to organize connections by project or environment:
 
 ## Terminal context menu
 
+Turn on **Show shortcuts in the terminal context menu** under [Global Settings → Keyboard](../reference/settings/keyboard.md) to show available shortcuts the next time you right-click inside the terminal.
+
 Right-click inside a terminal to open its context menu; in a split tab it acts on the pane you clicked. The menu starts with the editing commands below; when you right-click a link, **Open Link** and **Copy Link Address** come before them, and on a link to a file **Open File in Snippet Editor** and **Copy Path** (see [Links in terminal output](#links-in-terminal-output)):
 
 | Entry | What it does |
