@@ -11,6 +11,12 @@ This tab lets you choose your own shortcuts for korTTY's commands: give a menu c
 | Setting | Type | Values | Default | Stored as |
 | --- | --- | --- | --- | --- |
 | Shortcut of a command | key combination | a key with ++ctrl++, ++alt++ or ++cmd++, ++f1++ to ++f12++ on their own, or none | the shortcut its menu shows | `keyBindingOverrides` (one `binding` per changed command) |
+| Show shortcuts in the macOS menu bar | checkbox | on / off (macOS) | off | `showMacMenuShortcuts` |
+| Show shortcuts in the terminal context menu | checkbox | on / off | off | `showTerminalContextMenuShortcuts` |
+
+Enable **Show shortcuts in the macOS menu bar** to display the active shortcut next to each command that has one in the macOS menu bar at the top of the screen. The labels update when you save.
+
+Enable **Show shortcuts in the terminal context menu** to display available shortcuts the next time you right-click inside a terminal pane.
 
 The list holds every command of the window's menu bar, also the ones without a shortcut, in menu order. Its columns are the **Action**, the **Menu** it is in (its menu path, as the [command palette](../../features/command-palette.md) shows it), the **Shortcut** and a **Status**: empty for a command on its default shortcut, **Changed** or **Removed** for one you changed, **Fixed** for a shortcut that cannot be changed, **Also used by …** for a [conflict](#conflicts) and **Not used here** for a stored shortcut this computer [does not accept](#shortcuts-from-another-computer-or-version). Type part of a command's name, its menu or its keys into **Filter by action, menu or shortcut** to find it, for example `dashboard`, `view` or, on macOS, `shift+cmd+d`, and tick **Only changed** to list only the commands you changed.
 

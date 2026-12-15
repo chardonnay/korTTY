@@ -2,6 +2,8 @@
 
 Every item in korTTY's menu bar, with its shortcut (where defined) and what it does. The in-window menu bar starts visible in each new window. Right-click either icon-toolbar row and choose **Show/hide menu bar** to toggle it, or press ++ctrl+shift+l++ (++cmd+shift+l++ on macOS). You can also restore it by right-clicking the terminal or status bar. Visibility applies to the current window for this session; the macOS system menu bar remains available.
 
+To show shortcut labels there, enable **Show shortcuts in the macOS menu bar** under [Global Settings → Keyboard](settings/keyboard.md).
+
 ## File
 
 When the confirmation to close all tabs is open, cancelling it keeps every tab and its active connection open.

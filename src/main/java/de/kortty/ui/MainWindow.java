@@ -110,6 +110,8 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.concurrent.Task;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -355,6 +357,7 @@ public class MainWindow {
     private final boolean transparentWindowMode;
     private MenuBar menuBar;
     private MenuBar systemMenuBar;
+    private final BooleanProperty showMacMenuShortcuts = new SimpleBooleanProperty();
     // Created on first use: the window's actions for the command palette, and the palette itself.
     private ActionRegistry actionRegistry;
     private IconToolbar iconToolbar;
@@ -1228,11 +1231,9 @@ public class MainWindow {
             systemMenuBar.setUseSystemMenuBar(true);
             systemMenuBar.setManaged(false);
             systemMenuBar.setVisible(false);
-            // The visible in-window menu bar already registers its accelerators in the scene. The
-            // native companion bar would register the SAME accelerators with the system menu, so
-            // every shortcut fired twice. Strip accelerators from the companion bar; the in-window
-            // bar remains the single owner (and still shows the shortcut labels).
+            // Mirror the shortcut labels as text so the native bar does not register duplicate accelerators.
             clearMenuBarAccelerators(systemMenuBar);
+            KeymapSupport.bindShortcutLabels(systemMenuBar.getMenus(), menuBar.getMenus(), showMacMenuShortcuts);
             // Keep a hidden companion menu bar attached to the scene so macOS can
             // continue to show the application menu even when the in-window bar is hidden.
             VBox menuContainer = new VBox(systemMenuBar, menuRow);
@@ -2214,7 +2215,9 @@ public class MainWindow {
             ? "menu.configuration.preventSleep"
             : "menu.configuration.preventSleep.unsupported");
         for (CheckMenuItem item : preventSleepMenuItems) {
-            item.setText(label);
+            if (!item.textProperty().isBound()) {
+                item.setText(label);
+            }
             item.setDisable(!supported);
             item.setSelected(selected);
         }
@@ -3385,8 +3388,8 @@ public class MainWindow {
      * bar's actions with the user's overrides from the global settings applied
      * ({@link KeymapOverrides#resolve}, which drops an override that breaks a rule or takes another
      * action's chord). The menu items show the chords, so the command palette does too, and the
-     * scene shortcut router's {@link RoutedChord}s follow them. The macOS system menu bar shows no
-     * accelerators (see {@link #setupMenuBar()}), so it is left alone.
+     * scene shortcut router's {@link RoutedChord}s follow them. The macOS system menu bar can
+     * display those same shortcuts as text (see {@link #setupMenuBar()}).
      */
     void applyKeymap() {
         if (menuBar == null) {
@@ -3397,6 +3400,7 @@ public class MainWindow {
         KeymapSupport.Defaults defaults = KeymapSupport.defaults(menuBar.getMenus(), os);
         GlobalSettings settings = app != null && app.getGlobalSettingsManager() != null
             ? app.getGlobalSettingsManager().getSettings() : null;
+        showMacMenuShortcuts.set(settings != null && settings.isShowMacMenuShortcuts());
         KeymapOverrides overrides = settings != null
             ? KeymapOverrides.parse(settings.getKeyBindingOverrides()) : KeymapOverrides.empty();
         KeymapOverrides.Resolution keymap = overrides.resolve(defaults.rebindable(),

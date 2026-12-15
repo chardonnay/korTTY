@@ -109,6 +109,8 @@ import javafx.geometry.Pos;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.DragEvent;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
@@ -849,12 +851,13 @@ public class TerminalView extends BorderPane {
         splitPane.setResetZoomCallback(this::resetZoom); // Reset zoom to connection or global default (not hardcoded 14)
         refreshPaneFocusRing();
         
+        splitPane.setContextMenuLabel(this::terminalContextMenuLabel);
         // Register extra context menu items: Theme, Reconnect, Timestamp toggle
         splitPane.setExtraMenuItemsFactory(widget -> {
             java.util.List<javafx.scene.control.MenuItem> items = new java.util.ArrayList<>();
             if (menuBarRestoreHandler != null && menuBarHiddenSupplier != null && menuBarHiddenSupplier.getAsBoolean()) {
                 javafx.scene.control.MenuItem showMenuBarItem =
-                    new javafx.scene.control.MenuItem(I18n.get("menu.view.menuBar"));
+                    new javafx.scene.control.MenuItem(terminalContextMenuLabel(widget, "menu.view.menuBar"));
                 showMenuBarItem.setOnAction(e -> Platform.runLater(menuBarRestoreHandler));
                 items.add(showMenuBarItem);
                 items.add(new javafx.scene.control.SeparatorMenuItem());
@@ -944,7 +947,7 @@ public class TerminalView extends BorderPane {
             if (getSessionJournalSession(widget) != null) {
                 if (journalScreenshotHandler != null) {
                     javafx.scene.control.MenuItem journalShotItem =
-                        new javafx.scene.control.MenuItem(I18n.get("terminal.contextMenu.journalScreenshot"));
+                        new javafx.scene.control.MenuItem(terminalContextMenuLabel(widget, "terminal.contextMenu.journalScreenshot"));
                     journalShotItem.setOnAction(e -> journalScreenshotHandler.accept(widget));
                     items.add(journalShotItem);
                 }
@@ -999,7 +1002,7 @@ public class TerminalView extends BorderPane {
             items.add(reconnectItem);
             items.add(new javafx.scene.control.SeparatorMenuItem());
             javafx.scene.control.CheckMenuItem timestampToggle =
-                new javafx.scene.control.CheckMenuItem(I18n.get("menu.view.timestamps"));
+                new javafx.scene.control.CheckMenuItem(terminalContextMenuLabel(widget, "menu.view.timestamps"));
             timestampToggle.setSelected(isTimestampGuttersVisible());
             timestampToggle.setOnAction(e -> {
                 toggleTimestampGutters();
@@ -3153,7 +3156,7 @@ public class TerminalView extends BorderPane {
     private List<javafx.scene.control.MenuItem> multiExecMenuItems(SithTermFxWidget widget) {
         MultiExecCoordinator multiExec = MultiExecCoordinator.shared();
         javafx.scene.control.CheckMenuItem include =
-            new javafx.scene.control.CheckMenuItem(I18n.get(MultiExecMarkers.PANE_TOGGLE_KEY));
+            new javafx.scene.control.CheckMenuItem(terminalContextMenuLabel(widget, MultiExecMarkers.PANE_TOGGLE_KEY));
         include.setSelected(multiExec.isMember(widget));
         include.setOnAction(event -> multiExec.togglePane(widget));
         // Denied by the organization's policy: a pane can leave, never join.
@@ -7740,6 +7743,47 @@ public class TerminalView extends BorderPane {
         }
     }
 
+    private String terminalContextMenuLabel(SithTermFxWidget widget, String key) {
+        String label = I18n.get(key);
+        KorTTYApplication app = KorTTYApplication.getInstance();
+        if (app == null || app.getGlobalSettingsManager() == null
+                || !app.getGlobalSettingsManager().getSettings().isShowTerminalContextMenuShortcuts()) {
+            return label;
+        }
+
+        var provider = widget.getSettingsProvider();
+        KeyCombination shortcut = switch (key) {
+            case "terminal.contextMenu.copy" -> firstShortcut(provider.getCopyActionPresentation());
+            case "terminal.contextMenu.paste" -> firstShortcut(provider.getPasteActionPresentation());
+            case "terminal.contextMenu.clearBuffer" -> firstShortcut(provider.getClearBufferActionPresentation());
+            case "terminal.contextMenu.find" -> {
+                KeyCombination menuBinding = MainWindow.effectiveAccelerator("menu.edit.find", null);
+                KeyCombination defaultBinding = new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN);
+                // The default menu binding on Windows and Linux belongs to the shell in a terminal.
+                yield menuBinding != null && !menuBinding.equals(defaultBinding)
+                    ? menuBinding : firstShortcut(provider.getFindActionPresentation());
+            }
+            case "terminal.contextMenu.increase" -> new KeyCodeCombination(KeyCode.PLUS, KeyCombination.SHORTCUT_DOWN);
+            case "terminal.contextMenu.decrease" -> new KeyCodeCombination(KeyCode.MINUS, KeyCombination.SHORTCUT_DOWN);
+            case "terminal.contextMenu.reset" -> new KeyCodeCombination(KeyCode.DIGIT0, KeyCombination.SHORTCUT_DOWN);
+            case "terminal.contextMenu.shellIntegration.previousPrompt" -> MainWindow.previousPromptAccelerator();
+            case "terminal.contextMenu.shellIntegration.nextPrompt" -> MainWindow.nextPromptAccelerator();
+            case "terminal.contextMenu.splitRightSame" -> MainWindow.effectiveAccelerator(PaneMenuSupport.SPLIT_RIGHT_KEY, null);
+            case "terminal.contextMenu.splitDownSame" -> MainWindow.effectiveAccelerator(PaneMenuSupport.SPLIT_DOWN_KEY, null);
+            case "terminal.contextMenu.closeSplit" -> MainWindow.effectiveAccelerator(PaneMenuSupport.CLOSE_KEY, null);
+            case "terminal.contextMenu.broadcastMode" -> MainWindow.effectiveAccelerator(PaneMenuSupport.BROADCAST_KEY, null);
+            case MultiExecMarkers.PANE_TOGGLE_KEY -> MainWindow.effectiveAccelerator(MultiExecMenuSupport.INCLUDE_PANE_KEY, null);
+            case "terminal.contextMenu.journalScreenshot" -> MainWindow.effectiveAccelerator("menu.tools.journalScreenshot", null);
+            case "menu.view.menuBar", "menu.view.timestamps" -> MainWindow.effectiveAccelerator(key, null);
+            default -> null;
+        };
+        return KeymapSupport.shortcutLabel(label, shortcut);
+    }
+
+    private static @Nullable KeyCombination firstShortcut(com.sithtermfx.ui.TerminalActionPresentation action) {
+        return action.getKeyCombinations().stream().findFirst().orElse(null);
+    }
+
     /** The application's global settings; null (or an exception) while there is no application. */
     private static GlobalSettings readGlobalSettings() {
         var gsm = KorTTYApplication.getInstance().getGlobalSettingsManager();
@@ -10236,11 +10280,11 @@ public class TerminalView extends BorderPane {
             case NAVIGATION -> {
                 boolean available = shellIntegration.canNavigate(widget);
                 javafx.scene.control.MenuItem previous = new javafx.scene.control.MenuItem(
-                    I18n.get("terminal.contextMenu.shellIntegration.previousPrompt"));
+                    terminalContextMenuLabel(widget, "terminal.contextMenu.shellIntegration.previousPrompt"));
                 previous.setOnAction(e -> shellIntegration.jump(widget, PromptNavigator.Direction.PREVIOUS));
                 previous.setDisable(!available);
                 javafx.scene.control.MenuItem next = new javafx.scene.control.MenuItem(
-                    I18n.get("terminal.contextMenu.shellIntegration.nextPrompt"));
+                    terminalContextMenuLabel(widget, "terminal.contextMenu.shellIntegration.nextPrompt"));
                 next.setOnAction(e -> shellIntegration.jump(widget, PromptNavigator.Direction.NEXT));
                 next.setDisable(!available);
                 boolean outputAvailable = available && shellIntegration.hasFinishedCommand(widget);
