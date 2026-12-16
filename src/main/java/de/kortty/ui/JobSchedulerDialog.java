@@ -27,7 +27,6 @@ import de.kortty.security.EncryptionService;
 import de.kortty.security.MasterPasswordManager;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -76,7 +75,6 @@ import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Modality;
-import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
@@ -215,7 +213,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private FilteredList<JobJournalEntry> filteredJournal;
     private final List<String> selectedConnectionIds = new ArrayList<>();
     private final List<String> selectedGroupNames = new ArrayList<>();
-    private final PauseTransition geometrySaveDelay = new PauseTransition(Duration.millis(500));
     private final PauseTransition journalDividerSaveDelay = new PauseTransition(Duration.millis(500));
 
     private ScheduledJob selectedJob;
@@ -234,7 +231,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private TextArea journalDetailArea;
     private Button openSessionJournalButton;
     private String loadedEncryptedArchivePassword;
-    private boolean geometryListenersInstalled;
     private boolean updatingWeekdaySelection;
     private boolean suppressJobSelectionLoad;
 
@@ -332,7 +328,8 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         getDialogPane().setPrefSize(DEFAULT_DIALOG_WIDTH, DEFAULT_DIALOG_HEIGHT);
         getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         buildUi();
-        restoreGeometry();
+        DialogGeometrySupport.restoreWithSettledTracking(this, GlobalSettings::getJobSchedulerDialogGeometry,
+            this::saveGeometry);
         schedulerService.addListener(this::refreshLater);
         setOnCloseRequest(event -> {
             saveGeometry();
@@ -342,7 +339,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
             saveGeometry();
             schedulerService.removeListener(this::refreshLater);
         });
-        setOnShown(event -> installGeometryPersistence());
         refresh();
     }
 
@@ -2799,29 +2795,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private VBox padded(VBox box) {
         box.setPadding(new Insets(12));
         return box;
-    }
-
-    private void restoreGeometry() {
-        DialogGeometrySupport.restore(this, settings -> settings.getJobSchedulerDialogGeometry());
-    }
-
-    private void installGeometryPersistence() {
-        if (geometryListenersInstalled) {
-            return;
-        }
-        Window window = getDialogPane().getScene() != null ? getDialogPane().getScene().getWindow() : null;
-        if (!(window instanceof Stage stage)) {
-            return;
-        }
-        geometryListenersInstalled = true;
-        geometrySaveDelay.setOnFinished(event -> saveGeometry());
-        ChangeListener<Number> numberListener = (observable, oldValue, newValue) -> geometrySaveDelay.playFromStart();
-        ChangeListener<Boolean> booleanListener = (observable, oldValue, newValue) -> geometrySaveDelay.playFromStart();
-        stage.xProperty().addListener(numberListener);
-        stage.yProperty().addListener(numberListener);
-        stage.widthProperty().addListener(numberListener);
-        stage.heightProperty().addListener(numberListener);
-        stage.maximizedProperty().addListener(booleanListener);
     }
 
     private void saveGeometry() {

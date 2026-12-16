@@ -77,6 +77,8 @@ public final class DialogGeometrySupport {
     /** Set when another party places the window: the stored geometry is then not applied on show. */
     private static final String SUPPRESS_RESTORE_KEY = "kortty.dialogGeometry.suppressRestore";
 
+    private static final String SETTLED_TRACKING_KEY = "kortty.dialogGeometry.settledTracking";
+
     private DialogGeometrySupport() {
     }
 
@@ -86,6 +88,10 @@ public final class DialogGeometrySupport {
      * so the first close of a never-positioned dialog still records something.
      */
     public static void restore(Dialog<?> dialog, WindowGeometry geometry) {
+        restore(dialog, geometry, DialogGeometrySupport::track);
+    }
+
+    private static void restore(Dialog<?> dialog, WindowGeometry geometry, BiConsumer<Dialog<?>, Stage> tracker) {
         manageExplicitly(dialog);
         WindowGeometry usable = sanitize(geometry, visualScreenBounds());
         // A remembered size was measured against the UI font scale in effect at the time. After a
@@ -98,6 +104,9 @@ public final class DialogGeometrySupport {
             dialog.getDialogPane().getProperties().put(DialogContentFit.SIZE_RESTORED_KEY, Boolean.TRUE);
         }
         dialog.addEventHandler(DialogEvent.DIALOG_SHOWN, event -> {
+            if (isHostedInTab(dialog)) {
+                return;
+            }
             Window window = dialog.getDialogPane().getScene() != null
                 ? dialog.getDialogPane().getScene().getWindow() : null;
             if (!(window instanceof Stage stage)) {
@@ -112,7 +121,7 @@ public final class DialogGeometrySupport {
                     stage.setX(usable.getX());
                     stage.setY(usable.getY());
                 }
-                track(dialog, stage);
+                tracker.accept(dialog, stage);
             });
         });
     }
@@ -155,9 +164,24 @@ public final class DialogGeometrySupport {
      * designed size.
      */
     public static void restore(Dialog<?> dialog, Function<GlobalSettings, WindowGeometry> getter) {
-        dialog.getDialogPane().getProperties().put(EXPLICIT_KEY, Boolean.TRUE);
+        restore(dialog, configuredGeometry(getter));
+    }
+
+    /** Restores the stored bounds and runs {@code onSettled} after a normal move or resize. */
+    static void restoreWithSettledTracking(Dialog<?> dialog, Function<GlobalSettings, WindowGeometry> getter,
+                                           Runnable onSettled) {
+        restore(dialog, configuredGeometry(getter), (shownDialog, stage) -> {
+            if (Boolean.TRUE.equals(stage.getProperties().put(SETTLED_TRACKING_KEY, Boolean.TRUE))) {
+                recordNormalBounds(shownDialog, stage);
+            } else {
+                trackSettledBounds(shownDialog, stage, onSettled);
+            }
+        });
+    }
+
+    private static WindowGeometry configuredGeometry(Function<GlobalSettings, WindowGeometry> getter) {
         GlobalSettings settings = settings();
-        restore(dialog, settings != null ? getter.apply(settings) : null);
+        return settings != null ? getter.apply(settings) : null;
     }
 
     /**
