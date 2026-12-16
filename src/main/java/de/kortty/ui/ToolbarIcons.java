@@ -90,6 +90,7 @@ final class ToolbarIcons {
             case "sftp" -> teal("M3 7 V5 Q3 3 5 3 H10 L13 6 H19 Q21 6 21 8 V19 Q21 21 19 21 H5 Q3 21 3 19 Z", "M7 11 H17 L14 8 M17 16 H7 L10 19");
             case "ai" -> new Glyph("M9 4 Q5 2 5 7 Q1 8 4 12 Q1 16 5 18 Q5 23 10 20 M15 4 Q19 2 19 7 Q23 8 20 12 Q23 16 19 18 Q19 23 14 20", "M12 3 V21 M8 8 H12 M12 15 H17 M8 17 V13 H12 M16 6 V10 H12", "#a56ae6");
             case "jobs" -> new Glyph("M12 21 H5 Q3 21 3 19 V6 Q3 4 5 4 H18 Q20 4 20 6 V10 M3 9 H20 M7 2 V6 M16 2 V6 M7 13 H9 M7 17 H9 M16 12 A5 5 0 1 0 16.01 12", "M17 15 V18 H20", "#dc9825");
+            case "sessionProcesses" -> teal("M3 4 H21 V18 H3 Z M9 21 H15 M12 18 V21", "M6 11 H9 L11 8 L14 14 L16 11 H18");
             case "journal", "logging" -> teal("M7 3 H20 V21 H7 Q4 21 4 18 V6 Q4 3 7 3 Z M8 3 V21 M2 7 H5 M2 12 H5 M2 17 H5", "M13 3 V11 L16 9 L19 11 V3");
             case "gear" -> blue("M9 3 H15 L16 6 L19 5 L22 10 L19 12 L22 14 L19 19 L16 18 L15 21 H9 L8 18 L5 19 L2 14 L5 12 L2 10 L5 5 L8 6 Z", "M12 8 A4 4 0 1 0 12.01 8");
             case "server" -> blue("M5 3 H19 Q21 3 21 5 V9 Q21 11 19 11 H5 Q3 11 3 9 V5 Q3 3 5 3 M5 13 H19 Q21 13 21 15 V19 Q21 21 19 21 H5 Q3 21 3 19 V15 Q3 13 5 13", "M16 7 H17 M16 17 H17");

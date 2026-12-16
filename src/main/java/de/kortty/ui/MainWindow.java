@@ -2108,7 +2108,11 @@ public class MainWindow {
         });
         ClosedWindowMenuRouter.ownWindowOnly(sendBreak);
 
-        connectionsMenu.getItems().addAll(quickConnect, manageConnections,
+        // Keep the action ID used by saved keyboard shortcuts.
+        MenuItem sessionProcesses = menuItem("menu.tools.sessionProcesses");
+        sessionProcesses.setOnAction(e -> showSessionProcesses());
+
+        connectionsMenu.getItems().addAll(quickConnect, manageConnections, sessionProcesses,
             new SeparatorMenuItem(), importConnections, exportConnections,
             new SeparatorMenuItem(), sftpClient, sftpHere,
             new SeparatorMenuItem(), sendBreak);
@@ -2297,9 +2301,6 @@ public class MainWindow {
             lockByPolicy(journalScreenshot);
         }
 
-        MenuItem sessionProcesses = menuItem("menu.tools.sessionProcesses");
-        sessionProcesses.setOnAction(e -> showSessionProcesses());
-
         MenuItem asciiArt = menuItem("menu.tools.asciiArt");
         asciiArt.setAccelerator(new KeyCodeCombination(KeyCode.A, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN));
         asciiArt.setOnAction(e -> showAsciiArtBanner());
@@ -2318,8 +2319,6 @@ public class MainWindow {
             sessionJournals,
             toggleSessionJournal,
             journalScreenshot,
-            new SeparatorMenuItem(),
-            sessionProcesses,
             new SeparatorMenuItem(),
             asciiArt);
         return toolsMenu;
@@ -14397,7 +14396,7 @@ public class MainWindow {
         }
     }
 
-    /** Tools › Session Processes: the session workers running now, with their figures. */
+    /** Connections › Session Processes: the session workers running now, with their figures. */
     private void showSessionProcesses() {
         Telemetry.track(TelemetryEvents.TOOL_OPENED, Map.of("tool", "session_processes"));
         try {

@@ -41,6 +41,7 @@ final class ToolbarCatalog {
         if (actions.find("toolbar.gitBash").isPresent()) {
             result.add(Entry.action("toolbar.gitBash", Section.TERMINAL));
         }
+        result.add(Entry.action("menu.tools.sessionProcesses", Section.TOOLS));
         result.add(Entry.action("menu.settings.global", Section.SETTINGS));
         for (SettingsSection section : SettingsSection.values()) {
             if (result.stream().noneMatch(entry -> entry.target().equals(section.actionId()))) {
@@ -113,6 +114,7 @@ final class ToolbarCatalog {
             case "menu.tools.aiManager" -> "ai";
             case "menu.tools.jobScheduler" -> "jobs";
             case "menu.tools.sessionJournals" -> "journal";
+            case "menu.tools.sessionProcesses" -> "sessionProcesses";
             case "menu.tools.videoManager" -> "video";
             case "menu.tools.logfileManager" -> "logfile";
             default -> "gear";
