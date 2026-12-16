@@ -34,7 +34,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Tools › Session Processes: every session worker that runs now, with its connection, process id,
+ * Connections › Session Processes: every session worker that runs now, with its connection, process id,
  * isolation, memory, CPU and running time, refreshed every two seconds. A worker can be ended from
  * here; its tab then reports the connection as lost and offers a reconnect. A row whose worker keeps
  * a CPU core busy is marked.

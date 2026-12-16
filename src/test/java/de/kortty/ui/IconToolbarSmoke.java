@@ -8,6 +8,7 @@ import de.kortty.model.IconToolbarSettings.Entry;
 import de.kortty.model.IconToolbarSettings.Kind;
 import de.kortty.model.IconToolbarSettings.Section;
 import de.kortty.model.ServerConnection;
+import de.kortty.ui.actions.MenuActionHarvester;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,6 +22,7 @@ import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.Menu;
 import javafx.scene.control.TabPane;
 import javafx.stage.Stage;
 import javax.imageio.ImageIO;
@@ -88,6 +90,7 @@ public final class IconToolbarSmoke {
         snapshot(root, output.resolve("main-window.png"));
         snapshot(toolbar, output.resolve("normal.png"));
         checkMenuBarToggle(stage, toolbar, output);
+        String sessionProcessesLabel = checkSessionProcessesMenu(stage, output);
         logfileManager.fire();
         Stage logfileWindow = javafx.stage.Window.getWindows().stream().filter(Stage.class::isInstance)
             .map(Stage.class::cast).filter(window -> I18n.get("logfile.manager.title").equals(window.getTitle()))
@@ -98,6 +101,16 @@ public final class IconToolbarSmoke {
         int initialTabs = ((TabPane) root.lookup(".tab-pane")).getTabs().size();
         toolbar.beginEditing();
         layout(root);
+        Button sessionProcesses = toolbar.lookupAll(".toolbar-catalog-action").stream()
+            .map(Button.class::cast)
+            .filter(button -> sessionProcessesLabel.equals(button.getAccessibleText()))
+            .findFirst().orElseThrow();
+        check(sessionProcesses.getGraphic() != null, "Catalog renders the Session Processes icon");
+        sessionProcesses.fire();
+        layout(root);
+        check(toolbar.lookupAll(".toolbar-action").stream().map(Button.class::cast)
+            .anyMatch(button -> sessionProcesses.getAccessibleText().equals(button.getAccessibleText())),
+            "Catalog adds Session Processes to the action row");
         snapshot(toolbar, output.resolve("customize.png"));
         checkCatalogRows(stage, toolbar);
         snapshot(toolbar, output.resolve("settings-customize.png"));
@@ -109,6 +122,22 @@ public final class IconToolbarSmoke {
             .toList().forEach(javafx.stage.Window::hide);
         button(toolbar, I18n.get("toolbar.cancel")).fire();
         check(global.getIconToolbar().entries().size() == entries.size(), "Cancel preserves layout");
+
+        var withSessionProcesses = new IconToolbarSettings();
+        var sessionProcessesEntry = Entry.action("menu.tools.sessionProcesses", Section.TOOLS);
+        var withSessionProcessesEntries = new ArrayList<>(entries);
+        withSessionProcessesEntries.add(sessionProcessesEntry);
+        withSessionProcesses.setEntries(withSessionProcessesEntries);
+        toolbar.reload(withSessionProcesses);
+        layout(root);
+        Button processButton = (Button) toolbar.lookup("#toolbar-entry-" + sessionProcessesEntry.id());
+        check(processButton != null && !processButton.isDisabled(), "Session Processes button is enabled");
+        processButton.fire();
+        Stage processesWindow = javafx.stage.Window.getWindows().stream().filter(Stage.class::isInstance)
+            .map(Stage.class::cast).filter(window -> I18n.get("sessionProcesses.title").equals(window.getTitle()))
+            .findFirst().orElseThrow(() -> new AssertionError("Toolbar opens Session Processes"));
+        processesWindow.close();
+        toolbar.reload(configuration);
 
         // Settings navigation uses identities, even after the tabs are reordered.
         SettingsDialog dialog = new SettingsDialog(stage, app, app.getConfigManager(), global,
@@ -363,6 +392,29 @@ public final class IconToolbarSmoke {
             .filter(javafx.scene.control.MenuBar.class::isInstance)
             .map(javafx.scene.control.MenuBar.class::cast).filter(bar -> !bar.isUseSystemMenuBar())
             .findFirst().orElseThrow();
+    }
+
+    private static String checkSessionProcessesMenu(Stage stage, Path output) throws Exception {
+        var menus = windowMenuBar(stage).getMenus();
+        Menu connections = menus.stream().filter(menu -> I18n.get("menu.connections").equals(menu.getText()))
+            .findFirst().orElseThrow();
+        Menu tools = menus.stream().filter(menu -> I18n.get("menu.tools").equals(menu.getText()))
+            .findFirst().orElseThrow();
+        String label = I18n.get("menu.tools.sessionProcesses");
+        var item = connections.getItems().stream().filter(entry -> label.equals(entry.getText()))
+            .findFirst().orElseThrow(() -> new AssertionError("Connections contains Session Processes"));
+        check(tools.getItems().stream().noneMatch(entry -> label.equals(entry.getText())),
+            "Tools no longer contains Session Processes");
+
+        tools.show();
+        try {
+            Parent popup = tools.getItems().getFirst().getStyleableNode().getScene().getRoot();
+            layout(popup);
+            snapshot(popup, output.resolve("menu-tools.png"));
+        } finally {
+            tools.hide();
+        }
+        return MenuActionHarvester.displayLabel(item);
     }
 
     private static void checkMenuBarToggle(Stage stage, IconToolbar toolbar, Path output) throws Exception {

@@ -6,6 +6,7 @@ What changed in the current release. The version this guide was built for is sho
 
 ### Terminal
 
+- **Session Processes…** moved to **Connections** and is available as a button in the toolbar customization catalog.
 - Terminal tabs show numbered connection attempts only after the first connection attempt fails.
 - **Find in All Terminals…** searches visible output and retained scrollback across open windows, tabs and split panes. Press ++ctrl+shift+comma++ (++cmd+shift+comma++ on macOS) and select a result to jump to it.
 - Jumping to a shell prompt refreshes the terminal scrollbar first, so it reaches the correct prompt even when a redraw is pending.

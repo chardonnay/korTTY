@@ -47,6 +47,8 @@ When an older saved toolbar layout is loaded for the first time, korTTY automati
 
 Right-click the toolbar and choose **Customize toolbar…**. Both rows appear as editable destinations, including a row you have hidden, and a catalog opens underneath them, filtered by the name you type in its search field, with room for at least two complete button rows, including wrapped labels. Catalog buttons wrap at spaces or hyphens and widen for words that would otherwise be cut off. Finishing or cancelling customization restores each row’s saved visibility. Choose **Actions**, **Settings** or **Connections** in its category list. Click a catalog button to append it to its default section, or drag it to the desired position. The Settings category offers one shortcut for each main tab of Global Settings. **Add connection** opens the Connections category, populated from the Connection Manager. **Separator** adds a movable divider.
 
+Add **Session Processes…** from the **Actions** catalog to open the [session process list](../features/session-isolation.md#ssh-sessions-in-a-session-worker) directly from the action toolbar.
+
 ![Inline icon toolbar customization](../assets/screenshots/main/icon-toolbar-customize.png)
 
 Drag an existing button to move it. Click or right-click it for **Remove button**, **Move left**, **Move right** and **Move to section**. With an editable button focused, ++alt+left++ / ++alt+right++ moves it and ++delete++ or ++backspace++ removes it. Actions can move among the three task sections; saved server and group buttons stay in the connection row. In this mode, clicking a destination button never starts its action or a connection.
