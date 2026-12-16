@@ -4,6 +4,8 @@ import de.kortty.KorTTYApplication;
 import de.kortty.core.GlobalSettingsManager;
 import de.kortty.model.GlobalSettings;
 import de.kortty.model.WindowGeometry;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogEvent;
@@ -14,6 +16,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -59,7 +63,7 @@ public final class DialogGeometrySupport {
     private static final double FILL_TOLERANCE = 2;
 
     /** How long window events must be quiet before the geometry is recorded. */
-    private static final double SETTLE_MILLIS = 150;
+    private static final long SETTLE_MILLIS = 150;
 
     /** Explicit per-dialog geometry fields take precedence over automatic named persistence. */
     private static final String EXPLICIT_KEY = "kortty.dialogGeometry.explicit";
@@ -82,7 +86,7 @@ public final class DialogGeometrySupport {
      * so the first close of a never-positioned dialog still records something.
      */
     public static void restore(Dialog<?> dialog, WindowGeometry geometry) {
-        dialog.getDialogPane().getProperties().put(EXPLICIT_KEY, Boolean.TRUE);
+        manageExplicitly(dialog);
         WindowGeometry usable = sanitize(geometry, visualScreenBounds());
         // A remembered size was measured against the UI font scale in effect at the time. After a
         // scale change it is the wrong size — too tight for larger text, needlessly roomy for
@@ -111,6 +115,10 @@ public final class DialogGeometrySupport {
                 track(dialog, stage);
             });
         });
+    }
+
+    static void manageExplicitly(Dialog<?> dialog) {
+        dialog.getDialogPane().getProperties().put(EXPLICIT_KEY, Boolean.TRUE);
     }
 
     /**
@@ -354,27 +362,10 @@ public final class DialogGeometrySupport {
      * state.</p>
      */
     private static void track(Dialog<?> dialog, Stage stage) {
-        Runnable record = () -> {
-            if (!isNormalState(stage.isMaximized(), stage.isFullScreen(), stage.isIconified())) {
-                return;
-            }
-            WindowGeometry current = read(stage);
-            if (current == null) {
-                return;
-            }
-            // The maximized flag is not reliable everywhere (macOS clears it while the zoom
-            // animation runs and may keep it cleared): a window that exactly fills a screen is
-            // treated as maximized too, once there is a normal geometry to fall back to.
-            if (dialog.getDialogPane().getProperties().get(TRACKED_KEY) instanceof WindowGeometry
-                && fillsScreen(current, visualScreenBounds())) {
-                return;
-            }
-            dialog.getDialogPane().getProperties().put(TRACKED_KEY, current);
-        };
-        record.run();
+        recordNormalBounds(dialog, stage);
         javafx.animation.PauseTransition settle =
             new javafx.animation.PauseTransition(javafx.util.Duration.millis(SETTLE_MILLIS));
-        settle.setOnFinished(event -> record.run());
+        settle.setOnFinished(event -> recordNormalBounds(dialog, stage));
         javafx.beans.InvalidationListener changed = obs -> settle.playFromStart();
         stage.xProperty().addListener(changed);
         stage.yProperty().addListener(changed);
@@ -383,6 +374,75 @@ public final class DialogGeometrySupport {
         stage.maximizedProperty().addListener(changed);
         stage.iconifiedProperty().addListener(changed);
         stage.fullScreenProperty().addListener(changed);
+    }
+
+    /**
+     * Captures and persists together after native bounds notifications settle, without keeping
+     * the JavaFX animation pulse running during a drag. There is at most one pending check.
+     */
+    static void trackSettledBounds(Dialog<?> dialog, Stage stage, Runnable onSettled) {
+        class SettledBounds {
+            private long lastChange;
+            private boolean pending;
+
+            void changed() {
+                lastChange = System.nanoTime();
+                if (!pending) {
+                    pending = true;
+                    schedule(TimeUnit.MILLISECONDS.toNanos(SETTLE_MILLIS));
+                }
+            }
+
+            private void schedule(long delayNanos) {
+                CompletableFuture.delayedExecutor(delayNanos, TimeUnit.NANOSECONDS)
+                    .execute(() -> Platform.runLater(this::check));
+            }
+
+            private void check() {
+                if (!stage.isShowing()) {
+                    pending = false;
+                    return;
+                }
+                long remaining = TimeUnit.MILLISECONDS.toNanos(SETTLE_MILLIS) - (System.nanoTime() - lastChange);
+                if (remaining > 0) {
+                    schedule(remaining);
+                    return;
+                }
+                pending = false;
+                if (recordNormalBounds(dialog, stage)) {
+                    onSettled.run();
+                }
+            }
+        }
+
+        recordNormalBounds(dialog, stage);
+        SettledBounds settle = new SettledBounds();
+        ChangeListener<Object> changed = (obs, oldValue, newValue) -> settle.changed();
+        stage.xProperty().addListener(changed);
+        stage.yProperty().addListener(changed);
+        stage.widthProperty().addListener(changed);
+        stage.heightProperty().addListener(changed);
+        stage.maximizedProperty().addListener(changed);
+        stage.iconifiedProperty().addListener(changed);
+        stage.fullScreenProperty().addListener(changed);
+    }
+
+    private static boolean recordNormalBounds(Dialog<?> dialog, Stage stage) {
+        if (!isNormalState(stage.isMaximized(), stage.isFullScreen(), stage.isIconified())) {
+            return false;
+        }
+        WindowGeometry current = read(stage);
+        if (current == null) {
+            return false;
+        }
+        // macOS may clear the maximized flag during zoom. Keep the last normal bounds if the
+        // current bounds fill the screen even though the window reports a normal state.
+        if (dialog.getDialogPane().getProperties().get(TRACKED_KEY) instanceof WindowGeometry
+            && fillsScreen(current, visualScreenBounds())) {
+            return false;
+        }
+        dialog.getDialogPane().getProperties().put(TRACKED_KEY, current);
+        return true;
     }
 
     /**

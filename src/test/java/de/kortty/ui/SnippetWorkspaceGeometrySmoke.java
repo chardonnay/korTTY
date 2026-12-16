@@ -11,7 +11,6 @@ import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
-import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 import javafx.util.Duration;
 
@@ -29,7 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Reproduces "the Snippet Manager window does not remember its size and position": the REAL
- * application wiring (KorTTYApplication settings, MainWindow.showSnippetWorkspace in window mode, a
+ * application wiring (KorTTYApplication settings, MainWindow.openSnippetWorkspaceWindow, a
  * restored pinned editor tab with the analysis panel open), a distinctive geometry set through the
  * stage the way a drag would, the real close path, a settings flush, then a fresh open (and one
  * after an application restart, i.e. settings reloaded from the XML file) that must come back at the
@@ -76,7 +75,7 @@ public final class SnippetWorkspaceGeometrySmoke {
 
     private static KorTTYApplication app;
     private static MainWindow window;
-    private static Stage mainStage;
+    private static SnippetWorkspaceDialog workspace;
     private static Rectangle2D target;
     private static final AtomicReference<String> FAILURE = new AtomicReference<>();
 
@@ -122,7 +121,7 @@ public final class SnippetWorkspaceGeometrySmoke {
             Math.min(Integer.parseInt(System.getenv().getOrDefault("SMOKE_H", "900")), screen.getHeight() - 160));
         System.out.println("target: " + target);
 
-        mainStage = new Stage();
+        Stage mainStage = new Stage();
         window = new MainWindow(mainStage);
         window.show();
         mainStage.setX(screen.getMinX() + 20);
@@ -134,10 +133,13 @@ public final class SnippetWorkspaceGeometrySmoke {
             delays.add(delay);
             steps.add(action);
         };
-        then.accept(1500L, () -> window.showSnippetWorkspace(null));
+        then.accept(1500L, () -> workspace = window.openSnippetWorkspaceWindow());
         then.accept(3000L, () -> report("first open (defaults)"));
         then.accept(100L, () -> applyTarget());
-        then.accept(1500L, () -> report("after user resize/move"));
+        then.accept(1500L, () -> {
+            report("after user resize/move");
+            assertStoredTarget("while the window is still open");
+        });
         // Closing while maximized must still remember the normal bounds the user chose.
         then.accept(100L, () -> {
             Stage ws = workspaceStage();
@@ -152,7 +154,7 @@ public final class SnippetWorkspaceGeometrySmoke {
         then.accept(1500L, () -> report("maximized"));
         then.accept(100L, () -> closeWorkspace());
         then.accept(800L, () -> flushAndReport("after close + flush"));
-        then.accept(100L, () -> window.showSnippetWorkspace(null));
+        then.accept(100L, () -> workspace = window.openSnippetWorkspaceWindow());
         then.accept(3000L, () -> {
             report("reopened");
             assertTarget("reopen in the same session");
@@ -167,7 +169,7 @@ public final class SnippetWorkspaceGeometrySmoke {
                 throw new IllegalStateException(e);
             }
         });
-        then.accept(100L, () -> window.showSnippetWorkspace(null));
+        then.accept(100L, () -> workspace = window.openSnippetWorkspaceWindow());
         then.accept(3000L, () -> {
             report("reopened after restart");
             assertTarget("reopen after restart");
@@ -205,13 +207,17 @@ public final class SnippetWorkspaceGeometrySmoke {
     }
 
     private static Stage workspaceStage() {
-        for (Window w : Window.getWindows()) {
-            if (w instanceof Stage s && s != mainStage && s.isShowing() && s.getOwner() == mainStage
-                && s.getScene() != null && s.getScene().getRoot() instanceof javafx.scene.control.DialogPane) {
-                return s;
-            }
+        return workspace != null && workspace.hostWindow() instanceof Stage stage && stage.isShowing() ? stage : null;
+    }
+
+    private static void assertStoredTarget(String what) {
+        WindowGeometry geometry = app.getGlobalSettingsManager().getSettings().getSnippetManagerGeometry();
+        if (geometry == null || Math.abs(geometry.getX() - target.getMinX()) > TOLERANCE
+            || Math.abs(geometry.getY() - target.getMinY()) > TOLERANCE
+            || Math.abs(geometry.getWidth() - target.getWidth()) > TOLERANCE
+            || Math.abs(geometry.getHeight() - target.getHeight()) > TOLERANCE) {
+            throw new IllegalStateException(what + ": expected " + target + ", stored " + stored());
         }
-        return null;
     }
 
     private static void report(String label) {

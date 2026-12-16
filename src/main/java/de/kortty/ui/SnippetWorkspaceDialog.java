@@ -1168,10 +1168,7 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
      * or a crash keeps it too. A hosted workspace shares the main window and stores nothing.
      */
     private void installGeometryPersistence() {
-        // Marks the geometry as handled here, which turns the class-keyed automatic persistence off.
-        // Its DIALOG_SHOWN handler also starts the live tracking (which ignores a maximized or
-        // minimized window, so the last normal bounds are what a later close stores).
-        DialogGeometrySupport.restore(this, (WindowGeometry) null);
+        DialogGeometrySupport.manageExplicitly(this);
         addEventHandler(DialogEvent.DIALOG_SHOWING, event -> {
             WindowGeometry stored = storedGeometry();
             if (stored != null && !isHostedInTab() && DialogGeometrySupport.uiFontScaleMatchesStoredGeometry()) {
@@ -1197,21 +1194,9 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
                 stage.setX(stored.getX());
                 stage.setY(stored.getY());
             }
-            geometrySaveDelay.setOnFinished(done -> persistGeometry());
-            javafx.beans.InvalidationListener changed = obs -> {
-                if (!tornDown) {
-                    geometrySaveDelay.playFromStart();
-                }
-            };
-            stage.xProperty().addListener(changed);
-            stage.yProperty().addListener(changed);
-            stage.widthProperty().addListener(changed);
-            stage.heightProperty().addListener(changed);
+            DialogGeometrySupport.trackSettledBounds(this, stage, this::persistGeometry);
         });
     }
-
-    private final javafx.animation.PauseTransition geometrySaveDelay =
-        new javafx.animation.PauseTransition(javafx.util.Duration.millis(600));
 
     private static WindowGeometry storedGeometry() {
         GlobalSettings settings = currentSettings();
@@ -1235,7 +1220,6 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
     }
 
     private void persistGeometry() {
-        geometrySaveDelay.stop();
         if (isHostedInTab()) {
             return;
         }
