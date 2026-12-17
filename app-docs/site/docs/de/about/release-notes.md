@@ -2,19 +2,12 @@
 
 Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anleitung erstellt wurde, steht in der Fußzeile.
 
-## v2.28.0
+## v2.28.1
 
 ### Terminal
 
 - **Sitzungsprozesse…** befindet sich jetzt unter **Verbindungen** und lässt sich als Schaltfläche zur Icon-Leiste hinzufügen.
 - Terminal-Tabs zeigen die Nummer des Verbindungsversuchs erst an, wenn der erste Versuch fehlschlägt.
-- **In allen Terminals suchen…** durchsucht den aktuellen Bildschirminhalt und den vorhandenen Scrollback in offenen Fenstern, Tabs und geteilten Terminalbereichen. Drücken Sie ++ctrl+shift+comma++ (++cmd+shift+comma++ unter macOS) und wählen Sie einen Treffer aus, um dorthin zu springen.
-- Beim Sprung zu einer Shell-Eingabeaufforderung aktualisiert korTTY zuerst die Bildlaufleiste. So erreichen Sie die richtige Eingabeaufforderung auch dann, wenn die Anzeige noch aktualisiert wird.
-- Unter macOS verwendet korTTY einen alternativen Aktualisierungstimer, um die Reaktionsfähigkeit der Fenster aufrechtzuerhalten, wenn der native Anzeigetimer stehen bleibt.
-
-### Mosh
-
-- In isolierten Mosh-Sitzungen gehen keine Tastatureingaben mehr verloren.
 
 ### KI-Manager
 
@@ -25,9 +18,13 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 - Unter **Globale Einstellungen → Tastatur** können Sie Tastenkürzel im Terminal-Kontextmenü und unter macOS auch in der Systemmenüleiste anzeigen.
 
+### Fenstergröße und -position
+
+- Der Snippet-Arbeitsbereich und die Aufgabenplanung speichern Fenstergröße und -position, sobald das Verschieben oder die Größenänderung abgeschlossen ist.
+
 ### Abhängigkeiten
 
-- SithTermFX wurde auf 1.2.9, mosh4j auf 2.0.4 und Bouncy Castle auf 1.87 aktualisiert.
+- Die mitgelieferte Formatter-Laufzeit verwendet jetzt Node.js 24.24.0 und Mosh verwendet Protobuf 4.37.0. Auch zip4j, JAXB und der Gradle Wrapper wurden aktualisiert.
 
 !!! info "Frühere Versionen"
     Frühere Versionen finden Sie auf der [GitHub-Releaseseite](https://github.com/chardonnay/korTTY/releases).

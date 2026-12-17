@@ -11,6 +11,22 @@ This file is not part of the documentation site — it is neither published nor 
 Releases older than the ones below are recorded in `RELEASE_NOTES.adoc` next to this file, and
 every version is also listed on the [GitHub releases page](https://github.com/chardonnay/korTTY/releases).
 
+## v2.28.0
+
+### Terminal
+
+- **Find in All Terminals…** searches visible output and retained scrollback across open windows, tabs and split panes. Press ++ctrl+shift+comma++ (++cmd+shift+comma++ on macOS) and select a result to jump to it.
+- Jumping to a shell prompt refreshes the terminal scrollbar first, so it reaches the correct prompt even when a redraw is pending.
+- On macOS, korTTY uses an alternate refresh timer to keep windows responsive when the native display timer stalls.
+
+### Mosh
+
+- Fixed dropped keystrokes in isolated Mosh sessions.
+
+### Dependencies
+
+- Updated SithTermFX to 1.2.9, mosh4j to 2.0.4 and Bouncy Castle to 1.87.
+
 ## v2.27.0
 
 ### Terminal and Dashboard
