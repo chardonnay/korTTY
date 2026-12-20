@@ -8518,7 +8518,10 @@ public class TerminalView extends BorderPane {
                 logger.warn("Could not check global retry setting: {}", e.getMessage());
             }
             
-            int retryCount = retriesEnabled ? connection.getRetryCount() : 1;
+            // A Windows elevation or alternate-account login requires interactive consent.
+            // Never reopen the OS sign-in prompt automatically when that attempt fails.
+            int retryCount = retriesEnabled && !connection.hasAlternateLocalShellIdentity()
+                ? connection.getRetryCount() : 1;
             if (retryCount <= 0) {
                 retryCount = retriesEnabled ? 4 : 1; // Default fallback
             }
@@ -8573,8 +8576,14 @@ public class TerminalView extends BorderPane {
                     }
 
                     // Create TtyConnector
-                    ttyConnector = createConnectorForConnection(connection, password);
-                    if (ttyConnector instanceof LocalShellTtyConnector localShell) {
+                    final TtyConnector monitoredConnector = createConnectorForConnection(connection, password);
+                    ttyConnector = monitoredConnector;
+                    if (cleanedUp) {
+                        monitoredConnector.close();
+                        if (ttyConnector == monitoredConnector) ttyConnector = null;
+                        return;
+                    }
+                    if (monitoredConnector instanceof LocalShellTtyConnector localShell) {
                         // A restored session's local shell starts in its saved directory, if it
                         // still exists (checked when the shell starts). Nothing is typed into it.
                         localShell.setRestoredStartDirectory(restoredWorkingDirectory.get());
@@ -8583,7 +8592,6 @@ public class TerminalView extends BorderPane {
                     // Register disconnect listener. It captures the connector it was registered
                     // for: a reconnect (or tab close) replaces/clears the connector, and the old
                     // session's teardown events must not repaint the tab as disconnected.
-                    final TtyConnector monitoredConnector = ttyConnector;
                     setConnectorDisconnectListener(monitoredConnector, (reason, wasError) -> {
                         if (monitoredConnector != ttyConnector) {
                             logger.info("Ignoring disconnect from replaced session: {} (wasError={})",
@@ -8607,8 +8615,12 @@ public class TerminalView extends BorderPane {
                     });
                     
                     // Connect based on selected protocol
-                    connected = connectConnector(ttyConnector);
-                    
+                    connected = connectConnector(monitoredConnector);
+
+                    if (cleanedUp || monitoredConnector != ttyConnector) {
+                        monitoredConnector.close();
+                        return;
+                    }
                     if (connected) {
                         // Used once: a later reconnect starts where the connection says.
                         restoredWorkingDirectory.set(null);

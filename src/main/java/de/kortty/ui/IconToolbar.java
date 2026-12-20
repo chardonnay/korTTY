@@ -69,6 +69,16 @@ final class IconToolbar extends VBox {
             menuBar.setSelected(menuBarState.checked());
             menuBar.setDisable(!menuBarState.enabled());
             menuBar.setOnAction(action -> catalog.run(menuBarAction));
+            Node target = event.getTarget() instanceof Node node ? node : null;
+            for (Node node = target; node != null && node != this; node = node.getParent()) {
+                if (node.getUserData() instanceof Entry administrator) {
+                    MenuItem launch = new MenuItem(I18n.get("toolbar.runAsAdministrator"));
+                    launch.setDisable(!catalog.describe(administrator).enabled());
+                    launch.setOnAction(action -> catalog.run(administrator));
+                    menu.getItems().addAll(launch, new SeparatorMenuItem());
+                    break;
+                }
+            }
             menu.getItems().addAll(customize, new SeparatorMenuItem(), actions, connections, menuBar);
             menu.show(this, event.getScreenX(), event.getScreenY());
             event.consume();
@@ -223,6 +233,8 @@ final class IconToolbar extends VBox {
         Tooltip tooltip = new Tooltip();
         button.setTooltip(tooltip);
         if (editor == null) {
+            Entry administrator = catalog.administratorAction(entry);
+            button.setUserData(administrator);
             Runnable update = () -> {
                 ToolbarCatalog.Presentation current = catalog.describe(entry);
                 button.setDisable(!current.enabled());
@@ -230,6 +242,7 @@ final class IconToolbar extends VBox {
                 button.pseudoClassStateChanged(CHECKED, current.checked());
                 if (entry.section() == Section.CONNECTIONS) button.setText(current.label());
                 tooltip.setText(current.label() + (current.shortcut().isBlank() ? "" : "\n" + current.shortcut())
+                    + (administrator == null ? "" : "\n" + I18n.get("toolbar.runAsAdministrator"))
                     + (current.enabled() ? "" : "\n" + I18n.get("toolbar.disabled")));
             };
             stateUpdates.add(update);

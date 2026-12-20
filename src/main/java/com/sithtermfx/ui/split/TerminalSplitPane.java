@@ -353,6 +353,7 @@ public class TerminalSplitPane extends StackPane {
     // mirror (BroadcastTargets.TypedMirror): set by routeKeyPressed, refined once the terminal saw
     // the key, used up by the KEY_TYPED. One key at a time on the FX thread.
     private @Nullable SithTermFxWidget typedMirrorPane;
+    private @Nullable SithTermFxWidget explicitControlKeyPane;
     private BroadcastTargets.TypedMirror typedMirror = BroadcastTargets.TypedMirror.PRINTABLE_ONLY;
 
     /** If set, called when user chooses "Reset" font size in context menu (e.g. to reset to connection/global default). */
@@ -647,6 +648,7 @@ public class TerminalSplitPane extends StackPane {
      */
     private void routeKeyPressed(@NotNull SithTermFxWidget widget, @NotNull KeyEvent event) {
         // Until this key is known to reach the pane's program, its KEY_TYPED mirrors no control character.
+        explicitControlKeyPane = null;
         typedMirrorPane = widget;
         typedMirror = BroadcastTargets.TypedMirror.PRINTABLE_ONLY;
         if (event.isConsumed()) {
@@ -654,6 +656,14 @@ public class TerminalSplitPane extends StackPane {
         }
         if (!isTerminalKeyTarget(widget, event.getTarget())) {
             // The find bar handles its own keys; Enter there must not run a command in the other panes.
+            return;
+        }
+        byte[] control = TerminalNavigationKeys.windowsControlSequence(event);
+        if (control != null && !runsPaneAction(widget, event) && sendToPane(widget, control)) {
+            explicitControlKeyPane = widget;
+            typedMirror = BroadcastTargets.TypedMirror.NONE;
+            broadcastToOthers(widget, target -> control.clone());
+            event.consume();
             return;
         }
         if (!TerminalNavigationKeys.isNavigationKey(event.getCode())) {
@@ -950,6 +960,12 @@ public class TerminalSplitPane extends StackPane {
         var widgetPane = widget.getPane();
         
         widgetPane.addEventFilter(KeyEvent.KEY_TYPED, event -> {
+            if (explicitControlKeyPane == widget) {
+                explicitControlKeyPane = null;
+                typedMirrorPane = null;
+                event.consume();
+                return;
+            }
             String character = event.getCharacter();
             // Used up by every KEY_TYPED, mirrored or not, so it never applies to a later key.
             boolean typedByPane = character != null && !character.isEmpty()

@@ -53,6 +53,10 @@ public class ServerConnection {
     @XmlElement
     private String localShellWorkingDirectory;
 
+    /** Launch identity is session-only and must never be serialized or exported. */
+    private transient de.kortty.core.WindowsLocalShellLauncher.Identity localShellIdentity;
+    private transient String localShellAccount;
+
     /**
      * For LOCAL_SHELL connections: start bash, zsh or fish with korTTY's shell-integration wrapper,
      * which runs the user's own startup files and then the shell-integration snippet. Opt-in; null
@@ -284,6 +288,8 @@ public class ServerConnection {
      */
     public static ServerConnection copyForAuth(ServerConnection source) {
         ServerConnection c = new ServerConnection();
+        c.localShellIdentity = source.localShellIdentity;
+        c.localShellAccount = source.localShellAccount;
         c.id = source.id;
         c.name = source.name;
         c.host = source.host;
@@ -658,6 +664,25 @@ public class ServerConnection {
 
     public void setLocalShellCommand(String localShellCommand) {
         this.localShellCommand = localShellCommand;
+    }
+
+    public de.kortty.core.WindowsLocalShellLauncher.Identity getLocalShellIdentity() {
+        return localShellIdentity != null ? localShellIdentity
+            : de.kortty.core.WindowsLocalShellLauncher.Identity.CURRENT_USER;
+    }
+
+    public boolean hasAlternateLocalShellIdentity() {
+        return isLocalShell() && getLocalShellIdentity()
+            != de.kortty.core.WindowsLocalShellLauncher.Identity.CURRENT_USER;
+    }
+
+    public String getLocalShellAccount() {
+        return localShellAccount;
+    }
+
+    public void setLocalShellIdentity(de.kortty.core.WindowsLocalShellLauncher.Identity identity, String account) {
+        this.localShellIdentity = identity;
+        this.localShellAccount = account;
     }
 
     public String getLocalShellWorkingDirectory() {
