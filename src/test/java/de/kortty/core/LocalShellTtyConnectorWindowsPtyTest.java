@@ -107,16 +107,10 @@ class LocalShellTtyConnectorWindowsPtyTest {
                 .noneMatch(command -> command.endsWith("winpty-agent.exe"))).isTrue();
 
             boolean bash = shell.contains("bash.exe");
-            awaitScreen(screen, text -> bash ? text.contains("bash-") : text.contains(">"), "shell prompt");
+            awaitScreen(screen, text -> bash
+                ? text.lines().anyMatch(line -> line.strip().matches("bash-[0-9.]+[$#]"))
+                : text.contains(">"), "shell prompt");
             awaitBusy(connector, false);
-            if (bash) {
-                // In Git for Windows, bin/bash.exe stays alive while its usr/bin/bash.exe
-                // child sits at the prompt. A nested Bash command is still a running job.
-                connector.write("bash -c 'sleep 2; :'; echo kortty-idle-$((20+22))\r");
-                awaitBusy(connector, true);
-                awaitBusy(connector, false);
-                awaitScreen(screen, text -> text.contains("kortty-idle-42"), "command finished");
-            }
             // Typed junk must be discarded by clearInputLineSequence(), or the command would not run.
             String junk = "korttyDiscardMe";
             connector.write(junk.getBytes(StandardCharsets.UTF_8));
@@ -127,8 +121,20 @@ class LocalShellTtyConnectorWindowsPtyTest {
             String expected = bash ? "kortty-42-ok" : "kortty-" + System.getenv("NUMBER_OF_PROCESSORS") + "-ok";
             awaitScreen(screen, text -> text.contains(expected), "expanded command output");
             if (bash) {
+                // Wait for a new prompt after the successful echo before starting a nested
+                // Bash. The nested process confirms it is running before we inspect its tree.
+                awaitScreen(screen, text -> {
+                    int output = text.indexOf(expected);
+                    return output >= 0 && text.indexOf("bash-", output + expected.length()) >= 0;
+                }, "shell prompt after echo");
+                awaitBusy(connector, false);
+                connector.write("bash -c 'echo kortty-busy-$((20+22)); sleep 5; :'; echo kortty-idle-$((20+22))\r");
+                awaitScreen(screen, text -> text.contains("kortty-busy-42"), "nested command running");
+                awaitBusy(connector, true);
+                awaitScreen(screen, text -> text.contains("kortty-idle-42"), "command finished");
+                awaitBusy(connector, false);
                 connector.write(new byte[] {12});
-                awaitScreen(screen, text -> !text.contains(expected) && text.contains("bash-"), "Ctrl+L clear screen");
+                awaitScreen(screen, text -> !text.contains("kortty-idle-42") && text.contains("bash-"), "Ctrl+L clear screen");
                 connector.write(new byte[] {4});
                 assertThat(connector.waitFor()).isEqualTo(0);
             }
