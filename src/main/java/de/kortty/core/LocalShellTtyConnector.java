@@ -797,9 +797,11 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
         }
         try {
             long pid = localPty.pid();
-            long runtimePid = localPty instanceof WindowsPtyBridge bridge ? bridge.gitBashRuntimePid() : 0;
+            if (localPty instanceof WindowsPtyBridge bridge) {
+                return bridge.hasRunningChildProcess();
+            }
             return ProcessHandle.of(pid)
-                .map(process -> hasRunningShellChild(process, runtimePid))
+                .map(process -> hasRunningShellChild(process, 0))
                 .orElse(false);
         } catch (UnsupportedOperationException | SecurityException e) {
             return false;
@@ -813,14 +815,23 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
      * is still a running child, just like any other process.
      */
     static boolean hasRunningShellChild(ProcessHandle launchedShell, long gitBashRuntimePid) {
-        Path gitBashRuntime = gitBashRuntimePid == 0 && isWindows()
+        Path gitBashRuntime = isWindows()
             ? gitBashRuntimeOfLauncher(launchedShell.info().command().orElse(null)) : null;
-        return launchedShell.children().filter(ProcessHandle::isAlive).anyMatch(child -> {
+        long runtimePid = gitBashRuntimePid;
+        for (ProcessHandle child : launchedShell.children().filter(ProcessHandle::isAlive).toList()) {
             if (child.pid() == gitBashRuntimePid || isGitBashRuntime(child, gitBashRuntime)) {
-                return child.children().anyMatch(ProcessHandle::isAlive);
+                runtimePid = child.pid();
+                if (child.children().anyMatch(ProcessHandle::isAlive)) {
+                    return true;
+                }
+            } else {
+                return true;
             }
-            return true;
-        });
+        }
+        // MSYS may replace a process during exec, leaving the Win32 PPID pointing
+        // at a short-lived, already exited intermediary. Its own PPID remains valid.
+        return gitBashRuntime != null && runtimePid != 0
+            && WindowsGitBashProcessTree.hasChild(gitBashRuntime, runtimePid);
     }
 
     private static boolean isGitBashRuntime(ProcessHandle child, Path runtime) {

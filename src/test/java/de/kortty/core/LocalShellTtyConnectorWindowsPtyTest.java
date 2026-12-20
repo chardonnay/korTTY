@@ -128,9 +128,10 @@ class LocalShellTtyConnectorWindowsPtyTest {
                     return output >= 0 && text.indexOf("bash-", output + expected.length()) >= 0;
                 }, "shell prompt after echo");
                 awaitBusy(connector, false);
-                connector.write("bash -c 'echo kortty-busy-$((20+22)); sleep 5; :'; echo kortty-idle-$((20+22))\r");
+                connector.write("bash -c 'echo kortty-busy-$((20+22)); read -r answer'; echo kortty-idle-$((20+22))\r");
                 awaitScreen(screen, text -> text.contains("kortty-busy-42"), "nested command running");
                 awaitBusy(connector, true);
+                connector.write("\r");
                 awaitScreen(screen, text -> text.contains("kortty-idle-42"), "command finished");
                 awaitBusy(connector, false);
                 connector.write(new byte[] {12});

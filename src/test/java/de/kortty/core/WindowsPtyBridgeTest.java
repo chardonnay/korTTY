@@ -85,11 +85,16 @@ class WindowsPtyBridgeTest {
                 }
                 // Read the new size from a foreground command already waiting in Bash.
                 // This exercises busy detection on the worker-owned shell and avoids
-                // racing an input frame with ConPTY's asynchronous resize event.
-                bridge.getOutputStream().write("echo bridge-$((20+22)); sleep 2; stty size\r".getBytes(StandardCharsets.UTF_8));
+                // racing an input frame with ConPTY's asynchronous resize event. The
+                // nested command waits for explicit input, even on a slow test runner.
+                bridge.getOutputStream().write("bash -c 'echo bridge-$((20+22)); read -r answer; stty size'\r"
+                    .getBytes(StandardCharsets.UTF_8));
                 awaitOutput(received, "bridge-42");
                 awaitBusy(bridge, true);
                 bridge.setWinSize(new WinSize(97, 35));
+                // Windows delivers the resize asynchronously. An empty line releases
+                // the waiting command even if another newline is consumed by that event.
+                bridge.getOutputStream().write(new byte[] {13, 13});
                 awaitOutput(received, "35 97");
                 awaitBusy(bridge, false);
                 if (closeTab) {
@@ -144,15 +149,14 @@ class WindowsPtyBridgeTest {
     }
 
     private static void awaitBusy(WindowsPtyBridge bridge, boolean expected) throws InterruptedException {
-        ProcessHandle launcher = ProcessHandle.of(bridge.pid()).orElseThrow();
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
         do {
-            if (LocalShellTtyConnector.hasRunningShellChild(launcher, bridge.gitBashRuntimePid()) == expected) {
+            if (bridge.hasRunningChildProcess() == expected) {
                 return;
             }
             Thread.sleep(25);
         } while (System.nanoTime() < deadline);
-        assertThat(LocalShellTtyConnector.hasRunningShellChild(launcher, bridge.gitBashRuntimePid())).isEqualTo(expected);
+        assertThat(bridge.hasRunningChildProcess()).isEqualTo(expected);
     }
 
     private static void awaitOutput(StringBuilder received, String marker) throws InterruptedException {

@@ -26,8 +26,9 @@ import java.util.concurrent.TimeoutException;
 public final class WindowsPtyBridge extends PtyProcess {
     private static final int INPUT = 1;
     private static final int RESIZE = 2;
+    private static final int QUERY_BUSY = 3;
     private static final int MAX_CHUNK = 65536;
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
 
     @FunctionalInterface
     interface WorkerStarter {
@@ -36,6 +37,9 @@ public final class WindowsPtyBridge extends PtyProcess {
 
     private final WindowsNamedPipe commands;
     private final WindowsNamedPipe data;
+    private final WindowsNamedPipe status;
+    private final DataInputStream statusIn;
+    private boolean statusAvailable = true;
     private final WindowsLocalShellLauncher.NativeWorker worker;
     private final DataOutputStream commandOut;
     private final DataInputStream terminalIn;
@@ -45,13 +49,15 @@ public final class WindowsPtyBridge extends PtyProcess {
     private final String startDirectory;
     private volatile WinSize size;
 
-    private WindowsPtyBridge(WindowsNamedPipe commands, WindowsNamedPipe data,
+    private WindowsPtyBridge(WindowsNamedPipe commands, WindowsNamedPipe data, WindowsNamedPipe status,
                              WindowsLocalShellLauncher.NativeWorker worker, DataOutputStream commandOut,
                              DataInputStream terminalIn, long shellPid, long gitBashRuntimePid,
                              String username, String startDirectory,
                              WinSize size) {
         this.commands = commands;
         this.data = data;
+        this.status = status;
+        this.statusIn = new DataInputStream(status.input());
         this.worker = worker;
         this.commandOut = commandOut;
         this.terminalIn = terminalIn;
@@ -68,10 +74,12 @@ public final class WindowsPtyBridge extends PtyProcess {
         String name = "\\\\.\\pipe\\korTTY-pty-" + UUID.randomUUID();
         WindowsNamedPipe commands = WindowsNamedPipe.server(name + "-input");
         WindowsNamedPipe data = null;
+        WindowsNamedPipe status = null;
         WindowsLocalShellLauncher.NativeWorker worker = null;
         boolean ready = false;
         try {
             data = WindowsNamedPipe.server(name + "-output");
+            status = WindowsNamedPipe.server(name + "-status");
             List<String> argv = new ArrayList<>(workerCommand);
             argv.addAll(List.of("--local-pty", name, Long.toString(ProcessHandle.current().pid())));
             if (cancelled.getAsBoolean()) throw new IOException("Terminal launch cancelled");
@@ -79,6 +87,7 @@ public final class WindowsPtyBridge extends PtyProcess {
             WindowsLocalShellLauncher.NativeWorker started = worker;
             commands.awaitClient(worker.pid(), () -> started.alive() && !cancelled.getAsBoolean());
             data.awaitClient(worker.pid(), () -> started.alive() && !cancelled.getAsBoolean());
+            status.awaitClient(worker.pid(), () -> started.alive() && !cancelled.getAsBoolean());
             if (cancelled.getAsBoolean()) throw new IOException("Terminal launch cancelled");
             DataOutputStream out = new DataOutputStream(commands.output());
             DataInputStream in = new DataInputStream(data.input());
@@ -98,7 +107,7 @@ public final class WindowsPtyBridge extends PtyProcess {
             String username = in.readUTF();
             String start = in.readUTF();
             data.setReadDeadline(Long.MAX_VALUE);
-            WindowsPtyBridge bridge = new WindowsPtyBridge(commands, data, worker, out, in, pid,
+            WindowsPtyBridge bridge = new WindowsPtyBridge(commands, data, status, worker, out, in, pid,
                 gitBashRuntimePid, username, start, new WinSize(columns, rows));
             ready = true;
             return bridge;
@@ -106,6 +115,7 @@ public final class WindowsPtyBridge extends PtyProcess {
             if (!ready) {
                 commands.close();
                 if (data != null) data.close();
+                if (status != null) status.close();
                 if (worker != null) {
                     // Let the broken control pipe end the child shell before forcing the worker.
                     java.util.concurrent.CompletableFuture.delayedExecutor(2, TimeUnit.SECONDS)
@@ -119,10 +129,12 @@ public final class WindowsPtyBridge extends PtyProcess {
     public static int runWorker(String[] args) {
         if (args.length != 3 || !LocalShellTtyConnector.isWindows()) return 1;
         try (WindowsNamedPipe commands = WindowsNamedPipe.client(args[1] + "-input", Long.parseLong(args[2]));
-             WindowsNamedPipe data = WindowsNamedPipe.client(args[1] + "-output", Long.parseLong(args[2]))) {
+             WindowsNamedPipe data = WindowsNamedPipe.client(args[1] + "-output", Long.parseLong(args[2]));
+             WindowsNamedPipe status = WindowsNamedPipe.client(args[1] + "-status", Long.parseLong(args[2]))) {
             commands.setReadDeadline(System.nanoTime() + TimeUnit.SECONDS.toNanos(20));
             DataInputStream in = new DataInputStream(commands.input());
             DataOutputStream out = new DataOutputStream(data.output());
+            DataOutputStream statusOut = new DataOutputStream(status.output());
             PtyProcess shell;
             String directory;
             try {
@@ -181,6 +193,16 @@ public final class WindowsPtyBridge extends PtyProcess {
                             } else if (type == RESIZE) {
                                 shell.setWinSize(new WinSize(in.readInt(), in.readInt()));
                                 lastResize = System.nanoTime();
+                            } else if (type == QUERY_BUSY) {
+                                // A credential-changing worker can inspect its own MSYS process
+                                // table even if the unprivileged application cannot.
+                                boolean busy = busyFromProcessTree(shell.pid(), gitBashRuntimePid);
+                                try {
+                                    statusOut.writeBoolean(busy);
+                                    statusOut.flush();
+                                } catch (IOException ignored) {
+                                    // Losing the status channel must not close the terminal.
+                                }
                             } else {
                                 throw new IOException("Invalid terminal command frame");
                             }
@@ -226,6 +248,34 @@ public final class WindowsPtyBridge extends PtyProcess {
 
     long gitBashRuntimePid() { return gitBashRuntimePid; }
     String username() { return username; }
+
+    boolean hasRunningChildProcess() {
+        synchronized (commandOut) {
+            if (isAlive() && statusAvailable) {
+                try {
+                    status.setReadDeadline(System.nanoTime() + TimeUnit.SECONDS.toNanos(2));
+                    commandOut.writeByte(QUERY_BUSY);
+                    commandOut.flush();
+                    return statusIn.readBoolean();
+                } catch (IOException e) {
+                    // Do not reuse a status channel with a potentially delayed reply.
+                    statusAvailable = false;
+                    status.close();
+                }
+            }
+        }
+        return busyFromProcessTree(shellPid, gitBashRuntimePid);
+    }
+
+    private static boolean busyFromProcessTree(long pid, long runtimePid) {
+        try {
+            return ProcessHandle.of(pid)
+                .map(process -> LocalShellTtyConnector.hasRunningShellChild(process, runtimePid))
+                .orElse(false);
+        } catch (UnsupportedOperationException | SecurityException e) {
+            return false;
+        }
+    }
     String startDirectory() { return startDirectory; }
 
     @Override public long pid() { return shellPid; }
@@ -310,6 +360,7 @@ public final class WindowsPtyBridge extends PtyProcess {
     public void destroy() {
         commands.close();
         data.close();
+        status.close();
     }
 
     @Override
