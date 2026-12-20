@@ -70,7 +70,8 @@ class MultiExecWiringTest {
                     "private void routeKeyPressed(@NotNull SithTermFxWidget widget, @NotNull KeyEvent event) {"))
                 .isTrue();
         }
-        assertWithMessage("typed characters, Enter/Backspace/Esc and the navigation keys").that(count).isEqualTo(3);
+        assertWithMessage("typed characters, Enter/Backspace/Esc, Windows control keys and navigation keys")
+            .that(count).isEqualTo(4);
         assertWithMessage("a paste, a snippet and the Control API write to the pane's own connector only")
             .that(methodBody(splitPane, "private void broadcastToOthers(@NotNull SithTermFxWidget sourceWidget, @NotNull String data) {"))
             .contains("if (!isMirroring(sourceWidget)) return;");
