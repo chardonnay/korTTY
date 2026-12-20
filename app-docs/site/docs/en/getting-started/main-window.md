@@ -35,6 +35,8 @@ When the window is too narrow for the action row, whole groups move to another l
 
 On Windows, the Terminal section of the default layout also has the buttons **New PowerShell** and **New Command Prompt**, right after the **New local shell** button. Both buttons have their own icon. PowerShell shows a blue prompt in a slanted frame. The Command Prompt shows `C:\` in a console window.
 
+On Windows, right-click **New local shell**, **New PowerShell**, **New Command Prompt** or **New Git Bash** and select **Run as administrator** to open the corresponding shell directly in an elevated korTTY tab after the Windows UAC prompt. The tab indicates its administrator identity.
+
 A saved toolbar layout on Windows gets both buttons once, after **New local shell**, or at the start of the toolbar when Terminal has no buttons. Buttons you already placed stay where they are, and removing them later is remembered.
 
 On Linux and macOS, **Customize toolbar… → Actions** offers **New PowerShell** when korTTY finds an executable `pwsh` on its `PATH` or in a standard location such as `/bin`, `/usr/local/bin` or `/opt/homebrew/bin`. Add the button to the toolbar to start PowerShell in a new local tab.

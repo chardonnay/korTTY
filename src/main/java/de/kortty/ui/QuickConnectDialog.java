@@ -4,6 +4,7 @@ import com.sithtermfx.core.emulator.EmulationType;
 import de.kortty.core.ConnectionSettingsSupport;
 import de.kortty.core.RecentConnections;
 import de.kortty.core.TerminalEmulationSupport;
+import de.kortty.core.WindowsLocalShellLauncher.Identity;
 import de.kortty.model.ServerConnection;
 import de.kortty.model.ConnectionSettings;
 import de.kortty.model.SSHKey;
@@ -88,6 +89,8 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
     private ComboBox<String> shellPresetCombo;
     private TextField customShellCommandField;
     private TextField shellWorkingDirField;
+    private ComboBox<Identity> shellIdentityCombo;
+    private TextField shellAccountField;
     /** Port and line settings (SERIAL protocol only). */
     private SerialSettingsEditor serialEditor;
     private ComboBox<StoredCredential> savedCredentialsCombo;
@@ -244,12 +247,19 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
                 return;
             }
             boolean local = protocol == ConnectionProtocol.LOCAL_SHELL;
-            connectButton.setDisable(!local && (hostField.getText().trim().isEmpty()
-                || (protocol == ConnectionProtocol.TELNET && telnetForm.enteredPort() < 0)));
+            boolean missingAccount = local && shellIdentityCombo.getValue() == Identity.OTHER_USER
+                && shellAccountField.getText().isBlank();
+            connectButton.setDisable(missingAccount || (!local && (hostField.getText().trim().isEmpty()
+                || (protocol == ConnectionProtocol.TELNET && telnetForm.enteredPort() < 0))));
         };
         hostField.textProperty().addListener((obs, old, newVal) -> updateConnectButton.run());
         portSpinner.getEditor().textProperty().addListener((obs, old, value) -> updateConnectButton.run());
         serialEditor.setOnChange(updateConnectButton);
+        shellIdentityCombo.valueProperty().addListener((obs, old, value) -> {
+            updateLocalShellFields();
+            updateConnectButton.run();
+        });
+        shellAccountField.textProperty().addListener((obs, old, value) -> updateConnectButton.run());
         protocolCombo.valueProperty().addListener((obs, old, newVal) -> {
             telnetForm.protocolChanged(old, newVal);
             updateLocalShellFields();
@@ -425,6 +435,22 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         shellWorkingDirField = new TextField();
         shellWorkingDirField.setPromptText(I18n.get("connEdit.shellWorkingDirPrompt"));
         shellPresetCombo.valueProperty().addListener((obs, oldVal, newVal) -> updateLocalShellFields());
+        shellIdentityCombo = new ComboBox<>();
+        shellIdentityCombo.getItems().setAll(Identity.values());
+        shellIdentityCombo.setValue(Identity.CURRENT_USER);
+        shellIdentityCombo.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(Identity identity) {
+                return identity == null ? "" : I18n.get("quickConnect.localIdentity." + identity.name());
+            }
+
+            @Override
+            public Identity fromString(String value) {
+                return Identity.CURRENT_USER;
+            }
+        });
+        shellAccountField = new TextField();
+        shellAccountField.setPromptText(I18n.get("quickConnect.localAccountPrompt"));
         serialEditor = new SerialSettingsEditor(null);
 
         terminalEmulationCombo = new ComboBox<>();
@@ -729,6 +755,24 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         grid.add(new Label(I18n.get("connEdit.shellWorkingDir")), 0, row);
         grid.add(shellWorkingDirField, 1, row++);
         TelnetFormSupport.hideForTelnet(grid, shellRowsStart, row - 1, telnetSelected);
+        if (de.kortty.core.LocalShellTtyConnector.isWindows()) {
+            var localSelected = protocolCombo.valueProperty().isEqualTo(ConnectionProtocol.LOCAL_SHELL);
+            Label identityLabel = new Label(I18n.get("quickConnect.localIdentity"));
+            Label accountLabel = new Label(I18n.get("quickConnect.localAccount"));
+            var otherUserSelected = localSelected.and(shellIdentityCombo.valueProperty().isEqualTo(Identity.OTHER_USER));
+            for (var node : List.of(identityLabel, shellIdentityCombo)) {
+                node.visibleProperty().bind(localSelected);
+                node.managedProperty().bind(localSelected);
+            }
+            for (var node : List.of(accountLabel, shellAccountField)) {
+                node.visibleProperty().bind(otherUserSelected);
+                node.managedProperty().bind(otherUserSelected);
+            }
+            grid.add(identityLabel, 0, row);
+            grid.add(shellIdentityCombo, 1, row++);
+            grid.add(accountLabel, 0, row);
+            grid.add(shellAccountField, 1, row++);
+        }
         GridPane serialGrid = formGrid();
         serialEditor.addTo(serialGrid, 0);
         serialGrid.visibleProperty().bind(protocolCombo.valueProperty().isEqualTo(ConnectionProtocol.SERIAL));
@@ -1601,6 +1645,23 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
     
     private ConnectionResult createIndividualResult() {
         ServerConnection selected = savedConnectionsCombo.getValue();
+        if (protocolCombo.getValue() == ConnectionProtocol.LOCAL_SHELL
+                && de.kortty.core.LocalShellTtyConnector.isWindows()
+                && shellIdentityCombo.getValue() != Identity.CURRENT_USER) {
+            ServerConnection target = new ServerConnection();
+            target.setProtocol(ConnectionProtocol.LOCAL_SHELL);
+            LocalShellPresetSupport.Selection shown = shownLocalShellSelection();
+            target.setLocalShellCommand(shown.command(gitBashCommand, cygwinCommand, wslCommand));
+            target.setLocalShellWorkingDirectory(shown.workingDirectoryOrNull());
+            if (selected != null && selected.isLocalShell()) {
+                applyLocalShellSelection(target, selected, shown, gitBashCommand, cygwinCommand, wslCommand);
+            }
+            target.setLocalShellIdentity(shellIdentityCombo.getValue(), shellAccountField.getText().trim());
+            target.setName(target.localShellDisplayLabel());
+            applyTerminalSettings(target);
+            applyTerminalEffectSettings(target);
+            return new ConnectionResult(target, null, false, false, null, false, null);
+        }
         if (protocolCombo.getValue() == ConnectionProtocol.TELNET) {
             return createTelnetResult(selected);
         }
@@ -1993,6 +2054,14 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
 
         shellPresetCombo.setDisable(!shell);
         shellWorkingDirField.setDisable(!shell);
+        boolean alternateIdentity = shell && de.kortty.core.LocalShellTtyConnector.isWindows()
+            && shellIdentityCombo.getValue() != Identity.CURRENT_USER;
+        if (saveConnectionCheck != null) {
+            if (alternateIdentity) {
+                saveConnectionCheck.setSelected(false);
+            }
+            saveConnectionCheck.setDisable(alternateIdentity);
+        }
         customShellCommandField.setDisable(!shell || !LocalShellPresetSupport.CUSTOM.equals(shellPresetCombo.getValue()));
 
         hostField.setDisable(local);

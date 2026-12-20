@@ -35,6 +35,8 @@ Wenn das Fenster zu schmal für die Aktionszeile ist, werden ganze Gruppen in ei
 
 Auf Windows verfügt der Terminalbereich des Standardlayouts ebenfalls über die Schaltflächen **Neue PowerShell** und **Neue Eingabeaufforderung**, direkt nach der Schaltfläche **Neue lokale Shell**. Beide Schaltflächen haben ihr eigenes Symbol. PowerShell zeigt einen blauen Prompt in einem schrägen Rahmen. Die Eingabeaufforderung zeigt `C:\` in einem Konsolenfenster.
 
+Klicken Sie unter Windows mit der rechten Maustaste auf **Neue lokale Shell**, **Neue PowerShell**, **Neue Eingabeaufforderung** oder **Neue Git Bash** und wählen Sie **Als Administrator ausführen**, um die jeweilige Shell nach Bestätigung der Windows-Benutzerkontensteuerung direkt in einem korTTY-Tab mit erhöhten Rechten zu öffnen. Der Tab ist als Administratorsitzung gekennzeichnet.
+
 Ein gespeichertes Symbolleistenlayout unter Windows erhält beide Schaltflächen einmal, nach **Neue lokale Shell**, oder am Anfang der Symbolleiste, wenn Terminal keine Schaltflächen hat. Die von Ihnen bereits platzierten Schaltflächen bleiben an ihrer Stelle, und das spätere Entfernen wird gespeichert.
 
 Unter Linux und macOS finden Sie **Neue PowerShell** unter **Icon-Leiste anpassen … → Aktionen**, wenn korTTY eine ausführbare Datei `pwsh` im `PATH` oder in einem Standardverzeichnis wie `/bin`, `/usr/local/bin` oder `/opt/homebrew/bin` findet. Fügen Sie die Schaltfläche zur Icon-Leiste hinzu, um PowerShell in einem neuen lokalen Tab zu starten.

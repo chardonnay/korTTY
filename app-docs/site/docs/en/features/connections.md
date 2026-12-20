@@ -223,6 +223,10 @@ A free-form **Custom command** field accepts any executable with arguments (e.g.
 
 When korTTY runs from its Flatpak package, the local shell is started on the host through `flatpak-spawn --host`, including the selected start directory and terminal locale. The package has host-filesystem access so terminal file actions can use host paths. Because the sandbox-side process ID belongs to `flatpak-spawn` rather than the host shell, current-directory tracking uses trusted absolute prompt paths instead of reading `/proc/<pid>/cwd`; if no safe host path can be established, path-dependent actions stop with an explicit error.
 
+### Running as another Windows user
+
+In Windows Quick Connect, select **Local Shell** and choose **Run as**. **Current user (korTTY tab)** starts a terminal as usual. **Administrator** opens the selected shell directly in a korTTY tab after Windows UAC approval. **Different user** accepts a Windows account such as `DOMAIN\user` or `.\Administrator`; Windows prompts for its password in a credential dialog. All three options use the integrated terminal, with an identity label for elevated or alternate-account sessions. The identity selection applies to the current session and is not saved with the connection. The alternate-account worker uses that account's environment and home directory unless a start directory is specified.
+
 ### Terminal features in local shells
 
 Terminal logging and recording, plus the AI input/data hooks, work for local shells via a shared `ObservableTtyConnector` interface. Typed and pasted agent requests use the same byte-level input path, and terminal file actions plus local agent runs follow the interactive shell's current directory. macOS/Linux use the local process directory; native PowerShell and cmd use absolute prompt paths. WSL, Git Bash, Cygwin, and custom commands are best-effort when their shell path namespace differs from the host filesystem, and an unmappable directory produces an explicit error instead of a wrong-file fallback. Features that depend on an SSH channel stay SSH-only.

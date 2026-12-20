@@ -58,6 +58,7 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
 
     private volatile String startDirectory;
     private volatile PtyProcess ptyProcess;
+    private final java.util.concurrent.atomic.AtomicLong closeGeneration = new java.util.concurrent.atomic.AtomicLong();
     private volatile InputStream inputStream;
     private volatile OutputStream outputStream;
     private volatile InputStreamReader reader;
@@ -133,6 +134,7 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
             throw new IllegalStateException(
                 i18n("localShell.protocolMismatch", i18n("protocol.localShell")));
         }
+        long generation = closeGeneration.get();
         try {
             String configuredCommand = connection.getLocalShellCommand();
             List<String> shellCommand = resolveShellCommand(configuredCommand);
@@ -145,8 +147,13 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
             String workingDirectory = restoredOrConfiguredDirectory();
             List<String> launchCommand = shellCommand;
             List<String> forwardedVariables = List.of();
-            ShellIntegrationInjection.Plan injection = prepareShellIntegration(shellCommand, env,
-                (configuredCommand == null || configuredCommand.isBlank()) && FlatpakSupport.isRunningInFlatpak());
+            boolean alternateIdentity = connection.hasAlternateLocalShellIdentity();
+            if (alternateIdentity && !isWindows()) {
+                throw new IOException("Windows user identity is only available on Windows");
+            }
+            ShellIntegrationInjection.Plan injection = alternateIdentity ? null
+                : prepareShellIntegration(shellCommand, env,
+                    (configuredCommand == null || configuredCommand.isBlank()) && FlatpakSupport.isRunningInFlatpak());
             if (injection != null) {
                 launchCommand = injection.command();
                 env = new HashMap<>(injection.environment());
@@ -192,13 +199,32 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
             // java/sensitive-log. The argument count is diagnostic enough alongside the
             // display-name log below.
             logger.info("Starting local shell ({}x{}), {} command token(s)", cols, rows, command.size());
-            ptyProcess = builder.start();
-            inputStream = ptyProcess.getInputStream();
-            outputStream = ptyProcess.getOutputStream();
-            reader = new InputStreamReader(inputStream, charset);
-
-            connected.set(true);
-            startMonitorThread();
+            PtyProcess started;
+            if (alternateIdentity) {
+                // Resolve the default home directory in the worker, under the selected account.
+                String requestedDirectory = restoredStartDirectory != null ? restoredStartDirectory
+                    : connection.getLocalShellWorkingDirectory();
+                WindowsPtyBridge bridge = WindowsLocalShellLauncher.launch(command, requestedDirectory,
+                    connection.getLocalShellIdentity(), connection.getLocalShellAccount(),
+                    TerminalEmulationSupport.termName(connection), charset.name(), cols, rows,
+                    () -> generation != closeGeneration.get());
+                started = bridge;
+                startDirectory = bridge.startDirectory();
+            } else {
+                started = builder.start();
+            }
+            synchronized (this) {
+                if (generation != closeGeneration.get()) {
+                    started.destroy();
+                    throw new IOException("Terminal was closed during connection");
+                }
+                ptyProcess = started;
+                inputStream = started.getInputStream();
+                outputStream = started.getOutputStream();
+                reader = new InputStreamReader(inputStream, charset);
+                connected.set(true);
+                startMonitorThread();
+            }
             logger.info("Local shell started for {}", connection.getDisplayName());
             return true;
         } catch (de.kortty.isolation.IsolationUnavailableException e) {
@@ -759,8 +785,8 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
     }
 
     /**
-     * True when the local shell currently has at least one live child process — i.e. a command (or a
-     * backgrounded job) is running, as opposed to the shell sitting idle at its prompt. Used to decide
+     * True when the local shell has a live command or background job, excluding a persistent
+     * shell launcher. Used to decide
      * whether closing the tab needs a confirmation. Best-effort: returns {@code false} if the process
      * tree can't be read.
      */
@@ -771,11 +797,96 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
         }
         try {
             long pid = localPty.pid();
+            long runtimePid = localPty instanceof WindowsPtyBridge bridge ? bridge.gitBashRuntimePid() : 0;
             return ProcessHandle.of(pid)
-                .map(handle -> handle.children().anyMatch(ProcessHandle::isAlive))
+                .map(process -> hasRunningShellChild(process, runtimePid))
                 .orElse(false);
         } catch (UnsupportedOperationException | SecurityException e) {
             return false;
+        }
+    }
+
+    /**
+     * Git for Windows starts bin/bash.exe as a persistent launcher of usr/bin/bash.exe.
+     * The latter is the interactive shell, so only its own running children (or other
+     * children of the launcher) count as commands. A Bash started from inside that shell
+     * is still a running child, just like any other process.
+     */
+    static boolean hasRunningShellChild(ProcessHandle launchedShell, long gitBashRuntimePid) {
+        Path gitBashRuntime = gitBashRuntimePid == 0 && isWindows()
+            ? gitBashRuntimeOfLauncher(launchedShell.info().command().orElse(null)) : null;
+        return launchedShell.children().filter(ProcessHandle::isAlive).anyMatch(child -> {
+            if (child.pid() == gitBashRuntimePid || isGitBashRuntime(child, gitBashRuntime)) {
+                return child.children().anyMatch(ProcessHandle::isAlive);
+            }
+            return true;
+        });
+    }
+
+    private static boolean isGitBashRuntime(ProcessHandle child, Path runtime) {
+        if (runtime == null) {
+            return false;
+        }
+        try {
+            return child.info().command()
+                .map(command -> runtime.equals(Path.of(command).toAbsolutePath().normalize()))
+                .orElse(false);
+        } catch (InvalidPathException | SecurityException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Resolve the real Bash PID inside the Windows worker, where the launched account
+     * can read its own process images even when korTTY cannot inspect those images.
+     * Only wait for a verified Git for Windows launcher to spawn its runtime.
+     */
+    static long findGitBashRuntimePid(long launcherPid) throws InterruptedException {
+        if (!isWindows()) {
+            return 0;
+        }
+        try {
+            ProcessHandle launcher = ProcessHandle.of(launcherPid).orElse(null);
+            Path runtime = launcher != null
+                ? gitBashRuntimeOfLauncher(launcher.info().command().orElse(null)) : null;
+            if (runtime == null) {
+                return 0;
+            }
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
+            do {
+                long pid = launcher.children().filter(ProcessHandle::isAlive)
+                    .filter(child -> isGitBashRuntime(child, runtime))
+                    .mapToLong(ProcessHandle::pid).findFirst().orElse(0);
+                if (pid != 0) {
+                    return pid;
+                }
+                Thread.sleep(25);
+            } while (launcher.isAlive() && System.nanoTime() < deadline);
+        } catch (UnsupportedOperationException | SecurityException ignored) {
+            // Process inspection is best-effort; do not prevent the terminal from starting.
+        }
+        return 0;
+    }
+
+    private static Path gitBashRuntimeOfLauncher(String executable) {
+        if (executable == null || executable.isBlank()) {
+            return null;
+        }
+        try {
+            Path launcher = Path.of(executable).toAbsolutePath().normalize();
+            Path bin = launcher.getParent();
+            if (bin == null || bin.getParent() == null || bin.getFileName() == null
+                    || !"bash.exe".equalsIgnoreCase(launcher.getFileName().toString())
+                    || !"bin".equalsIgnoreCase(bin.getFileName().toString())) {
+                return null;
+            }
+            Path gitRoot = bin.getParent();
+            if (!Files.isRegularFile(gitRoot.resolve("cmd").resolve("git.exe"))) {
+                return null;
+            }
+            return gitRoot.resolve("usr").resolve("bin").resolve("bash.exe");
+        } catch (InvalidPathException | SecurityException e) {
+            return null;
         }
     }
 
@@ -815,7 +926,8 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
 
     @Override
     public String getExpectedSessionUser() {
-        return System.getProperty("user.name");
+        PtyProcess localPty = ptyProcess;
+        return localPty instanceof WindowsPtyBridge bridge ? bridge.username() : System.getProperty("user.name");
     }
 
     @Override
@@ -1090,7 +1202,16 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
 
     @Override
     public void close() {
-        connected.set(false);
+        PtyProcess localPty;
+        Thread localMonitor;
+        synchronized (this) {
+            closeGeneration.incrementAndGet();
+            connected.set(false);
+            localMonitor = monitorThread;
+            monitorThread = null;
+            localPty = ptyProcess;
+            ptyProcess = null;
+        }
         directoryChangeTracker.reset();
 
         // Destroy the shell process FIRST. A terminal reader thread is typically blocked inside a
@@ -1098,10 +1219,6 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
         // stream's close() waits for that in-flight read, which only returns once the process dies.
         // Killing the process makes the blocked read() return EOF, so the stream closes below (and
         // the caller — possibly the JavaFX thread during tab/window close) never hang.
-        Thread localMonitor = monitorThread;
-        monitorThread = null;
-        PtyProcess localPty = ptyProcess;
-        ptyProcess = null;
         if (localPty != null) {
             localPty.destroy();
             try {

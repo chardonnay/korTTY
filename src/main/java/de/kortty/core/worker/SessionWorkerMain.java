@@ -78,6 +78,10 @@ public final class SessionWorkerMain {
     }
 
     public static void main(String[] args) {
+        if (args.length > 0 && "--local-pty".equals(args[0])) {
+            System.exit(de.kortty.core.WindowsPtyBridge.runWorker(args));
+            return;
+        }
         if (System.getProperty("logback.configurationFile") == null) {
             System.setProperty("logback.configurationFile", "logback-worker.xml");
         }

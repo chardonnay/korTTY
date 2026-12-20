@@ -27,6 +27,20 @@ public class TerminalNavigationKeysTest {
     private static final String ESC = "\u001B";
 
     @Test
+    public void windowsControlLettersAreSentAsControlBytes() {
+        boolean windows = de.kortty.core.LocalShellTtyConnector.isWindows();
+        for (KeyCode key : new KeyCode[] {KeyCode.D, KeyCode.L}) {
+            var pressed = new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED,
+                "", key.getChar(), key, false, true, false, false);
+            byte[] expected = windows ? new byte[] {(byte) (key.getCode() - KeyCode.A.getCode() + 1)} : null;
+            assertThat(TerminalNavigationKeys.windowsControlSequence(pressed)).isEqualTo(expected);
+            var modified = new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED,
+                "", key.getChar(), key, true, true, false, false);
+            assertThat(TerminalNavigationKeys.windowsControlSequence(modified)).isNull();
+        }
+    }
+
+    @Test
     public void plainArrowFollowsTheCursorKeyMode() {
         TerminalKeyEncoder encoder = new TerminalKeyEncoder(Platform.Linux);
 

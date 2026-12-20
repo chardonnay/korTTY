@@ -36,9 +36,17 @@ class LocalShellTtyConnectorWindowsPtyTest {
     @DataProvider
     Object[][] shells() {
         // Each command echoes the unexpanded variable; only the shell's own output expands it.
-        return new Object[][] {
+        Object[][] consoleShells = new Object[][] {
             {"cmd.exe", "echo kortty-%NUMBER_OF_PROCESSORS%-ok"},
             {"powershell.exe -NoLogo -NoProfile", "Write-Output ('kortty-' + $env:NUMBER_OF_PROCESSORS + '-ok')"},
+        };
+        String gitBash = LocalShellTtyConnector.findWindowsGitBashPath();
+        if (gitBash == null) {
+            return consoleShells;
+        }
+        return new Object[][] {
+            consoleShells[0], consoleShells[1],
+            {"\"" + gitBash + "\" --noprofile --norc -i", "echo kortty-$((20+22))-ok"}
         };
     }
 
@@ -98,7 +106,17 @@ class LocalShellTtyConnectorWindowsPtyTest {
                 .map(handle -> handle.info().command().orElse("").toLowerCase(Locale.ROOT))
                 .noneMatch(command -> command.endsWith("winpty-agent.exe"))).isTrue();
 
-            awaitScreen(screen, text -> text.contains(">"), "shell prompt");
+            boolean bash = shell.contains("bash.exe");
+            awaitScreen(screen, text -> bash ? text.contains("bash-") : text.contains(">"), "shell prompt");
+            awaitBusy(connector, false);
+            if (bash) {
+                // In Git for Windows, bin/bash.exe stays alive while its usr/bin/bash.exe
+                // child sits at the prompt. A nested Bash command is still a running job.
+                connector.write("bash -c 'sleep 2; :'; echo kortty-idle-$((20+22))\r");
+                awaitBusy(connector, true);
+                awaitBusy(connector, false);
+                awaitScreen(screen, text -> text.contains("kortty-idle-42"), "command finished");
+            }
             // Typed junk must be discarded by clearInputLineSequence(), or the command would not run.
             String junk = "korttyDiscardMe";
             connector.write(junk.getBytes(StandardCharsets.UTF_8));
@@ -106,12 +124,29 @@ class LocalShellTtyConnectorWindowsPtyTest {
             connector.write(connector.clearInputLineSequence());
             awaitScreen(screen, text -> !text.contains(junk), "cleared input");
             connector.write((echoCommand + "\r").getBytes(StandardCharsets.UTF_8));
-            String expected = "kortty-" + System.getenv("NUMBER_OF_PROCESSORS") + "-ok";
+            String expected = bash ? "kortty-42-ok" : "kortty-" + System.getenv("NUMBER_OF_PROCESSORS") + "-ok";
             awaitScreen(screen, text -> text.contains(expected), "expanded command output");
+            if (bash) {
+                connector.write(new byte[] {12});
+                awaitScreen(screen, text -> !text.contains(expected) && text.contains("bash-"), "Ctrl+L clear screen");
+                connector.write(new byte[] {4});
+                assertThat(connector.waitFor()).isEqualTo(0);
+            }
         } finally {
             connector.close();
             reader.join(5_000);
         }
+    }
+
+    private static void awaitBusy(LocalShellTtyConnector connector, boolean expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+        do {
+            if (connector.hasRunningChildProcess() == expected) {
+                return;
+            }
+            Thread.sleep(25);
+        } while (System.nanoTime() < deadline);
+        assertThat(connector.hasRunningChildProcess()).isEqualTo(expected);
     }
 
     private static void awaitScreen(TerminalTextBuffer buffer, Predicate<String> expected, String description)

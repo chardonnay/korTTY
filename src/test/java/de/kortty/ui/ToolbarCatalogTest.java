@@ -68,6 +68,22 @@ public class ToolbarCatalogTest {
     }
 
     @Test
+    void administratorActionDispatchesOnlyWhenRegistered() {
+        ActionRegistry registry = new ActionRegistry();
+        var catalog = new ToolbarCatalog(registry, List::of, id -> { }, group -> { }, () -> { });
+        Entry shell = Entry.action("toolbar.powershell", Section.TERMINAL);
+        assertThat(catalog.administratorAction(shell)).isNull();
+
+        AtomicInteger launches = new AtomicInteger();
+        registry.register(new AppAction("toolbar.powershell.administrator", "Elevated PowerShell", "", null,
+            List.of(), () -> true, null, launches::incrementAndGet, true, false));
+        Entry administrator = catalog.administratorAction(shell);
+        assertThat(administrator.target()).isEqualTo("toolbar.powershell.administrator");
+        catalog.run(administrator);
+        assertThat(launches.get()).isEqualTo(1);
+    }
+
+    @Test
     void powerShellIsOfferedOnceWhenItsActionIsRegistered() {
         ActionRegistry registry = new ActionRegistry();
         var catalog = new ToolbarCatalog(registry, List::of, id -> { }, group -> { }, () -> { });

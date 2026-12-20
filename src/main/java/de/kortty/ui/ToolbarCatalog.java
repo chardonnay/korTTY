@@ -87,6 +87,12 @@ final class ToolbarCatalog {
         return new Presentation(I18n.get("toolbar.unavailable", target), icon, "", false, false);
     }
 
+    Entry administratorAction(Entry entry) {
+        if (entry.kind() != Kind.ACTION) return null;
+        String id = entry.target() + ".administrator";
+        return actions.find(id).isPresent() ? Entry.action(id, Section.TERMINAL) : null;
+    }
+
     void refresh() { refreshActions.run(); }
 
     void run(Entry entry) {

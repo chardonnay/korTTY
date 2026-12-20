@@ -79,6 +79,7 @@ import de.kortty.core.SftpFileTransferService;
 import de.kortty.core.SnippetLanguageSupport;
 import de.kortty.core.SnippetManager;
 import de.kortty.core.LocalShellTtyConnector;
+import de.kortty.core.WindowsLocalShellLauncher;
 import de.kortty.core.ObservableTtyConnector;
 import de.kortty.core.SshTtyConnector;
 import de.kortty.core.agent.AgentCommandRunner;
@@ -1310,6 +1311,15 @@ public class MainWindow {
     private void openGitBashFromToolbar() {
         String command = gitBashCommand();
         if (command != null) openShellFromToolbar(command, I18n.get("connEdit.shell.gitbash"));
+    }
+
+    private void openAdministratorShell(String command) {
+        ServerConnection connection = new ServerConnection();
+        connection.setProtocol(ConnectionProtocol.LOCAL_SHELL);
+        connection.setLocalShellCommand(command);
+        connection.setLocalShellIdentity(WindowsLocalShellLauncher.Identity.ADMINISTRATOR, null);
+        connection.setName(connection.localShellDisplayLabel());
+        openConnectionAndReturnTab(connection, null, null, null);
     }
 
     /** Opens an unsaved local shell tab running {@code command}, titled {@code name}. */
@@ -3645,6 +3655,14 @@ public class MainWindow {
                     I18n.get("toolbar.section.terminal"), null, List.of(), () -> true, null,
                     this::openGitBashFromToolbar, true, false));
             }
+            if (windows) {
+                registerAdministratorShell(registry, "toolbar.localShell", LocalShellPresetSupport.POWERSHELL);
+                registerAdministratorShell(registry, "toolbar.powershell", powerShellCommand);
+                registerAdministratorShell(registry, "toolbar.cmd", LocalShellPresetSupport.CMD);
+                if (gitBashCommand() != null) {
+                    registerAdministratorShell(registry, "toolbar.gitBash", gitBashCommand());
+                }
+            }
             for (SettingsSection section : SettingsSection.values()) {
                 registry.register(new AppAction(section.actionId(), I18n.get(section.labelKey()),
                     I18n.get("toolbar.settings"), null, List.of(), () -> true, null,
@@ -3653,6 +3671,12 @@ public class MainWindow {
             actionRegistry = registry;
         }
         return actionRegistry;
+    }
+
+    private void registerAdministratorShell(ActionRegistry registry, String actionId, String command) {
+        registry.register(new AppAction(actionId + ".administrator", I18n.get(actionId) + " - " + I18n.get("toolbar.runAsAdministrator"),
+            I18n.get("toolbar.section.terminal"), null, List.of(), () -> true, null,
+            () -> openAdministratorShell(command), true, false));
     }
 
     /** A tab action labelled and identified by {@code key}, shown with the Ctrl+Tab chord the router handles. */

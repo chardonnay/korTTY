@@ -212,7 +212,10 @@ public class TerminalTab extends Tab {
             Platform.runLater(() -> takeJournalScreenshot(widget)));
         this.terminalView.setJournalNoteHandler(widget -> Platform.runLater(() -> addJournalNote(widget, null)));
         this.terminalView.setPaneJournalStateListener(this::refreshJournalUi);
-        this.terminalView.addFocusedWidgetListener(widget -> refreshJournalUi());
+        this.terminalView.addFocusedWidgetListener(widget -> {
+            refreshJournalUi();
+            updateTabTitle(lastTitleSuffix);
+        });
         this.terminalView.setShellTitleListener(this::onShellTitleChanged);
         // Split panes of another connection with another tab color are listed in the tab's tooltip.
         this.terminalView.setPaneConnectionsListener(this::setPaneConnectionsLine);
@@ -1522,7 +1525,7 @@ public class TerminalTab extends Tab {
      * Runs on the JavaFX thread.
      */
     private void maybeScheduleAutoReconnect() {
-        if (!isAutoReconnectEnabled()) {
+        if (!isAutoReconnectEnabled() || connection.hasAlternateLocalShellIdentity()) {
             autoReconnectActive = false;
             return;
         }
@@ -1904,8 +1907,14 @@ public class TerminalTab extends Tab {
             String effectiveSuffix = connection.isTelnet()
                 ? " · " + I18n.get("protocol.telnetUnencrypted") + statusSuffix
                 : statusSuffix;
+            ServerConnection focused = terminalView.paneConnection(terminalView.focusedPane());
+            var identity = focused.getLocalShellIdentity();
+            String identityBadge = focused.hasAlternateLocalShellIdentity()
+                ? "[" + I18n.get("quickConnect.localIdentity." + identity.name())
+                    + (identity == de.kortty.core.WindowsLocalShellLauncher.Identity.OTHER_USER
+                        ? " " + focused.getLocalShellAccount() : "") + "]" : "";
             setText(composeTitle(
-                List.of(agentStatusBadge, attentionBadge), getEffectiveTitle(), effectiveSuffix));
+                List.of(identityBadge, agentStatusBadge, attentionBadge), getEffectiveTitle(), effectiveSuffix));
         });
     }
 

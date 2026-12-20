@@ -59,7 +59,7 @@ class TerminalAttentionWiringTest {
         String tab = source("TerminalTab.java");
         assertThat(tab).contains(
             "this.terminalView.setBellListener(widget -> TerminalAttentionNotifier.shared().onBell(this, widget));");
-        assertThat(tab).contains("List.of(agentStatusBadge, attentionBadge), getEffectiveTitle(), effectiveSuffix)");
+        assertThat(tab).contains("List.of(identityBadge, agentStatusBadge, attentionBadge), getEffectiveTitle(), effectiveSuffix)");
         assertWithMessage("the last tooltip line explains the attention mark")
             .that(body(tab, "private void refreshTooltip() {")).contains("attentionLine);");
         assertThat(TerminalTab.ATTENTION_BADGE).isEqualTo("🔔");

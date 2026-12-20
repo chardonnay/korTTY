@@ -35,6 +35,22 @@ public final class TerminalNavigationKeys {
     private TerminalNavigationKeys() {
     }
 
+    /**
+     * JavaFX on Windows can carry the letter in KEY_PRESSED and the control byte only in
+     * KEY_TYPED, which SithTermFX ignores for ISO control characters.
+     */
+    public static byte @Nullable [] windowsControlSequence(javafx.scene.input.KeyEvent event) {
+        if (!de.kortty.core.LocalShellTtyConnector.isWindows() || !event.isControlDown()
+                || event.isShiftDown() || event.isAltDown() || event.isMetaDown()) {
+            return null;
+        }
+        return switch (event.getCode()) {
+            case D -> new byte[] {4};
+            case L -> new byte[] {12};
+            default -> null;
+        };
+    }
+
     /** True for the keys this class encodes: Tab, arrows, Home/End, Page Up/Down, Insert/Delete, F1-F12. */
     public static boolean isNavigationKey(@Nullable KeyCode code) {
         if (code == null) {
