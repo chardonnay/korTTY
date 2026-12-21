@@ -8,6 +8,8 @@ import org.apache.sshd.server.SshServer;
 import org.apache.sshd.server.keyprovider.SimpleGeneratorHostKeyProvider;
 import org.apache.sshd.sftp.client.SftpClient;
 import org.apache.sshd.sftp.client.SftpClientFactory;
+import org.apache.sshd.sftp.server.SftpErrorStatusDataHandler;
+import org.apache.sshd.sftp.server.SftpSubsystemEnvironment;
 import org.apache.sshd.sftp.server.SftpSubsystemFactory;
 import org.testng.SkipException;
 import org.testng.annotations.AfterClass;
@@ -69,8 +71,18 @@ public class SftpWalkStrategyIntegrationTest {
         server.setPort(0);
         server.setKeyPairProvider(new SimpleGeneratorHostKeyProvider(dir.resolve("hostkey.ser")));
         server.setPasswordAuthenticator((user, password, s) -> true);
-        server.setFileSystemFactory(new VirtualFileSystemFactory(tree));
-        server.setSubsystemFactories(List.of(new SftpSubsystemFactory()));
+        // Keep the link target outside the search tree but inside the SFTP server's jail.
+        // SSHD 2.21 enforces the jail when resolving paths, including Windows link attributes.
+        server.setFileSystemFactory(new VirtualFileSystemFactory(dir));
+        SftpSubsystemFactory factory = new SftpSubsystemFactory.Builder()
+            .withSftpErrorStatusDataHandler(new SftpErrorStatusDataHandler() {
+                @Override
+                public String resolveErrorMessage(SftpSubsystemEnvironment subsystem, int id,
+                                                  Throwable error, int status, int command, Object... args) {
+                    return error.toString();
+                }
+            }).build();
+        server.setSubsystemFactories(List.of(factory));
         server.start();
         client = SshClient.setUpDefaultClient();
         client.setServerKeyVerifier((s, address, key) -> true);
@@ -104,7 +116,7 @@ public class SftpWalkStrategyIntegrationTest {
     }
 
     private RemoteSearchRequest request(Predicate<String> matcher) {
-        return RemoteSearchRequest.of("/", "*.log", true, matcher);
+        return RemoteSearchRequest.of("/root", "*.log", true, matcher);
     }
 
     @Test(timeOut = 60_000)
@@ -128,7 +140,7 @@ public class SftpWalkStrategyIntegrationTest {
         RemoteSearchHit deep = hits.stream().filter(hit -> hit.name().equals("deep.log")).findFirst().orElseThrow();
         assertThat(deep.relativePath()).isEqualTo("a/b/c/d/e/deep.log");
         assertThat(deep.kind()).isEqualTo(RemoteSearchHit.Kind.FILE);
-        assertThat(deep.parentPath()).isEqualTo("/a/b/c/d/e");
+        assertThat(deep.parentPath()).isEqualTo("/root/a/b/c/d/e");
     }
 
     @Test(timeOut = 60_000)
@@ -138,7 +150,7 @@ public class SftpWalkStrategyIntegrationTest {
         }
         List<RemoteSearchHit> hits = new ArrayList<>();
         new SftpWalkStrategy(RemoteTreeReader.of(sftp)).search(
-            RemoteSearchRequest.of("/", "loop", false, name -> name.equals("loop") || name.equals("escape")),
+            RemoteSearchRequest.of("/root", "loop", false, name -> name.equals("loop") || name.equals("escape")),
             hits::addAll, new RemoteCommandCancellation());
         assertThat(hits.stream().map(RemoteSearchHit::kind).distinct().toList())
             .containsExactly(RemoteSearchHit.Kind.SYMLINK);
@@ -199,7 +211,7 @@ public class SftpWalkStrategyIntegrationTest {
         List<RemoteSearchHit> hits = new ArrayList<>();
         int[] batches = {0};
         RemoteSearchOutcome outcome = new SftpWalkStrategy(RemoteTreeReader.of(sftp)).search(
-            RemoteSearchRequest.of("/", "f", false, name -> true), batch -> {
+            RemoteSearchRequest.of("/root", "f", false, name -> true), batch -> {
                 hits.addAll(batch);
                 batches[0]++;
                 cancellation.cancel();
