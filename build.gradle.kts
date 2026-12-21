@@ -1250,8 +1250,8 @@ tasks.named<ProcessResources>("processResources") {
 // Monaco Node/esbuild workspace because JavaFX 21 WebKit cannot parse the upstream target. Node
 // remains a build-only tool. Mermaid and MathJax stay separate runtime resources so each hidden
 // WebView extracts only the library it needs.
-val mermaidVersion = "12.4.1"
-val mermaidSha256 = "451500a73f3f24f6c973ba489dd12cdefa393511d14c3425037b5ba022a34dd6"
+val mermaidVersion = "13.0.0"
+val mermaidSha256 = "b53f1c4cf2da9c6c17fc1f09c47e5468a53df95b946bf971de53fcd675e0400f"
 val chatRenderMathJaxVersion = "3.2.2"
 val chatRenderMathJaxSha256 = "1b9c0a1c44df864e915690558e72adb9cc5203360daefd385084ced3b6c64c09"
 
@@ -1297,8 +1297,9 @@ tasks.register("prepareMermaidResources") {
             esbuildModule.absolutePath
         )
         delete(upstreamBundle)
+        // Mermaid 13 assigns the global API through a local alias of globalThis.
         if (!outputBundle.isFile || outputBundle.length() < 1_000_000L
-            || !outputBundle.readText().contains("globalThis.mermaid=")) {
+            || !outputBundle.readText().contains(".mermaid=")) {
             throw GradleException("JavaFX-compatible Mermaid bundle was not generated correctly")
         }
     }
@@ -1562,9 +1563,9 @@ val mosh4jReleaseUrl = "https://github.com/chardonnay/mosh4j/releases/download/$
 val mosh4jModules = listOf("protocol", "crypto", "transport", "terminal", "core")
 // The protobuf runtime that ships next to the mosh4j jars. Kept as one version value: the download
 // URL and the file name are built from it, so a bump cannot leave them disagreeing.
-val mosh4jProtobufVersion = "4.37.0"
+val mosh4jProtobufVersion = "4.37.1"
 val mosh4jProtobufJar = "protobuf-java-$mosh4jProtobufVersion.jar"
-val mosh4jProtobufSha256 = "043e6078ef32c2d68f161e22740b6b5002800f4b850b6ed918381f241f49c781"
+val mosh4jProtobufSha256 = "fd095d0dfc1823c6278def082433c7d644def7518d81f033f13592b1e3c143b3"
 val mosh4jSha256 = mapOf(
     "amd64" to mapOf(
         "core" to "ca2b3b10211cd75406c035310baba9427e311228b8a58fc0a41d061be893be75",
