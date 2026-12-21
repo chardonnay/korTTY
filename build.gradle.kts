@@ -403,7 +403,7 @@ dependencies {
     // Archive support (TAR.BZ2, 7z)
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("commons-net:commons-net:3.13.0")
-    implementation("org.tukaani:xz:1.12")
+    implementation("org.tukaani:xz:1.13")
     
     // jfiglet - ASCII art banners (FIGfonts)
     implementation("com.github.lalyos:jfiglet:0.0.9")
@@ -449,7 +449,7 @@ dependencies {
     // OS/arch inside the jar; prepareSlimRuntimeJars strips foreign platforms and the retained
     // macOS dylib is re-signed by signMacBundledNativeLibraries — an unsigned bundled .dylib
     // fails Apple notarization (same story as the pty4j pin above).
-    implementation("com.github.luben:zstd-jni:1.6.0-1")
+    implementation("com.github.luben:zstd-jni:1.6.0-2")
 
     // Serial-port connections (ConnectionProtocol.SERIAL). Ships one native per OS/arch inside the
     // jar (Windows/Linux/OSX plus BSD, Solaris and Android); prepareSlimRuntimeJars keeps only the
@@ -464,7 +464,7 @@ dependencies {
 
     // Logging
     implementation("org.slf4j:slf4j-api:2.0.20")
-    implementation("ch.qos.logback:logback-classic:1.6.8")
+    implementation("ch.qos.logback:logback-classic:1.6.10")
     
     // Testing
     testImplementation("com.google.truth:truth:1.4.5")
