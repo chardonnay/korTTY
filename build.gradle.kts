@@ -369,9 +369,9 @@ dependencies {
     }
 
     // SSH
-    implementation("org.apache.sshd:sshd-core:2.20.1")
-    implementation("org.apache.sshd:sshd-common:2.20.1")
-    implementation("org.apache.sshd:sshd-sftp:2.20.1")
+    implementation("org.apache.sshd:sshd-core:2.21.0")
+    implementation("org.apache.sshd:sshd-common:2.21.0")
+    implementation("org.apache.sshd:sshd-sftp:2.21.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     // 1.86 is the first release since 1.85 that ships both artifacts, so the version skew the
     // 1.85.2 bcprov-only patch forced is gone; keep them on the same version from here.
