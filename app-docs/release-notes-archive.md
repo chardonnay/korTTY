@@ -11,6 +11,30 @@ This file is not part of the documentation site — it is neither published nor 
 Releases older than the ones below are recorded in `RELEASE_NOTES.adoc` next to this file, and
 every version is also listed on the [GitHub releases page](https://github.com/chardonnay/korTTY/releases).
 
+## v2.28.1
+
+### Terminal
+
+- **Session Processes…** moved to **Connections** and is available as a button in the toolbar customization catalog.
+- Terminal tabs show numbered connection attempts only after the first connection attempt fails.
+
+### AI Manager
+
+- The knowledge store dialog is resizable and grows to show **Advanced**. On smaller screens the form scrolls and **Save** and **Cancel** stay visible.
+- The **Local Models** tab scrolls when the window is too small to show all model and download controls.
+
+### Keyboard
+
+- **Global Settings → Keyboard** can show shortcut labels in the terminal right-click menu and, on macOS, in the system menu bar.
+
+### Window size and position
+
+- The Snippet Workspace and Job Scheduler save their window size and position after resizing or moving settles.
+
+### Dependencies
+
+- Updated the bundled formatter runtime to Node.js 24.24.0 and the Mosh protobuf runtime to 4.37.0. Also updated zip4j, JAXB, and the Gradle wrapper.
+
 ## v2.28.0
 
 ### Terminal

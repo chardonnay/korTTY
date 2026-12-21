@@ -839,35 +839,22 @@
     <article>
         <p><h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>What changed in the current release. The version this guide was built for is shown in the footer.</p>
-<h2 id="v2281">v2.28.1<a class="headerlink" href="#v2281" title="Permanent link">&para;</a></h2>
+<h2 id="v2282">v2.28.2<a class="headerlink" href="#v2282" title="Permanent link">&para;</a></h2>
 <h3 id="terminal">Terminal<a class="headerlink" href="#terminal" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Windows local shells can be started as administrator from the icon toolbar, or as administrator or a different Windows account from Quick Connect, directly in a korTTY terminal tab.</li>
 <li>Windows terminal input sends Ctrl+D and Ctrl+L as control bytes, allowing Git Bash to handle EOF and clear-screen shortcuts.</li>
-<li>
-<p>Idle Git Bash tabs close immediately on Windows, while tabs with running commands still ask for confirmation.</p>
-</li>
-<li>
-<p><strong>Session Processes…</strong> moved to <strong>Connections</strong> and is available as a button in the toolbar customization catalog.</p>
-</li>
-<li>Terminal tabs show numbered connection attempts only after the first connection attempt fails.</li>
+<li>Idle Git Bash tabs close immediately on Windows, while tabs with running commands still ask for confirmation.</li>
 </ul>
-<h3 id="ai-manager">AI Manager<a class="headerlink" href="#ai-manager" title="Permanent link">&para;</a></h3>
+<h3 id="mosh">Mosh<a class="headerlink" href="#mosh" title="Permanent link">&para;</a></h3>
 <ul>
-<li>The knowledge store dialog is resizable and grows to show <strong>Advanced</strong>. On smaller screens the form scrolls and <strong>Save</strong> and <strong>Cancel</strong> stay visible.</li>
-<li>The <strong>Local Models</strong> tab scrolls when the window is too small to show all model and download controls.</li>
-</ul>
-<h3 id="keyboard">Keyboard<a class="headerlink" href="#keyboard" title="Permanent link">&para;</a></h3>
-<ul>
-<li><strong>Global Settings → Keyboard</strong> can show shortcut labels in the terminal right-click menu and, on macOS, in the system menu bar.</li>
-</ul>
-<h3 id="window-size-and-position">Window size and position<a class="headerlink" href="#window-size-and-position" title="Permanent link">&para;</a></h3>
-<ul>
-<li>The Snippet Workspace and Job Scheduler save their window size and position after resizing or moving settles.</li>
+<li>Mosh sessions close cleanly when the remote shell ends (for example via <code>exit</code> or Ctrl+D), including delivery of the final terminal output.</li>
 </ul>
 <h3 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Updated the bundled formatter runtime to Node.js 24.24.0 and the Mosh protobuf runtime to 4.37.0. Also updated zip4j, JAXB, and the Gradle wrapper.</li>
+<li>Updated Mosh4J to 2.0.5 and its protobuf runtime to 4.37.1.</li>
+<li>Updated Mermaid to 13.0.0 and fixed its registration in the bundled diagram renderer.</li>
+<li>Updated Apache MINA SSHD to 2.21.0, Logback to 1.6.10, XZ to 1.13, zstd-jni to 1.6.0-2, and the llama.cpp runtime source pin to b13566.</li>
 </ul>
 <div class="admonition info">
 <p class="admonition-title">Earlier releases</p>
@@ -880,7 +867,7 @@
             <!-- block footer -->
 <footer class="kt-footer">
   <div class="kt-footer__line">MIT-licensed &middot; Developed by Daniel Mengel</div>
-  <div class="kt-footer__line">korTTY <strong>v2.28.1</strong></div>
+  <div class="kt-footer__line">korTTY <strong>v2.28.2</strong></div>
 </footer>
 
             <!-- endblock -->
