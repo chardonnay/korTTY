@@ -31,6 +31,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
@@ -113,6 +114,8 @@ public final class AtlantaFxDesignSmoke {
             String dynamicTheme = ThemeCssSupport.getDynamicStylesheetUrl(
                     new ThemeCssSupport.ThemeColors("#112233", "#ddeeff"));
             require(dynamicTheme != null, "Could not create the dynamic theme sentinel stylesheet");
+            verifyFullscreenBackdrop(dynamicTheme);
+            AppDesignStyleSupport.applyUserAgentStylesheet(ATLANTA);
 
             MainSurface main = buildMainSurface();
             mainStage = new Stage();
@@ -334,6 +337,30 @@ public final class AtlantaFxDesignSmoke {
         stage.setScene(scene);
         TransparentWindowChrome.installResize(stage, scene);
         return new TransparentSurface(stage, scene);
+    }
+
+    private static void verifyFullscreenBackdrop(String dynamicTheme) {
+        for (AppDesign design : AppDesign.values()) {
+            AppDesignStyleSupport.applyUserAgentStylesheet(design);
+            BorderPane content = new BorderPane();
+            content.setStyle("-fx-background-color: #112233;");
+            content.setMaxSize(100, 100);
+            StackPane wrapper = new StackPane(content);
+            Scene scene = new Scene(wrapper, 300, 200);
+            registerAndApply(scene, dynamicTheme, design);
+            if (design == AppDesign.NORMAL) {
+                // The terminal theme is installed after the base stylesheet in a real window.
+                addOnce(scene.getStylesheets(), dynamicTheme);
+            }
+            Color normalBackground = scene.snapshot(null).getPixelReader().getColor(10, 10);
+            wrapper.getStyleClass().add("terminal-only-fullscreen-backdrop");
+            var pixels = scene.snapshot(null).getPixelReader();
+            requireEquals(Color.BLACK, pixels.getColor(10, 10), design + " fullscreen backdrop");
+            requireEquals(Color.web("#112233"), pixels.getColor(150, 100), design + " window content");
+            wrapper.getStyleClass().remove("terminal-only-fullscreen-backdrop");
+            requireEquals(normalBackground, scene.snapshot(null).getPixelReader().getColor(10, 10),
+                    design + " restored background");
+        }
     }
 
     private static void registerAndApply(Scene scene, String dynamicTheme, AppDesign design) {

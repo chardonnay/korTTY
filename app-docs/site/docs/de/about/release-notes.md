@@ -9,6 +9,7 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 - Lokale Windows-Shells lassen sich über die Icon-Leiste als Administrator und über die Schnellverbindung als Administrator oder unter einem anderen Windows-Konto direkt in einem korTTY-Tab starten.
 - Die Terminaleingabe unter Windows sendet Strg+D und Strg+L als Steuerzeichen, sodass Git Bash das Dateiende (EOF) und das Löschen der Bildschirmanzeige verarbeiten kann.
 - Inaktive Git-Bash-Tabs schließen sich unter Windows sofort. Bei laufenden Befehlen wird weiterhin nachgefragt.
+- Das Terminal-only Fullscreen umhüllt nun das korTTY-Fenster mit reinem Schwarz.
 
 ### Mosh
 
