@@ -15,7 +15,7 @@ import java.util.List;
 import static com.google.common.truth.Truth.assertThat;
 
 /**
- * Verifies that the pinned mosh4j release ({@code 2.0.4}) stays in sync with the reflection
+ * Verifies that the pinned mosh4j release ({@code 2.0.5}) stays in sync with the reflection
  * contract that {@link Mosh4jTtyConnector} depends on.
  *
  * <p>The constant checks are hermetic. The reflection-contract check loads the real release JARs
@@ -25,8 +25,8 @@ import static com.google.common.truth.Truth.assertThat;
  */
 public class Mosh4jReleaseIntegrationTest {
 
-    private static final String EXPECTED_VERSION = "2.0.4";
-    private static final String EXPECTED_RELEASE_TAG = "v2.0.4";
+    private static final String EXPECTED_VERSION = "2.0.5";
+    private static final String EXPECTED_RELEASE_TAG = "v2.0.5";
     private static final String EXPECTED_BCPROV_VERSION = "1.87";
     private static final String EXPECTED_PROTOBUF_VERSION = "4.37.1";
     private static final String[] MODULES = {"protocol", "crypto", "transport", "terminal", "core"};
@@ -44,7 +44,7 @@ public class Mosh4jReleaseIntegrationTest {
         assertThat(readStaticString("DEP_BCPROV_VERSION")).isEqualTo(EXPECTED_BCPROV_VERSION);
         assertThat(readStaticString("DEP_BCPROV_URL")).contains("/" + EXPECTED_BCPROV_VERSION + "/");
 
-        // mosh4j 2.0.4's generated protobuf DTOs need protobuf-java 4.36.2 or a newer runtime of the
+        // mosh4j 2.0.5's generated protobuf DTOs need protobuf-java 4.37.0 or a newer runtime of the
         // same major (they reference com.google.protobuf.GeneratedFile, absent in 4.28.2). Guards
         // against the classpath regression that caused a runtime NoClassDefFoundError on the first
         // Mosh connect, and keeps this constant tied to the version the packages actually bundle.
@@ -105,6 +105,8 @@ public class Mosh4jReleaseIntegrationTest {
             assertThat(frontend.getMethod("sendInitialWakeUp")).isNotNull();
             assertThat(frontend.getMethod("sendHeartbeat")).isNotNull();
             assertThat(frontend.getMethod("close")).isNotNull();
+            Class<?> sessionEnded = loader.loadClass(frontend.getName() + "$SessionEndedException");
+            assertThat(InterruptedException.class.isAssignableFrom(sessionEnded)).isTrue();
 
             // Linkage check: the connector's getMethod(...) calls above only resolve signature types,
             // NOT the generated protobuf DTOs that MoshClientSession's constructor loads at runtime.

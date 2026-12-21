@@ -349,7 +349,11 @@ public final class Mosh4jEngine {
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
             Throwable cause = error instanceof InvocationTargetException ? error.getCause() : error;
-            if (!(cause instanceof InterruptedException) && running.get()) {
+            // mosh4j reports remote shutdown after the final output has been drained.
+            // The exception is loaded through the release classloader.
+            if (cause.getClass().getName().equals("org.mosh4j.core.MoshTerminalFrontend$SessionEndedException")) {
+                end = End.ENDED;
+            } else if (!(cause instanceof InterruptedException) && running.get()) {
                 end = End.FAILED;
                 message = cause.toString();
                 logger.warn("Mosh output loop failed", cause);
