@@ -1297,8 +1297,9 @@ tasks.register("prepareMermaidResources") {
             esbuildModule.absolutePath
         )
         delete(upstreamBundle)
+        // Mermaid 13 assigns the global API through a local alias of globalThis.
         if (!outputBundle.isFile || outputBundle.length() < 1_000_000L
-            || !outputBundle.readText().contains("globalThis.mermaid=")) {
+            || !outputBundle.readText().contains(".mermaid=")) {
             throw GradleException("JavaFX-compatible Mermaid bundle was not generated correctly")
         }
     }
