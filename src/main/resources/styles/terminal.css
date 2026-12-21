@@ -109,9 +109,11 @@
     -fx-font-weight: bold;
 }
 
-/* Empty area around the centered korTTY window in terminal-only fullscreen. */
-.terminal-only-fullscreen-backdrop {
+/* More specific than theme .root rules, regardless of stylesheet order. */
+.root.terminal-only-fullscreen-backdrop {
     -fx-background-color: #000000;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
 }
 
 .tab-close-button {

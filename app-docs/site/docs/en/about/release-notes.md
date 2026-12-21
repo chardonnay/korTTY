@@ -9,6 +9,7 @@ What changed in the current release. The version this guide was built for is sho
 - Windows local shells can be started as administrator from the icon toolbar, or as administrator or a different Windows account from Quick Connect, directly in a korTTY terminal tab.
 - Windows terminal input sends Ctrl+D and Ctrl+L as control bytes, allowing Git Bash to handle EOF and clear-screen shortcuts.
 - Idle Git Bash tabs close immediately on Windows, while tabs with running commands still ask for confirmation.
+- Terminal-only Fullscreen now surrounds the korTTY window with pure black.
 
 ### Mosh
 

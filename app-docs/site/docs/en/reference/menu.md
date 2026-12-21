@@ -166,6 +166,8 @@ The three session-journal items stay visible but are disabled when an [enterpris
 | Terminal-only Fullscreen | ++ctrl+shift+f++ | Show the whole korTTY window — menus, tabs and status bar included — kept at its previous window size and centered on an empty fullscreen background, hiding the desktop and other windows |
 | Hide terminal scrollbars in fullscreen | | Also hide scrollbars while in fullscreen |
 
+In **Terminal-only Fullscreen**, the area around the window is always pure black.
+
 ## Teamwork
 
 | Item | Description |

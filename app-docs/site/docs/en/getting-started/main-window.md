@@ -23,6 +23,8 @@ korTTY's main window has these regions:
 !!! tip "Terminal-only fullscreen"
     Press ++ctrl+shift+f++ (or **View → Terminal-only Fullscreen**) to show the whole korTTY window — menus, tabs and status bar included — kept at its previous window size and centered on an empty fullscreen background, so the desktop and other windows stop competing for attention. **View → Hide terminal scrollbars in fullscreen** removes the scrollbars too. A transparent terminal background becomes opaque while fullscreen is active and returns to its saved level when you leave. Press ++ctrl+shift+f++ again to restore.
 
+    The area around the window is always pure black, regardless of the app design or terminal theme. This is ideal for OLED displays.
+
 ## Customizing the icon toolbar
 
 The icon toolbar is visible by default, including when upgrading a configuration that has no toolbar settings yet. Its original vector icons use theme-colored outlines with small colored details, so they remain recognizable in light and dark designs. **View → Action toolbar** and **View → Connection toolbar** independently show or hide the two rows. The same switches and **Show/hide menu bar** are available when you right-click either row. If the menu bar is hidden, right-click the status bar to restore either toolbar. Both visibility preferences and button placement are shared across windows and survive restarts. Older configurations keep their previous visibility for both rows until you change them separately.

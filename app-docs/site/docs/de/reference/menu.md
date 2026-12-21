@@ -166,6 +166,8 @@ Der **KI-Manager** öffnet sich standardmäßig in einem Fenster, das Sie parall
 | Nur Terminal-Vollbild | ++ctrl+shift+f++ | Zeigt das gesamte korTTY-Fenster an – einschließlich Menüs, Registerkarten und Statusleiste – in der vorherigen Fenstergröße und zentriert auf einem leeren Vollbildhintergrund, wodurch der Desktop und andere Fenster ausgeblendet werden |
 | Terminal-Bildlaufleisten im Vollbildmodus ausblenden | | Bildlaufleisten auch im Vollbildmodus ausblenden |
 
+In **Nur korTTY Applikationsfenster**, ist die Umgebung immer rein schwarz.
+
 ## Teamarbeit
 
 | Artikel | Beschreibung |
