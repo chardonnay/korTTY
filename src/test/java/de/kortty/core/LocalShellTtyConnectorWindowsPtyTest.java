@@ -84,7 +84,7 @@ class LocalShellTtyConnectorWindowsPtyTest {
             awaitDirectory(connector, other);
             Path selected = RemoteTextFileSelectionSupport.resolveLocalFilePath(
                 connector.refreshCurrentWorkingDirectory(), "selected.txt", root.toString(), null);
-            assertThat(selected).isEqualTo(file);
+            assertThat(Files.isSameFile(selected, file)).isTrue();
             assertThat(Files.readString(selected)).isEqualTo("selected file content");
             connector.write((bash ? "cd -" : "cd /d \"" + root + "\"") + "\r");
             awaitDirectory(connector, root);
@@ -98,11 +98,18 @@ class LocalShellTtyConnectorWindowsPtyTest {
         }
     }
 
-    private static void awaitDirectory(LocalShellTtyConnector connector, Path expected) throws InterruptedException {
+    private static void awaitDirectory(LocalShellTtyConnector connector, Path expected) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
-        while (!expected.toString().equalsIgnoreCase(connector.getCurrentWorkingDirectory())
-                && System.nanoTime() < deadline) Thread.sleep(25);
-        assertThat(connector.getCurrentWorkingDirectory()).isEqualTo(expected.toString());
+        do {
+            String reported = connector.getCurrentWorkingDirectory();
+            // The Windows runner may give java.io.tmpdir an 8.3 alias (RUNNER~1);
+            // Git Bash can report the long spelling of the very same directory.
+            if (reported != null && Files.isSameFile(Path.of(reported), expected)) {
+                return;
+            }
+            Thread.sleep(25);
+        } while (System.nanoTime() < deadline);
+        fail("Expected directory " + expected + ", got " + connector.getCurrentWorkingDirectory());
     }
 
     @DataProvider
