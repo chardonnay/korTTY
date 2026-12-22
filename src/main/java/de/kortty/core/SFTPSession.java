@@ -251,7 +251,7 @@ public class SFTPSession implements SftpChannelSource {
         logger.info("Connecting SFTP to {}@{}:{}",
                 connection.getUsername(), connection.getHost(), connection.getPort());
         
-        client = SshClient.setUpDefaultClient();
+        client = SshTransport.newClient();
         if (connection.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY && connection.getSshKeyId() == null) SystemSshAgent.configure(client, connection.getPrivateKeyPath());
         client.setUserAuthFactories(buildUserAuthFactories(connection));
         

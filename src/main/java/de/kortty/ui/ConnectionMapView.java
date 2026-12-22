@@ -79,6 +79,8 @@ final class ConnectionMapView extends BorderPane {
     private boolean autoFitted;
     private Consumer<ServerConnection> onSelect;
     private Consumer<ServerConnection> onOpen;
+    private Consumer<MapGroupOpenRequest> onGroupOpen;
+    private Consumer<List<ServerConnection>> onGroupSelect;
     private BiConsumer<ServerConnection, String> onMove;
 
     ConnectionMapView() {
@@ -152,6 +154,35 @@ final class ConnectionMapView extends BorderPane {
     void setPdfScope(java.util.function.Supplier<String> scope) { this.pdfScope = scope; }
 
     void setOnOpen(Consumer<ServerConnection> handler) { this.onOpen = handler; }
+
+    void setOnGroupOpen(Consumer<MapGroupOpenRequest> handler) { onGroupOpen = handler; }
+    void setOnGroupSelect(Consumer<List<ServerConnection>> handler) { onGroupSelect = handler; }
+
+    /** The connections represented by this zone in the current, possibly filtered, map. */
+    List<ServerConnection> zoneConnections(String key) {
+        return connections.stream().filter(c -> !c.isPlaceholder() && zoneKey(c).equals(key)).toList();
+    }
+
+    javafx.scene.control.ContextMenu groupMenu(String title, List<ServerConnection> members) {
+        var tabs = new javafx.scene.control.MenuItem(I18n.get("connectionManager.map.group.tabs", members.size()));
+        var split = new javafx.scene.control.MenuItem(I18n.get("connectionManager.map.group.split", members.size()));
+        var layouts = new javafx.scene.control.Menu(I18n.get("connectionManager.map.group.layout"));
+        tabs.setOnAction(e -> openGroup(title, members, MapGroupOpenRequest.Layout.TABS));
+        split.setOnAction(e -> openGroup(title, members, MapGroupOpenRequest.Layout.GRID));
+        for (var layout : List.of(MapGroupOpenRequest.Layout.HORIZONTAL, MapGroupOpenRequest.Layout.VERTICAL, MapGroupOpenRequest.Layout.GRID)) {
+            var item = new javafx.scene.control.MenuItem(I18n.get("connectionManager.map.group." + layout.name().toLowerCase(Locale.ROOT)));
+            item.setOnAction(e -> openGroup(title, members, layout));
+            layouts.getItems().add(item);
+        }
+        boolean tooMany = members.size() > SplitLayoutRestorePlan.MAX_PANES;
+        split.setDisable(tooMany);
+        layouts.setDisable(tooMany);
+        return new javafx.scene.control.ContextMenu(tabs, split, layouts);
+    }
+
+    private void openGroup(String title, List<ServerConnection> members, MapGroupOpenRequest.Layout layout) {
+        if (onGroupOpen != null) onGroupOpen.accept(new MapGroupOpenRequest(title, members, layout));
+    }
 
     /** Hands a connection dragged into another zone and that zone's folder path to {@code handler}. */
     void setOnMove(BiConsumer<ServerConnection, String> handler) { this.onMove = handler; }
@@ -295,7 +326,35 @@ final class ConnectionMapView extends BorderPane {
         Pane zonePane = new Pane(area, label);
         zonePane.setManaged(false);
         zonePane.setPickOnBounds(false);
-        area.setMouseTransparent(true);
+        area.setMouseTransparent(external || onGroupOpen == null);
+        if (!external && onGroupOpen != null) {
+            List<ServerConnection> members = zoneConnections(zone.key());
+            if (!members.isEmpty()) {
+                var menu = groupMenu(title, members);
+                label.setCursor(javafx.scene.Cursor.HAND);
+                Tooltip.install(label, new Tooltip(I18n.get("connectionManager.map.group.hint")));
+                zonePane.setOnContextMenuRequested(event -> {
+                    if (onGroupSelect != null) onGroupSelect.accept(members);
+                    menu.show(label, event.getScreenX(), event.getScreenY());
+                    event.consume();
+                });
+                zonePane.setOnMouseClicked(event -> {
+                    if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY && event.isStillSincePress()) {
+                        if (onGroupSelect != null) onGroupSelect.accept(members);
+                        event.consume();
+                    }
+                });
+                // The folder heading also provides a keyboard-accessible entry to the actions.
+                label.setFocusTraversable(true);
+                label.setOnKeyPressed(event -> {
+                    if (event.getCode() == javafx.scene.input.KeyCode.ENTER || event.getCode() == javafx.scene.input.KeyCode.SPACE) {
+                        if (onGroupSelect != null) onGroupSelect.accept(members);
+                        menu.show(label, javafx.geometry.Side.BOTTOM, 0, 0);
+                        event.consume();
+                    }
+                });
+            }
+        }
         return zonePane;
     }
 

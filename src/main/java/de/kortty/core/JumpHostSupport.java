@@ -241,7 +241,7 @@ public final class JumpHostSupport {
         jumpEndpoint.setHost(jump.getHost());
         jumpEndpoint.setPort(jump.getPort());
 
-        SshClient jumpClient = SshClient.setUpDefaultClient();
+        SshClient jumpClient = SshTransport.newClient();
         jumpClient.setKeyIdentityProvider(null);
         SystemSshAgent.configure(jumpClient, auth.agent());
         jumpClient.setUserAuthFactories(java.util.List.of(jump.getAuthMethod() == AuthMethod.PUBLIC_KEY

@@ -1620,7 +1620,7 @@ public class TerminalTab extends Tab {
                         showJournalDecisionBar();
                         if (wasError) {
                             // Make the dead session visibly inactive (no blinking cursor).
-                            terminalView.setAllCursorsVisible(false);
+                            terminalView.setPrimaryCursorVisible(false);
                         }
                         // No automatic reconnect here: the journal decision bar is asking the
                         // user whether to reconnect (continuing the journal) or end it.
@@ -1633,7 +1633,7 @@ public class TerminalTab extends Tab {
                         if (wasError) {
                             // Make the dead session visibly inactive (no blinking cursor). Mosh
                             // transient interruptions (!wasError) recover and keep their cursor.
-                            terminalView.setAllCursorsVisible(false);
+                            terminalView.setPrimaryCursorVisible(false);
                         }
                         maybeScheduleAutoReconnect();
                     }
@@ -1736,7 +1736,7 @@ public class TerminalTab extends Tab {
             updateTabTitle(" (DISCONNECT)");
             setTabErrorColor();
             showDisconnectedStatusBar();
-            terminalView.setAllCursorsVisible(false);
+            terminalView.setPrimaryCursorVisible(false);
         });
     }
     

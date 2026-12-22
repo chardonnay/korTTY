@@ -40,6 +40,18 @@ Choose **Serial** under **Protocol** to show the serial port and line settings. 
 
 ![The map: Production with its jump server and tunnel, the other folders below](../assets/screenshots/main/connection-manager-map.png)
 
+Click a zone to select all its visible connections. To open the group menu, right-click the zone or focus its heading and press ++enter++.
+
+- **Open all … connections in separate tabs** opens one terminal tab per connection.
+- **Open all … connections in one tab (grid)** opens a grid of terminals in a single tab.
+- **Choose split arrangement** offers **Side by side (horizontal)**, **One below another (vertical)** and **Grid**.
+
+Each terminal has its own session. The connections start in parallel after any required sign-in prompts. Other connections continue even if a server is unreachable. The library and search filters determine which connections are visible. A split tab holds up to 32 terminals. Use separate tabs for larger groups.
+
+![Group actions in the Production zone](../assets/screenshots/main/connection-map-group-menu.png)
+
+![Four Production SSH sessions in one grid tab](../assets/screenshots/main/connection-map-group-grid.png)
+
 ### Inspector
 
 The inspector shows the selected connection: its folder and tag, its address, protocol, sign-in and OS symbol, the route from this computer through the jump server to the server with its tunnels below, the isolation level and the host-key check, and how often it was used in the last 14 days, one bar per day. **Connect**, the SFTP Manager, **Edit**, **Duplicate** and the star act on it directly. Below, **Name**, **Tag** and **OS symbol** change the connection without opening the editor; ++enter++ applies a changed name or tag. A selected folder shows its tab color, isolation level and host-key check with buttons to rename it, set its tab color or create a subfolder. A teamwork connection is shown read-only, with the source it comes from.

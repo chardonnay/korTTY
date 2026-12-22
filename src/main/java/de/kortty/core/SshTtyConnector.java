@@ -575,7 +575,7 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
                 default -> throw new IOException(e.getMessage(), e);
             }
         }
-        client = SshClient.setUpDefaultClient();
+        client = SshTransport.newClient();
         client.setForwardingFilter(SshTunnelManager.clientForwardingFilter());
         client.setSessionFactory(SshLivenessProbe.inboundCountingSessionFactory(client, inboundBytes));
         configureKeepAlive(client, null);
@@ -782,7 +782,7 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
      */
     private void connectDirect() throws Exception {
         // Create and start SSH client
-        client = SshClient.setUpDefaultClient();
+        client = SshTransport.newClient();
         if (connection.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY) SystemSshAgent.configure(client, configuredKeyPath());
         // MINA's client default rejects every channel the server opens, which would refuse each
         // connection a remote tunnel delivers. Splits register no remote forwards, so for them

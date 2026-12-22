@@ -4,6 +4,7 @@ import de.kortty.KorTTYApplication;
 import de.kortty.core.SSHKeyManager;
 import de.kortty.core.JumpHostSupport;
 import de.kortty.core.SshHostKeyTrustManager;
+import de.kortty.core.SshTransport;
 import org.apache.sshd.client.config.hosts.HostConfigEntryResolver;
 import de.kortty.core.TemporarySshKeyMaterial;
 import de.kortty.core.agent.AgentSudoAuthentication;
@@ -162,7 +163,7 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
                 "Connection to " + target + " is blocked by your organization's policy");
         });
         HostKeyCapture capture = new HostKeyCapture();
-        SshClient probeClient = SshClient.setUpDefaultClient();
+        SshClient probeClient = SshTransport.newClient();
         probeClient.setHostConfigEntryResolver(HostConfigEntryResolver.EMPTY);
         var verifier = verifyTrustedKey ? SshHostKeyTrustManager.shared().verifierFor(connection) : null;
         probeClient.setServerKeyVerifier((clientSession, remoteAddress, serverKey) -> {
@@ -272,7 +273,7 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
     }
 
     private void connectAndAuthenticate() throws Exception {
-        client = SshClient.setUpDefaultClient();
+        client = SshTransport.newClient();
         if (connection.getAuthMethod() == AuthMethod.PUBLIC_KEY && connection.getSshKeyId() == null) de.kortty.core.SystemSshAgent.configure(client, connection.getPrivateKeyPath());
         client.setHostConfigEntryResolver(HostConfigEntryResolver.EMPTY);
         client.setUserAuthFactories(buildUserAuthFactories(connection));

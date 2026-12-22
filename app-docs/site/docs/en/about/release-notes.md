@@ -21,6 +21,8 @@ What changed in the current release. The version this guide was built for is sho
 - Authenticate to up to eight bastions with separate passwords, key passphrases or SSH agents and route terminal, SFTP and scheduled connections through the full chain.
 - Authenticate with OpenSSH agents and Pageant. Remember the vault password in the operating system credential store when automatic unlocking is enabled.
 - Diagnose SSH connections, monitor basic Linux metrics and operate dedicated SSH tunnels.
+- Open a whole Connection Manager map zone in separate tabs or in one tab with horizontal, vertical or grid split panes.
+- Fixed a Windows-specific asynchronous socket shutdown error when closing SSH sessions, including multiple split terminals.
 - Match multiple tags and execute command or snippet jobs and Swarm scripts with a canary, health checks and rolling batches.
 - Retain disconnected SSH split panes, reopen saved project output read-only and choose a beginner toolbar.
 

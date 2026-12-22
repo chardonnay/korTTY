@@ -4890,18 +4890,9 @@ public class TerminalView extends BorderPane {
         }
     }
 
-    /**
-     * Shows or hides the cursor across all terminal widgets (primary + splits).
-     * Call from JavaFX Application Thread.
-     */
-    public void setAllCursorsVisible(boolean visible) {
-        if (splitPane != null) {
-            for (SithTermFxWidget w : splitPane.getAllWidgets()) {
-                setCursorVisible(w, visible);
-            }
-        } else {
-            setCursorVisible(terminalWidget, visible);
-        }
+    /** Changes the primary pane cursor without affecting independently connected split panes. FX thread. */
+    public void setPrimaryCursorVisible(boolean visible) {
+        setCursorVisible(terminalWidget, visible);
     }
 
     private void setupWidgetEventHandlers(SithTermFxWidget widget) {
@@ -8664,7 +8655,7 @@ public class TerminalView extends BorderPane {
             // Clear terminal before first attempt
             clearTerminal();
             if (retryCount == 1) {
-                showMessage(I18n.get("terminal.connecting"));
+                showPrimaryConnectionMessage(I18n.get("terminal.connecting"));
             }
 
             while (attempt < retryCount && !connected && !authenticationFailed && !configurationRefused) {
@@ -8690,7 +8681,7 @@ public class TerminalView extends BorderPane {
                     // Clear terminal before each retry attempt
                     if (attempt > 1) {
                         clearTerminal();
-                        showMessage(I18n.get("terminal.connectionAttempt", attempt, retryCount));
+                        showPrimaryConnectionMessage(I18n.get("terminal.connectionAttempt", attempt, retryCount));
                     }
                     
                     // Enterprise server policy, before anything is contacted. The tab passed the
@@ -8797,9 +8788,9 @@ public class TerminalView extends BorderPane {
                                    attempt, retryCount, connection.getDisplayName());
 
                         // Show failure message
-                        showMessage(I18n.get("terminal.attemptFailed", attempt));
+                        showPrimaryConnectionMessage(I18n.get("terminal.attemptFailed", attempt));
                         if (reason != null) {
-                            showMessage(reason);
+                            showPrimaryConnectionMessage(reason);
                         }
                         
                         // Wait a bit before retry (except on last attempt)
@@ -8821,7 +8812,7 @@ public class TerminalView extends BorderPane {
                         connection.getDisplayName(), e.getMessage());
 
                     clearTerminal();
-                    showMessage(e.getMessage());
+                    showPrimaryConnectionMessage(e.getMessage());
                 } catch (SshTtyConnector.ConnectionConfigurationException e) {
                     // The connection's own setup cannot work (e.g. the jump server password needs
                     // the locked vault): retrying cannot change the outcome. Must precede the
@@ -8833,7 +8824,7 @@ public class TerminalView extends BorderPane {
                             connection.getHost(), connection.getPort(), e.getMessage());
 
                     clearTerminal();
-                    showMessage(e.getMessage());
+                    showPrimaryConnectionMessage(e.getMessage());
                 } catch (SshTtyConnector.AuthenticationException e) {
                     // Authentication failed - do NOT retry
                     authenticationFailed = true;
@@ -8843,16 +8834,16 @@ public class TerminalView extends BorderPane {
                     
                     // Show clear error message
                     clearTerminal();
-                    showMessage(I18n.get("terminal.authFailed"));
+                    showPrimaryConnectionMessage(I18n.get("terminal.authFailed"));
                     if (connection.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY) {
-                        showMessage("");
-                        showMessage(I18n.get("terminal.possibleCauses"));
-                        showMessage("  - " + I18n.get("terminal.noSSHKeySelected"));
-                        showMessage("  - " + I18n.get("terminal.sshKeyNotAuthorized"));
-                        showMessage("  - " + I18n.get("terminal.wrongUsername"));
+                        showPrimaryConnectionMessage("");
+                        showPrimaryConnectionMessage(I18n.get("terminal.possibleCauses"));
+                        showPrimaryConnectionMessage("  - " + I18n.get("terminal.noSSHKeySelected"));
+                        showPrimaryConnectionMessage("  - " + I18n.get("terminal.sshKeyNotAuthorized"));
+                        showPrimaryConnectionMessage("  - " + I18n.get("terminal.wrongUsername"));
                     }
-                    showMessage("");
-                    showMessage(I18n.get("error.title") + ": " + e.getMessage());
+                    showPrimaryConnectionMessage("");
+                    showPrimaryConnectionMessage(I18n.get("error.title") + ": " + e.getMessage());
 
                 } catch (IllegalStateException e) {
                     // Deterministic configuration/environment refusal (e.g. Mosh with a jump
@@ -8867,7 +8858,7 @@ public class TerminalView extends BorderPane {
                             connection.getHost(), connection.getPort(), e.getMessage());
 
                     clearTerminal();
-                    showMessage(e.getMessage());
+                    showPrimaryConnectionMessage(e.getMessage());
                 } catch (de.kortty.policy.PolicyRestrictionException e) {
                     // The organization's policy refuses this connection (e.g. its server or jump
                     // server is blocked): no retry or automatic reconnect can change that.
@@ -8878,15 +8869,15 @@ public class TerminalView extends BorderPane {
                             connection.getHost(), connection.getPort(), e.getMessage());
 
                     clearTerminal();
-                    showMessage(e.getMessage());
-                    showMessage(de.kortty.policy.PolicyUiSupport.managedByOrganizationText());
+                    showPrimaryConnectionMessage(e.getMessage());
+                    showPrimaryConnectionMessage(de.kortty.policy.PolicyUiSupport.managedByOrganizationText());
                 } catch (Exception e) {
                     lastError = I18n.get("terminal.connectionFailed") + ": " + e.getMessage();
                     logger.error("Failed to start terminal session (attempt {}/{}): {}", 
                                 attempt, retryCount, e.getMessage(), e);
                     
                     // Show failure message
-                    showMessage(I18n.get("terminal.attemptFailed", attempt) + ": " + e.getMessage());
+                    showPrimaryConnectionMessage(I18n.get("terminal.attemptFailed", attempt) + ": " + e.getMessage());
                     
                     // Wait before retry (except on last attempt)
                     if (attempt < retryCount && !authenticationFailed) {
@@ -8904,13 +8895,13 @@ public class TerminalView extends BorderPane {
             if (!authenticationFailed && !configurationRefused) {
                 clearTerminal();
                 if (retryCount > 1) {
-                    showMessage(I18n.get("terminal.allAttemptsFailed", attempt));
+                    showPrimaryConnectionMessage(I18n.get("terminal.allAttemptsFailed", attempt));
                 } else {
-                    showMessage(I18n.get("terminal.connectionFailed"));
+                    showPrimaryConnectionMessage(I18n.get("terminal.connectionFailed"));
                 }
-                showMessage(I18n.get("terminal.timeout", connection.getConnectionTimeoutSeconds()));
+                showPrimaryConnectionMessage(I18n.get("terminal.timeout", connection.getConnectionTimeoutSeconds()));
                 String finalError = lastError != null && !lastError.isEmpty() ? lastError : I18n.get("terminal.unknownError");
-                showMessage(finalError);
+                showPrimaryConnectionMessage(finalError);
             }
             logger.error("All connection attempts failed for {}", connection.getDisplayName());
             // Record permanence before notifying, so the listener's auto-reconnect check sees it.
@@ -9463,9 +9454,12 @@ public class TerminalView extends BorderPane {
         });
     }
     
-    /**
-     * Shows a message in the terminal (on new line).
-     */
+    /** Connection progress and errors belong to the primary pane even if a sibling has focus. */
+    private void showPrimaryConnectionMessage(String message) {
+        Platform.runLater(() -> showMessageInPane(terminalWidget, message));
+    }
+
+    /** Shows a message in the terminal (on new line). */
     public void showMessage(String message) {
         Platform.runLater(() -> {
             SithTermFxWidget targetWidget = splitPane != null ? splitPane.getFocusedWidget() : terminalWidget;
@@ -11015,6 +11009,72 @@ public class TerminalView extends BorderPane {
         worker.start();
     }
 
+    /** Opens the other members of a newly opened group tab independently, then lays out the successful panes. */
+    void openGroupSplitPanes(List<ConnectionAuthResolver.Resolution> members, MapGroupOpenRequest.Layout layout,
+                             Consumer<List<ServerConnection>> onOpened, Consumer<List<String>> onFailed) {
+        if (members.isEmpty() || splitPane == null || terminalWidget == null) return;
+        SithTermFxWidget first = terminalWidget;
+        List<ConnectionAuthResolver.Resolution> targets = List.copyOf(members);
+        Thread.startVirtualThread(() -> {
+            Map<Integer, PreparedSplitPane> prepared = new java.util.LinkedHashMap<>();
+            List<String> failed = new ArrayList<>();
+            List<ServerConnection> successful = new ArrayList<>();
+            try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+                List<CompletableFuture<PreparedSplitPane>> futures = new ArrayList<>();
+                for (var auth : targets) {
+                    futures.add(CompletableFuture.supplyAsync(() -> {
+                        if (cleanedUp) return PreparedSplitPane.skipped(SplitLayoutRestorePlan.SkipReason.FAILED);
+                        PaneOrigin origin = new PaneOrigin(auth.connection(), auth.password(), auth.temporaryKey());
+                        return prepareSplitPane(origin, origin, null);
+                    }, executor));
+                }
+                List<String> ids = new ArrayList<>();
+                ids.add(connection.getId());
+                for (int i = 0; i < targets.size(); i++) {
+                    var auth = targets.get(i);
+                    PreparedSplitPane pane;
+                    try { pane = futures.get(i).join(); }
+                    catch (java.util.concurrent.CompletionException failure) {
+                        logger.warn("Group split connection could not be prepared", failure);
+                        pane = PreparedSplitPane.skipped(SplitLayoutRestorePlan.SkipReason.FAILED);
+                    }
+                    if (pane.connector() == null) {
+                        failed.add(auth.connection().getDisplayName());
+                    } else {
+                        prepared.put(ids.size(), pane);
+                        ids.add(auth.connection().getId());
+                    }
+                }
+                var plan = SplitLayoutRestorePlan.plan(MapGroupOpenRequest.splitState(ids, layout));
+                Map<Integer, SithTermFxWidget> opened = new java.util.HashMap<>();
+                opened.put(0, first);
+                for (var step : plan.steps()) {
+                    if (cleanedUp) break;
+                    SithTermFxWidget source = opened.get(step.sourceLeafId());
+                    if (source == null) continue;
+                    PreparedSplitPane candidate = prepared.remove(step.newLeafId());
+                    SithTermFxWidget pane = attachRestoredSplitPane(source, step.orientation(), candidate, null);
+                    if (pane != null) {
+                        opened.put(step.newLeafId(), pane);
+                        successful.add(candidate.ownOrigin().connection());
+                    } else failed.add(candidate.ownOrigin().connection().getDisplayName());
+                }
+                runOnFxThread(() -> finishSplitLayoutRestore(plan, opened, Map.of(), null));
+            } finally {
+                for (PreparedSplitPane remainder : prepared.values()) {
+                    failed.add(remainder.ownOrigin().connection().getDisplayName());
+                    discardRestoredSplitConnector(remainder.connector());
+                }
+                runOnFxThread(() -> {
+                    if (!cleanedUp) {
+                        onOpened.accept(List.copyOf(successful));
+                        onFailed.accept(List.copyOf(failed));
+                    }
+                });
+            }
+        });
+    }
+
     /**
      * A connected connector for one restored pane, or why there is none.
      *
@@ -11055,8 +11115,11 @@ public class TerminalView extends BorderPane {
             ownOrigin = new PaneOrigin(auth.connection(), auth.password(), auth.temporaryKey());
             origin = ownOrigin;
         }
-        // The policy again: the connection editor changes a saved connection in place, so the host or
-        // jump server may be a blocked one by now, and the tab's own passed it when the tab opened.
+        return prepareSplitPane(origin, ownOrigin, directory);
+    }
+
+    /** Prepares one independent pane using the same policy, isolation and connector path as a restore. */
+    private PreparedSplitPane prepareSplitPane(PaneOrigin origin, @Nullable PaneOrigin ownOrigin, @Nullable String directory) {
         if (SplitConnectionPolicy.blockedTarget(origin.connection()).isPresent()) {
             return PreparedSplitPane.skipped(SplitLayoutRestorePlan.SkipReason.BLOCKED);
         }

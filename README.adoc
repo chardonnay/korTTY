@@ -41,6 +41,7 @@ The complete feature list; each feature is explained in detail in the link:https
 * *Project Management*: Save and load connection sets; with Auto-Reconnect each terminal tab's last visible screen is shown dimmed above the new session, locally only and never sent to the server
 * *Import/Export*: Import connections from MTPuTTY, MobaXterm, and PuTTY Connection Manager
 * *Server Tags*: Optional comma-separated tags per connection — shown as a badge in the Connection Manager tree and Quick Connect, matched by every connection search, assigned or removed in bulk via the context menu (multi-selection and whole folders), with tag-based selection in the connection export dialog
+* *Connection Map*: Open all visible connections in a folder zone at once, in separate tabs or in a single tab with horizontal, vertical or grid split panes.
 * *JMX Monitoring*: Monitor active connections, memory usage, etc.
 * *Dashboard*: Overview of all open connections in the project
 * *SFTP Manager*: File transfer between local system and remote servers (User/Group columns, sortable by type with dot-prefix order), including local/remote file editing through the Snippet Editor

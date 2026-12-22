@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import de.kortty.core.SshLivenessProbe;
+import de.kortty.core.SshTransport;
 import org.apache.sshd.client.SshClient;
 import org.apache.sshd.client.auth.keyboard.UserAuthKeyboardInteractiveFactory;
 import org.apache.sshd.client.auth.keyboard.UserInteraction;
@@ -187,7 +188,7 @@ public final class SessionWorkerMain {
             endpoint.close();
             return EXIT_BAD_INIT;
         }
-        SshServer server = SshServer.setUpDefaultServer();
+        SshServer server = SshTransport.newServer();
         configureEndpoint(server, init, done);
         server.setShellFactory(channel -> new MoshShellCommand(init, endpoint, network));
         server.setChannelFactories(List.of(ChannelSessionFactory.INSTANCE));
@@ -231,7 +232,7 @@ public final class SessionWorkerMain {
 
     /** The loopback endpoint korTTY logs in to with its token. */
     private static SshServer startEndpoint(WorkerInit init, Upstream upstream, CountDownLatch done) throws IOException {
-        SshServer server = SshServer.setUpDefaultServer();
+        SshServer server = SshTransport.newServer();
         configureEndpoint(server, init, done);
         server.setShellFactory(channel -> new RelayCommand(upstream.session, RelayCommand.Kind.SHELL, null));
         server.setCommandFactory((channel, command) -> new RelayCommand(upstream.session, RelayCommand.Kind.EXEC, command));
@@ -420,7 +421,7 @@ public final class SessionWorkerMain {
 
         /** A client that asks korTTY about host keys, prompts and (with {@code keyAuth}) signatures. */
         private SshClient newClient(String role, String host, int port, boolean keyAuth, boolean keyOnly) {
-            SshClient c = SshClient.setUpDefaultClient();
+            SshClient c = SshTransport.newClient();
             // korTTY supplies the endpoint and signs through RPC. SSHD's defaults probe ~/.ssh.
             c.setHostConfigEntryResolver(HostConfigEntryResolver.EMPTY);
             c.setKeyIdentityProvider(KeyIdentityProvider.EMPTY_KEYS_PROVIDER);

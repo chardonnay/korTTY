@@ -40,6 +40,18 @@ Wählen Sie **Seriell** unter **Protokoll**, um die seriellen Port- und Leitungs
 
 ![The map: Production with its jump server and tunnel, the other folders below](../assets/screenshots/main/connection-manager-map.png)
 
+Klicken Sie auf eine Zone, um alle ihre sichtbaren Verbindungen auszuwählen. Um das Gruppenmenü zu öffnen, klicken Sie mit der rechten Maustaste auf die Zone oder fokussieren Sie ihre Überschrift und drücken Sie ++enter++.
+
+- **Alle … Verbindungen in separaten Tabs öffnen** öffnet einen Terminal-Tab pro Verbindung.
+- **Alle … Verbindungen in einem Tab (Raster) öffnen** öffnet ein Raster von Terminals in einem einzelnen Tab.
+- **Split-Anordnung auswählen** bietet **Nebeneinander (horizontal)**, **Untereinander (vertikal)** und **Raster**.
+
+Jedes Terminal hat seine eigene Sitzung. Die Verbindungen starten parallel nach eventuellen Anmeldeaufforderungen. Andere Verbindungen bleiben aktiv, auch wenn ein Server nicht erreichbar ist. Die Bibliothek und Suchfilter bestimmen, welche Verbindungen sichtbar sind. Ein geteilter Tab kann bis zu 32 Terminals enthalten. Verwenden Sie separate Tabs für größere Gruppen.
+
+![Group actions in the Production zone](../assets/screenshots/main/connection-map-group-menu.png)
+
+![Four Production SSH sessions in one grid tab](../assets/screenshots/main/connection-map-group-grid.png)
+
 ### Inspektor
 
 Der Inspektor zeigt die ausgewählte Verbindung: deren Ordner und Tag, deren Adresse, Protokoll, Anmeldung und OS-Symbol, den Weg von diesem Computer über den Jump-Server zum Server mit seinen Tunneln darunter, die Isolationsebene und die Host-Key-Prüfung sowie wie oft sie in den letzten 14 Tagen verwendet wurde, ein Balken pro Tag. **Verbinden**, der SFTP-Manager, **Bearbeiten**, **Duplizieren** und der Stern wirken direkt darauf. Darunter ändern **Name**, **Tag** und **OS-Symbol** die Verbindung, ohne den Editor zu öffnen; ++enter++ wendet einen geänderten Namen oder Tag an. Ein ausgewählter Ordner zeigt seine Tab-Farbe, Isolationsebene und Host-Key-Prüfung mit Schaltflächen zum Umbenennen, zum Setzen der Tab-Farbe oder zum Erstellen eines Unterordners. Eine Teamwork-Verbindung wird nur-lesbar angezeigt, mit der Quelle, aus der sie stammt.

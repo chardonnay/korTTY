@@ -372,6 +372,7 @@ dependencies {
     implementation("org.apache.sshd:sshd-core:2.21.0")
     implementation("org.apache.sshd:sshd-common:2.21.0")
     implementation("org.apache.sshd:sshd-sftp:2.21.0")
+    implementation("org.apache.sshd:sshd-mina:2.21.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     // 1.86 is the first release since 1.85 that ships both artifacts, so the version skew the
     // 1.85.2 bcprov-only patch forced is gone; keep them on the same version from here.
@@ -4334,6 +4335,21 @@ tasks.register<JavaExec>("generateMonitoringScreenshot") {
         val knownHosts = providers.gradleProperty("kortty.monitor.knownHosts").get()
         val output = providers.gradleProperty("kortty.monitor.output").orElse("build/reports/monitoring.png").get()
         args(port, key, knownHosts, output)
+    }
+}
+
+tasks.register<JavaExec>("mapGroupOpenSmoke") {
+    group = "verification"
+    description = "Tests map group actions and all layouts with four live SSH sessions; captures the UI."
+    dependsOn("testClasses", "processResources")
+    mainClass.set("de.kortty.ui.MapGroupOpenSmoke")
+    classpath = sourceSets.test.get().runtimeClasspath
+    doFirst {
+        args(providers.gradleProperty("kortty.mapGroup.port").get(),
+            providers.gradleProperty("kortty.mapGroup.key").get(),
+            providers.gradleProperty("kortty.mapGroup.knownHosts").get(),
+            providers.gradleProperty("kortty.mapGroup.out").orElse("build/reports/map-group").get(),
+            providers.gradleProperty("kortty.mapGroup.language").orElse("de").get())
     }
 }
 

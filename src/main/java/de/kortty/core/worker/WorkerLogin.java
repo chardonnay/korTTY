@@ -1,5 +1,6 @@
 package de.kortty.core.worker;
 
+import de.kortty.core.SshTransport;
 import org.apache.sshd.client.SshClient;
 import org.apache.sshd.client.auth.password.UserAuthPasswordFactory;
 import org.apache.sshd.client.session.ClientSession;
@@ -21,7 +22,7 @@ public record WorkerLogin(SshClient client, ClientSession session) implements Au
 
     /** Logs in to the endpoint {@code ready} reported, with {@code token}. */
     public static WorkerLogin connect(SessionWorkerProcess.Ready ready, String token) throws IOException {
-        SshClient client = SshClient.setUpDefaultClient();
+        SshClient client = SshTransport.newClient();
         client.setKeyIdentityProvider(null);
         client.setUserAuthFactories(List.of(new UserAuthPasswordFactory()));
         PublicKey workerKey = ready.hostKey();

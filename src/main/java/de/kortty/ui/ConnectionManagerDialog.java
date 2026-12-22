@@ -76,6 +76,9 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
     /** The theme's text colour, which the toolbar's glyph contours follow. */
     private final Label themeText = new Label();
     private final ConnectionMapView mapView = new ConnectionMapView();
+    private MapGroupOpenRequest groupOpenRequest;
+
+    MapGroupOpenRequest getGroupOpenRequest() { return groupOpenRequest; }
     private final ConnectionInspectorPane inspector = new ConnectionInspectorPane();
     private HBox teamworkAuthBar;
     private ToggleButton listViewButton;
@@ -352,6 +355,11 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
         centerHeader.setAlignment(Pos.CENTER_LEFT);
         centerHeader.getStyleClass().add("cm-center-header");
         mapView.setOnSelect(this::selectFromMap);
+        mapView.setOnGroupSelect(members -> getActiveTreeView().selectConnections(members));
+        mapView.setOnGroupOpen(request -> {
+            groupOpenRequest = request;
+            close();
+        });
         mapView.setPdfScope(this::scopeTitle);
         mapView.setOnOpen(connection -> {
             setResult(connection);
@@ -1175,7 +1183,7 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
         
         Button connectButton = connectButtonType != null ? (Button) getDialogPane().lookupButton(connectButtonType) : null;
         if (connectButton != null) {
-            connectButton.setDisable(selectedConnections.isEmpty());
+            connectButton.setDisable(selectedConnections.isEmpty() || (mapMode && selectedConnections.size() > 1));
         }
     }
     

@@ -4392,9 +4392,64 @@ public class MainWindow {
         ConnectionManagerDialog dialog = new ConnectionManagerDialog(stage, app);
         dialog.setOnConnectionsSavedCallback(this::refreshAllTerminalTabsConnectionSettings);
         dialog.showAndWait().ifPresent(connection -> connectSavedConnection(connection, false, tab -> { }));
+        MapGroupOpenRequest group = dialog.getGroupOpenRequest();
+        if (group != null) openMapGroup(group);
         ServerConnection sftp = dialog.getSftpRequest();
         if (sftp != null) {
             openSFTPManagerForConnection(sftp, null);
+        }
+    }
+
+    /** Opens a selected map zone through the normal, interactive sign-in path. FX thread. */
+    void openMapGroup(MapGroupOpenRequest request) {
+        if (request.connections().isEmpty()) return;
+        if (request.layout() != MapGroupOpenRequest.Layout.TABS
+                && request.connections().size() > SplitLayoutRestorePlan.MAX_PANES) {
+            updateStatus(I18n.get("connectionManager.map.group.limit", SplitLayoutRestorePlan.MAX_PANES));
+            return;
+        }
+        if (request.layout() == MapGroupOpenRequest.Layout.TABS) {
+            List<String> skipped = new ArrayList<>();
+            for (ServerConnection member : request.connections()) {
+                if (connectSavedConnection(member, true, tab -> { }) != ConnectionAuthResolver.Status.READY)
+                    skipped.add(member.getDisplayName());
+            }
+            reportMapGroupFailures(request.title(), skipped);
+            return;
+        }
+        List<ConnectionAuthResolver.Resolution> ready = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
+        for (ServerConnection member : request.connections()) {
+            ConnectionAuthResolver.Resolution auth = resolveConnectionAuthInteractively(member);
+            if (auth.isReady()) ready.add(auth);
+            else skipped.add(member.getDisplayName());
+        }
+        while (!ready.isEmpty()) {
+            ConnectionAuthResolver.Resolution first = ready.removeFirst();
+            ServerConnection resolved = first.connection();
+            TerminalTab tab = openConnectionAndReturnTab(resolved, first.password(), null, null, first.temporaryKey(),
+                resolved.getTerminalEffectPluginId(), resolved.getTerminalEffectAnimationSpeed());
+            if (tab == null) {
+                skipped.add(resolved.getDisplayName());
+                continue;
+            }
+            recordConnectionUsage(resolved);
+            if (!ready.isEmpty()) {
+                tab.setCustomTitle(request.title());
+                tab.getTerminalView().openGroupSplitPanes(ready, request.layout(),
+                    opened -> opened.forEach(this::recordConnectionUsage), failed -> {
+                        skipped.addAll(failed);
+                        reportMapGroupFailures(request.title(), skipped);
+                    });
+            } else reportMapGroupFailures(request.title(), skipped);
+            return;
+        }
+        reportMapGroupFailures(request.title(), skipped);
+    }
+
+    private void reportMapGroupFailures(String title, List<String> skipped) {
+        if (!skipped.isEmpty()) {
+            updateStatus(I18n.get("connectionManager.map.group.skipped", title, String.join(", ", skipped)));
         }
     }
 

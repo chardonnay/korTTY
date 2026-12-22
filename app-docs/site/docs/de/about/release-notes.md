@@ -21,6 +21,8 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 - Authentifizieren Sie bis zu acht Bastionen mit separaten Passwörtern, Schlüsselpassphrasen oder SSH-Agenten und leiten Terminal-, SFTP- und Terminkonfigurationen über den vollen Kettenschluss.
 - Authentifizieren Sie mit OpenSSH-Agenten und Pageant. Speichern Sie den Vault-Passwort im Betriebssystem-Kreditausweis, wenn der automatische Schlossvorgang aktiviert ist.
 - Überprüfen Sie SSH-Verbindungen, überwachen Sie grundlegende Linux-Metriken und betreiben Sie dedizierte SSH-Tunnelverbindungen.
+- Öffnen Sie eine gesamte Zone der Connection-Manager-Karte in separaten Tabs oder in einem Tab mit horizontalen, vertikalen oder rasterförmigen geteilten Bereichen.
+- Behoben wurde ein Windows-spezifischer asynchroner Socket-Shutdown-Fehler beim Schließen von SSH-Sitzungen, einschließlich mehrerer geteilter Terminals.
 - Machen Sie mehrere Tags aus und führen Sie Befehl oder Snippet-Aufgaben sowie Swarm-Scripts mit Canarys, Gesundheitsprüfungen und rollenden Batchs aus.
 - Behalten Sie getrennte SSH-Panels, öffnen Sie gesparte Projekt-Eingabemengen im Lesebereich und wählen Sie den Anfänger-Toolbar.
 
