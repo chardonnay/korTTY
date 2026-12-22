@@ -244,11 +244,7 @@ public class TerminalTab extends Tab {
         createStatusBar();
         // Create disconnected status bar (red bar, shown when server disconnects; double-click to reconnect)
         createDisconnectedStatusBar();
-        createJournalDecisionBar();
-        createJournalAiBar();
         this.terminalView.setJournalAiPreflightListener(this::onAutomaticJournalAiPreflight);
-        createRecordingBar();
-        createJournalBar();
         
         updateTabTitle();
         setTooltip(tabTooltip);
@@ -257,24 +253,15 @@ public class TerminalTab extends Tab {
         
         // Fill the content with the terminal view and the status bars
         content.getChildren().add(terminalView);
-        if (recordingBar != null) {
-            content.getChildren().add(recordingBar);
-        }
-        if (journalBar != null) {
-            content.getChildren().add(journalBar);
-        }
-        if (journalAiBar != null) {
-            content.getChildren().add(journalAiBar);
-        }
         if (statusBarLabel != null) {
             content.getChildren().add(statusBarLabel);
         }
         if (disconnectedStatusBar != null) {
             content.getChildren().add(disconnectedStatusBar);
         }
-        if (journalDecisionBar != null) {
-            content.getChildren().add(journalDecisionBar);
-        }
+        // Keep optional controls and their JavaFX skins out of ordinary terminal tabs.
+        refreshRecordingControlsVisibility();
+        refreshJournalUi();
         javafx.scene.layout.VBox.setVgrow(terminalView, Priority.ALWAYS);
         
         setContent(content);
@@ -451,6 +438,7 @@ public class TerminalTab extends Tab {
         journalDecisionBar.setMaxWidth(Double.MAX_VALUE);
         journalDecisionBar.setVisible(false);
         journalDecisionBar.setManaged(false);
+        content.getChildren().add(journalDecisionBar);
     }
 
     /**
@@ -484,6 +472,7 @@ public class TerminalTab extends Tab {
         journalAiBar.setMaxWidth(Double.MAX_VALUE);
         journalAiBar.setVisible(false);
         journalAiBar.setManaged(false);
+        content.getChildren().add(content.getChildren().indexOf(statusBarLabel), journalAiBar);
     }
 
     private void onAutomaticJournalAiPreflight(de.kortty.core.SessionJournalAiPreflight.Result result) {
@@ -492,6 +481,10 @@ public class TerminalTab extends Tab {
             hideJournalAiBar();
             refreshJournalUi();
             return;
+        }
+        if (journalAiBar == null) {
+            updateJournalBarVisibility();
+            createJournalAiBar();
         }
         journalAiLabel.setText(I18n.get("terminal.journal.ai.failedBar", failureText(result)));
         applyChromeAwareVisibility(journalAiBar, true, true);
@@ -524,9 +517,10 @@ public class TerminalTab extends Tab {
         disconnectedAt = Instant.now();
         String timeStr = DateTimeFormatter.ofPattern("HH:mm")
             .format(disconnectedAt.atZone(ZoneId.systemDefault()));
-        if (journalDecisionLabel != null) {
-            journalDecisionLabel.setText(I18n.get("terminal.journal.disconnect.text", timeStr));
+        if (journalDecisionBar == null) {
+            createJournalDecisionBar();
         }
+        journalDecisionLabel.setText(I18n.get("terminal.journal.disconnect.text", timeStr));
         applyChromeAwareVisibility(journalDecisionBar, true, true);
         if (statusBarLabel != null) {
             applyChromeAwareVisibility(statusBarLabel, false, false);
@@ -558,7 +552,7 @@ public class TerminalTab extends Tab {
         recordingBar = new HBox(8, recordingToggleButton, recordingStatusLabel);
         recordingBar.setStyle("-fx-background-color: #242424; -fx-padding: 4 8 4 8;");
         recordingBar.setMaxWidth(Double.MAX_VALUE); // full-width opaque bar (see createStatusBar note)
-        updateRecordingUi(TerminalRecordingState.IDLE);
+        content.getChildren().add(1, recordingBar);
     }
 
     public void toggleRecordingFromUser() {
@@ -622,12 +616,13 @@ public class TerminalTab extends Tab {
     }
 
     public void refreshRecordingControlsVisibility() {
-        if (recordingBar == null) {
-            return;
-        }
         boolean visible = isTerminalRecordingEnabled()
             || recordingControlsRevealedByUser
             || isRecordingActive();
+        if (recordingBar == null) {
+            if (!visible) return;
+            createRecordingBar();
+        }
         if (!terminalChromeVisible) {
             previousRecordingBarVisible = visible;
             previousRecordingBarManaged = visible;
@@ -737,11 +732,11 @@ public class TerminalTab extends Tab {
     }
 
     private void updateRecordingUi(TerminalRecordingState state) {
-        if (recordingBar == null || recordingToggleButton == null || recordingStatusLabel == null) {
+        refreshRecordingControlsVisibility();
+        if (recordingBar == null) {
             return;
         }
         boolean active = state == TerminalRecordingState.RECORDING || state == TerminalRecordingState.AUTO_PAUSED;
-        refreshRecordingControlsVisibility();
         recordingToggleButton.setText(active
             ? I18n.get("terminal.recording.stop")
             : I18n.get("terminal.recording.start"));
@@ -825,7 +820,7 @@ public class TerminalTab extends Tab {
                 event.consume();
             }
         });
-        refreshJournalUi();
+        content.getChildren().add(recordingBar == null ? 1 : 2, journalBar);
     }
 
     public boolean isJournalActive() {
@@ -848,6 +843,10 @@ public class TerminalTab extends Tab {
         }
         List<SithTermFxWidget> panes = terminalView.getOrderedWidgets();
         if (!panes.isEmpty()) {
+            if (journalBar == null) {
+                journalControlsRevealedByUser = true;
+                refreshJournalUi();
+            }
             chooseJournalPanes(panes);
         }
     }
@@ -926,11 +925,16 @@ public class TerminalTab extends Tab {
     }
 
     public void refreshJournalControlsVisibility() {
-        if (journalBar == null) {
-            return;
-        }
+        refreshJournalUi();
+    }
+
+    private void updateJournalBarVisibility() {
         boolean visible = terminalView.hasPaneJournal()
             || (!journalBarHiddenByUser && (isJournalConfigEnabled() || journalControlsRevealedByUser));
+        if (journalBar == null) {
+            if (!visible) return;
+            createJournalBar();
+        }
         if (!terminalChromeVisible) {
             previousJournalBarVisible = visible;
             previousJournalBarManaged = visible;
@@ -1119,9 +1123,6 @@ public class TerminalTab extends Tab {
     }
 
     private void refreshJournalUi() {
-        if (journalBar == null || journalToggleButton == null || journalStatusLabel == null) {
-            return;
-        }
         if (journalStateListener != null) {
             try {
                 journalStateListener.run();
@@ -1133,7 +1134,8 @@ public class TerminalTab extends Tab {
         if (!terminalView.hasPrimaryJournal()) {
             hideJournalAiBar();
         }
-        refreshJournalControlsVisibility();
+        updateJournalBarVisibility();
+        if (journalBar == null) return;
         boolean split = terminalView.getOrderedWidgets().size() > 1;
         journalToggleButton.setText(I18n.get(journalActionKey()));
         setJournalButtonIcon(active && !split);
