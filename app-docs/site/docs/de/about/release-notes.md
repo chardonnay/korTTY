@@ -10,6 +10,8 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 - Die Terminaleingabe unter Windows sendet Strg+D und Strg+L als Steuerzeichen, sodass Git Bash das Dateiende (EOF) und das Löschen der Bildschirmanzeige verarbeiten kann.
 - Inaktive Git-Bash-Tabs schließen sich unter Windows sofort. Bei laufenden Befehlen wird weiterhin nachgefragt.
 - Das Terminal-only Fullscreen umhüllt nun das korTTY-Fenster mit reinem Schwarz.
+- Der **Befehlszeilen-Interpreter** und **Git Bash** melden jetzt ihr aktuelles Windows-Verzeichnis, sodass ausgewählte lokale Dateien nach dem Wechsel des Verzeichnisses im **Snippet-Editor** geöffnet werden können.
+- Parallel laufende SSH-Terminals verwenden weniger Windows-Netzwerk-Handles und weniger Speicher, mit virtuellen Threads für die Sitzungsüberwachung und Terminalsteuerungen, die bei Bedarf erstellt werden.
 
 ### Mosh
 

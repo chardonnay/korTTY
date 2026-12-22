@@ -4,6 +4,7 @@ import org.apache.sshd.client.SshClient;
 import org.apache.sshd.common.io.IoServiceFactoryFactory;
 import org.apache.sshd.common.io.nio2.Nio2ServiceFactoryFactory;
 import org.apache.sshd.common.util.OsUtils;
+import org.apache.sshd.core.CoreModuleProperties;
 import org.apache.sshd.mina.MinaServiceFactoryFactory;
 import org.apache.sshd.server.SshServer;
 
@@ -13,7 +14,14 @@ public final class SshTransport {
 
     public static SshClient newClient() {
         SshClient client = SshClient.setUpDefaultClient();
-        client.setIoServiceFactoryFactory(factory(OsUtils.isWin32()));
+        boolean windows = OsUtils.isWin32();
+        client.setIoServiceFactoryFactory(factory(windows));
+        // Each client owns one SSH connection. MINA eagerly opens a selector per I/O worker,
+        // even for idle tabs. Keep a second worker for forwarding and respect explicit tuning.
+        if (windows) {
+            var workers = CoreModuleProperties.NIO_WORKERS;
+            workers.set(client, workers.getOrCustomDefault(client, 2));
+        }
         return client;
     }
 

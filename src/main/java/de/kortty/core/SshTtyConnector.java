@@ -951,7 +951,7 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
      * This thread detects when the SSH session ends and notifies the listener.
      */
     private void startConnectionMonitor() {
-        connectionMonitorThread = new Thread(() -> {
+        connectionMonitorThread = Thread.ofVirtual().name("SSH-Monitor-" + connection.getDisplayName()).unstarted(() -> {
             try {
                 if (channel != null) {
                     logger.debug("Connection monitor started for {}", connection.getDisplayName());
@@ -990,8 +990,7 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
                     });
                 }
             }
-        }, "SSH-Monitor-" + connection.getDisplayName());
-        connectionMonitorThread.setDaemon(true);
+        });
         connectionMonitorThread.start();
     }
 
@@ -1044,7 +1043,7 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
                 return inboundBytes.get();
             }
         };
-        livenessProbeThread = new Thread(() -> {
+        livenessProbeThread = Thread.ofVirtual().name("SSH-Liveness-" + connection.getDisplayName()).unstarted(() -> {
             SshLivenessProbe.Outcome outcome;
             try {
                 outcome = new SshLivenessProbe(LIVENESS_PROBE_INTERVAL_MS, Thread::sleep)
@@ -1059,8 +1058,7 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
             logger.warn("SSH liveness probe got no reply twice on a silent transport for {} - "
                 + "treating connection as lost", connection.getDisplayName());
             forceCloseDeadTransport(probedSession);
-        }, "SSH-Liveness-" + connection.getDisplayName());
-        livenessProbeThread.setDaemon(true);
+        });
         livenessProbeThread.start();
     }
 

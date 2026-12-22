@@ -5,6 +5,7 @@ import com.sithtermfx.ui.split.SplitRequest;
 import com.sithtermfx.ui.split.TerminalSplitPane;
 import de.kortty.KorTTYApplication;
 import de.kortty.core.LanguageManager;
+import de.kortty.core.SessionJournalAiPreflight;
 import de.kortty.core.SessionJournalService;
 import de.kortty.model.ConnectionProtocol;
 import de.kortty.model.ServerConnection;
@@ -63,6 +64,15 @@ public final class SessionJournalPaneScopeSmoke {
                 connection.setLocalShellWorkingDirectory(home.toString());
                 connection.getSessionJournalConfig().setAiSummariesEnabled(false);
                 tab = new TerminalTab(connection, null);
+                var rows = ((VBox) tab.getContent()).getChildren();
+                check(rows.size() == 3, "unused recording and journal controls created on startup");
+                settings.setTerminalRecordingEnabled(true);
+                tab.refreshRecordingControlsVisibility();
+                tab.refreshRecordingControlsVisibility();
+                check(rows.size() == 4 && rows.get(1).isVisible(), "recording controls missing or duplicated");
+                settings.setTerminalRecordingEnabled(false);
+                tab.refreshRecordingControlsVisibility();
+                check(!rows.get(1).isManaged(), "disabled recording controls still take space");
                 stage = new Stage();
                 stage.setScene(new Scene(new TabPane(tab), 1000, 650));
                 stage.show();
@@ -104,6 +114,10 @@ public final class SessionJournalPaneScopeSmoke {
             await(() -> fx(() -> tab.getTerminalView().getSessionJournalSession(panes.getFirst())) != null);
             var journal = fx(() -> tab.getTerminalView().getSessionJournalSession(panes.getFirst()));
             check(journal != null, "first terminal has no journal");
+            fx(() -> {
+                checkLazyJournalBars();
+                return null;
+            });
             check(fx(() -> tab.getTerminalView().getSessionJournalSession(panes.get(2))) == journal,
                 "selected terminals have different journals");
             check(fx(() -> tab.getTerminalView().getSessionJournalSession(panes.get(1))) == null,
@@ -191,6 +205,32 @@ public final class SessionJournalPaneScopeSmoke {
             Platform.exit();
         }
         System.exit(0);
+    }
+
+    private static void checkLazyJournalBars() throws Exception {
+        var children = ((VBox) tab.getContent()).getChildren();
+        int initial = children.size();
+        var preflight = TerminalTab.class.getDeclaredMethod("onAutomaticJournalAiPreflight",
+            SessionJournalAiPreflight.Result.class);
+        var disconnect = TerminalTab.class.getDeclaredMethod("showJournalDecisionBar");
+        var reconnect = TerminalTab.class.getDeclaredMethod("hideDisconnectedStatusBar");
+        preflight.setAccessible(true);
+        disconnect.setAccessible(true);
+        reconnect.setAccessible(true);
+        tab.setTerminalChromeVisible(false);
+        for (int i = 0; i < 2; i++) {
+            preflight.invoke(tab, SessionJournalAiPreflight.Result.failure("demo", "offline"));
+            disconnect.invoke(tab);
+        }
+        check(children.size() == initial + 2, "expected exactly two new journal bars");
+        var decision = children.getLast();
+        var ai = children.get(initial - 2);
+        check(!decision.isVisible() && !ai.isVisible(), "journal bars escaped hidden chrome");
+        tab.setTerminalChromeVisible(true);
+        check(decision.isVisible() && ai.isVisible(), "journal bars did not appear");
+        reconnect.invoke(tab);
+        preflight.invoke(tab, SessionJournalAiPreflight.Result.success("demo"));
+        check(!decision.isVisible() && !ai.isVisible(), "journal bars did not clear");
     }
 
     private static DialogPane openSelection() throws Exception {

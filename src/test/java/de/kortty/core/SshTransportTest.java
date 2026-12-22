@@ -3,6 +3,7 @@ package de.kortty.core;
 import org.apache.sshd.client.SshClient;
 import org.apache.sshd.common.io.nio2.Nio2ServiceFactoryFactory;
 import org.apache.sshd.common.util.OsUtils;
+import org.apache.sshd.core.CoreModuleProperties;
 import org.apache.sshd.mina.MinaServiceFactoryFactory;
 import org.apache.sshd.server.SshServer;
 import org.apache.sshd.server.keyprovider.SimpleGeneratorHostKeyProvider;
@@ -19,6 +20,25 @@ import java.util.concurrent.Future;
 import static com.google.common.truth.Truth.assertThat;
 
 class SshTransportTest {
+    @Test
+    void boundsPerClientSelectorsOnlyOnMinaAndHonorsExplicitWorkerCount() throws Exception {
+        String key = "org.apache.sshd.config." + CoreModuleProperties.NIO_WORKERS.getName();
+        String previous = System.clearProperty(key);
+        try {
+            try (var client = SshTransport.newClient()) {
+                int expected = OsUtils.isWin32() ? 2 : CoreModuleProperties.NIO_WORKERS.getRequiredDefault();
+                assertThat(CoreModuleProperties.NIO_WORKERS.getRequired(client)).isEqualTo(expected);
+            }
+            System.setProperty(key, "5");
+            try (var client = SshTransport.newClient()) {
+                assertThat(CoreModuleProperties.NIO_WORKERS.getRequired(client)).isEqualTo(5);
+            }
+        } finally {
+            if (previous == null) System.clearProperty(key);
+            else System.setProperty(key, previous);
+        }
+    }
+
     @Test
     void selectsTheTransportExplicitlyForClientsAndServers() {
         assertThat(SshTransport.factory(true)).isInstanceOf(MinaServiceFactoryFactory.class);
