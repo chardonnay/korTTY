@@ -33,7 +33,8 @@ class ShellIntegrationSnippetTest {
         assertThat(ShellIntegrationSnippet.forShell("   ")).isNull();
         assertThat(ShellIntegrationSnippet.forShell("/bin/sh")).isNull();
         assertThat(ShellIntegrationSnippet.forShell("/bin/dash")).isNull();
-        assertThat(ShellIntegrationSnippet.forShell("powershell.exe")).isNull();
+        assertThat(ShellIntegrationSnippet.forShell("powershell.exe")).isEqualTo(ShellIntegrationSnippet.POWERSHELL);
+        assertThat(ShellIntegrationSnippet.forShell("pwsh")).isEqualTo(ShellIntegrationSnippet.POWERSHELL);
         assertThat(ShellIntegrationSnippet.forShell("cmd.exe")).isNull();
         assertThat(ShellIntegrationSnippet.forShell("/usr/bin/env")).isNull();
         assertThat(ShellIntegrationSnippet.forShell("/usr/bin/bashful")).isNull();

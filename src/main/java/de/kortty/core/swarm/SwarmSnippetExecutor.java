@@ -28,6 +28,7 @@ public final class SwarmSnippetExecutor {
     public enum OutcomeKind {
         COMPLETED,
         CANCELLED,
+        SKIPPED,
         TIMED_OUT,
         NOT_CONNECTED,
         UNSUPPORTED_SHELL,
@@ -52,6 +53,82 @@ public final class SwarmSnippetExecutor {
         void onTargetFinished(TargetOutcome outcome);
 
         void onAllFinished(List<TargetOutcome> outcomesInTargetOrder);
+    }
+
+    /** Optional canary and bounded batches with per-target health check and rollback. */
+    public record RollingPolicy(int batchSize, String healthCheck, String rollback) {
+        public RollingPolicy {
+            if (batchSize < 1 || batchSize > 100) throw new IllegalArgumentException("Invalid rolling batch size");
+        }
+    }
+
+    public void run(List<SwarmTarget> targets, String command, SwarmRunControl control,
+                    RollingPolicy policy, Listener listener) {
+        if (policy == null) {
+            run(targets, command, control, listener);
+            return;
+        }
+        List<SwarmTarget> ordered = List.copyOf(targets);
+        Thread.startVirtualThread(() -> {
+            List<TargetOutcome> outcomes = new ArrayList<>();
+            try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+                int offset = 0;
+                boolean passed = true;
+                while (offset < ordered.size()) {
+                    int count = offset == 0 ? 1 : Math.min(policy.batchSize(), ordered.size() - offset);
+                    if (!passed || (control != null && control.isSwarmCancelled())) {
+                        for (SwarmTarget target : ordered.subList(offset, ordered.size())) {
+                            TargetOutcome result = new TargetOutcome(target.agentId(), target.displayName(),
+                                !passed ? OutcomeKind.SKIPPED : OutcomeKind.CANCELLED, -1, "", null, 0);
+                            outcomes.add(result);
+                            listener.onTargetFinished(result);
+                        }
+                        break;
+                    }
+                    List<java.util.concurrent.Future<TargetOutcome>> batch = new ArrayList<>();
+                    for (SwarmTarget target : ordered.subList(offset, offset + count)) {
+                        batch.add(pool.submit(() -> executeRollingTarget(target, command, control, policy, listener)));
+                    }
+                    for (var future : batch) {
+                        TargetOutcome result = future.get();
+                        outcomes.add(result);
+                        listener.onTargetFinished(result);
+                        passed &= successful(result);
+                    }
+                    offset += count;
+                }
+            } catch (Exception e) {
+                logger.warn("Swarm rolling execution failed", e);
+                for (SwarmTarget target : ordered.subList(outcomes.size(), ordered.size())) {
+                    TargetOutcome result = new TargetOutcome(target.agentId(), target.displayName(), OutcomeKind.ERROR,
+                        -1, "", "Rolling execution interrupted", 0);
+                    outcomes.add(result);
+                    listener.onTargetFinished(result);
+                }
+            } finally { listener.onAllFinished(List.copyOf(outcomes)); }
+        });
+    }
+
+    private TargetOutcome executeRollingTarget(SwarmTarget target, String command, SwarmRunControl control,
+                                                RollingPolicy policy, Listener listener) {
+        TargetOutcome action = runOne(target, command, control, listener);
+        TargetOutcome result = action;
+        String output = action.output();
+        if (successful(action) && policy.healthCheck() != null && !policy.healthCheck().isBlank()) {
+            result = runOne(target, policy.healthCheck(), control, listener);
+            output = mergeOutput(output, "Health check (" + result.exitCode() + ")\n" + result.output());
+        }
+        if (!successful(result) && (result.kind() == OutcomeKind.COMPLETED || result.kind() == OutcomeKind.TIMED_OUT || result.kind() == OutcomeKind.ERROR)
+                && policy.rollback() != null && !policy.rollback().isBlank() && (control == null || !control.isSwarmCancelled())) {
+            TargetOutcome rollback = runOne(target, policy.rollback(), control, listener);
+            output = mergeOutput(output, "Rollback (" + rollback.exitCode() + ")\n" + rollback.output());
+        }
+        return new TargetOutcome(action.agentId(), action.displayName(), result.kind(), result.exitCode(), output,
+            result.errorDetail(), action.elapsedSeconds() + (result == action ? 0 : result.elapsedSeconds()));
+    }
+
+    private static boolean successful(TargetOutcome outcome) {
+        return outcome.kind() == OutcomeKind.COMPLETED && outcome.exitCode() == 0;
     }
 
     /** Starts the run on daemon threads and returns immediately; never throws. */

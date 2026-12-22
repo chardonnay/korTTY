@@ -62,6 +62,12 @@ public class JobSchedulerJobRunner {
     public JobExecutionOutcome run(ScheduledJob job, String runId, AutomationJournalRun journalRun) {
         AutomationJournalRun journals = journalRun != null ? journalRun : AutomationJournalRun.NONE;
         JobSchedulerSecretRedactor redactor = new JobSchedulerSecretRedactor();
+        if (job.isRollingExecution() && (job.getAction() == null
+                || (job.getAction().getType() != JobActionType.COMMAND
+                    && job.getAction().getType() != JobActionType.SNIPPET_SCRIPT)
+                || job.getRollingHealthCommand() == null)) {
+            return JobExecutionOutcome.blocked("Rolling execution requires a command or snippet and a health check.", null);
+        }
         Optional<String> refusal = fileTransferRefusal(job.getAction());
         if (refusal.isPresent()) {
             // Refused before any connection is made: nothing is resolved, opened or copied.
@@ -155,7 +161,8 @@ public class JobSchedulerJobRunner {
 
     public PinnedHostKey probeHostKey(String connectionId) throws Exception {
         ServerConnection connection = connectionResolver.resolve(connectionId);
-        return JobSchedulerRemoteSession.probeHostKey(connection);
+        return JobSchedulerRemoteSession.probeHostKey(connection,
+            app.getMasterPasswordManager() == null ? null : app.getMasterPasswordManager().getMasterPassword());
     }
 
     private JobExecutionOutcome runForTargets(
@@ -163,7 +170,7 @@ public class JobSchedulerJobRunner {
         String runId,
         List<ServerConnection> targets,
         JobSchedulerSecretRedactor redactor,
-        AutomationJournalRun journals) {
+        AutomationJournalRun journals) throws Exception {
 
         int successCount = 0;
         int failedCount = 0;
@@ -173,21 +180,28 @@ public class JobSchedulerJobRunner {
         StringBuilder stderr = new StringBuilder();
         StringBuilder detail = new StringBuilder();
 
-        for (ServerConnection target : targets) {
-            JobExecutionOutcome outcome;
-            try {
-                outcome = runForConnection(job, runId, target, redactor, targets.size(), journals);
-            } catch (JobBlockedException e) {
-                outcome = JobExecutionOutcome.blocked(e.getMessage(), e.getMessage());
-            } catch (Exception e) {
-                outcome = JobExecutionOutcome.failed(
-                    "Target failed: " + safeMessage(e),
-                    -1,
-                    null,
-                    safeMessage(e),
-                    exceptionDetail(e));
+        int skippedCount = 0;
+        List<JobExecutionOutcome> outcomes = new java.util.ArrayList<>();
+        if (job.isRollingExecution()) {
+            outcomes.addAll(RollingExecution.run(targets, job.getRollingBatchSize(),
+                target -> runTarget(job, runId, target, redactor, targets.size(), journals)));
+        } else {
+            for (ServerConnection target : targets) {
+                outcomes.add(runTarget(job, runId, target, redactor, targets.size(), journals));
             }
+        }
 
+        for (int i = 0; i < targets.size(); i++) {
+            ServerConnection target = targets.get(i);
+            if (i >= outcomes.size()) {
+                skippedCount++;
+                AutomationJournalRecorder recorder = journals.recorderFor(target);
+                recorder.appendNote("Cancelled", "Rolling execution stopped after a failed batch.");
+                recorder.setTargetStatus(de.kortty.model.AutomationRunStatus.CANCELLED);
+                appendTargetOutput(detail, target, "Not started: rolling execution stopped.");
+                continue;
+            }
+            JobExecutionOutcome outcome = outcomes.get(i);
             if (outcome.status() == JobRunStatus.SUCCESS) {
                 successCount++;
             } else if (outcome.status() == JobRunStatus.BLOCKED) {
@@ -210,6 +224,9 @@ public class JobSchedulerJobRunner {
         String summary = "Job completed on " + successCount + " of " + total + " target(s).";
         if (failedCount > 0 || blockedCount > 0) {
             summary += " Failed: " + failedCount + ", blocked: " + blockedCount + ".";
+        }
+        if (skippedCount > 0) {
+            summary += " Not started: " + skippedCount + ".";
         }
         JobRunStatus status = failedCount > 0
             ? JobRunStatus.FAILED
@@ -250,6 +267,19 @@ public class JobSchedulerJobRunner {
         JobExecutionOutcome outcome = aiSwarmSupport.runAiSwarm(
             job, runId, targets, hostKeys, masterPassword, redactor, journals);
         return addHostKeyVerificationNotice(job, outcome);
+    }
+
+    private JobExecutionOutcome runTarget(ScheduledJob job, String runId, ServerConnection target,
+                                          JobSchedulerSecretRedactor redactor, int targetCount,
+                                          AutomationJournalRun journals) {
+        try {
+            return runForConnection(job, runId, target, redactor, targetCount, journals);
+        } catch (JobBlockedException e) {
+            return JobExecutionOutcome.blocked(e.getMessage(), e.getMessage());
+        } catch (Exception e) {
+            return JobExecutionOutcome.failed("Target failed: " + safeMessage(e), -1,
+                null, safeMessage(e), exceptionDetail(e));
+        }
     }
 
     /**
@@ -373,8 +403,22 @@ public class JobSchedulerJobRunner {
                 targetCount,
                 redactor,
                 recorder);
+            if (job.isRollingExecution()) {
+                outcome = finishRollingTarget(job, remote, sudoPassword.orElse(null), recorder, outcome);
+            }
             return addHostKeyVerificationNotice(job, outcome);
         }
+    }
+
+    private JobExecutionOutcome finishRollingTarget(ScheduledJob job, JobSchedulerRemoteSession remote,
+                                                      String sudoPassword, AutomationJournalRecorder recorder,
+                                                      JobExecutionOutcome action) throws Exception {
+        return RollingExecution.complete(action,
+            () -> executeShellCommand(job, remote, sudoPassword, job.getRollingHealthCommand(),
+                "Health check passed.", "Health check failed.", null, recorder),
+            job.getRollingRollbackCommand() == null ? null
+                : () -> executeShellCommand(job, remote, sudoPassword, job.getRollingRollbackCommand(),
+                    "Rollback completed.", "Rollback failed.", null, recorder));
     }
 
     PinnedHostKey resolvePinnedHostKeyForJob(ScheduledJob job, ServerConnection connection) throws JobBlockedException {
@@ -422,7 +466,8 @@ public class JobSchedulerJobRunner {
             case SFTP_ARCHIVE -> executeArchive(action, remote, sudoPassword, archivePassword);
             // Only Rsync's external ssh needs the key as a file, so a temporary key is written only here.
             case RSYNC_SYNC -> rsyncSupport.run(
-                job, connection, hostKey, remote.externalSshAuthMaterial(), targetCount, redactor);
+                job, connection, remote.externalSshEndpoint(), hostKey,
+                remote.externalSshAuthMaterial(), targetCount, redactor);
         };
     }
 

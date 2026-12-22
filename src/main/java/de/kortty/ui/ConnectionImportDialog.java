@@ -361,6 +361,7 @@ public class ConnectionImportDialog extends ThemeAwareDialog<ConnectionImportDia
             new FileChooser.ExtensionFilter(I18n.get("connImport.gpgFiles"), "*.gpg"),
             new FileChooser.ExtensionFilter("MobaXterm (INI/Sessions)", "*.ini", "*.mxtsessions"),
             new FileChooser.ExtensionFilter("PuTTY Connection Manager (CSV)", "*.csv"),
+            new FileChooser.ExtensionFilter("OpenSSH config", "config", "*.sshconfig", "*.conf"),
             new FileChooser.ExtensionFilter(I18n.get("connEdit.allFiles"), "*.*")
         );
         
@@ -377,6 +378,11 @@ public class ConnectionImportDialog extends ThemeAwareDialog<ConnectionImportDia
         }
         
         try {
+            if (new de.kortty.persistence.importer.OpenSshConfigImporter().canImport(selectedFile.toPath())) {
+                availableGroupsFromFile = new ArrayList<>(List.of(I18n.get("connImport.noGroup")));
+                groupListView.getItems().setAll(availableGroupsFromFile);
+                return;
+            }
             // Extract/decrypt file to get XML if needed
             java.io.File actualXmlFile = extractOrDecryptFileForReading(selectedFile);
             

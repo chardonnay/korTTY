@@ -642,6 +642,12 @@ public class GlobalSettings {
     @XmlElement
     private boolean skipMasterPasswordPrompt = false;
 
+    @XmlElement
+    private boolean nativeAutoUnlock;
+
+    public boolean isNativeAutoUnlock() { return nativeAutoUnlock; }
+    public void setNativeAutoUnlock(boolean value) { nativeAutoUnlock = value; }
+
     /** When true, temporary SSH key option is shown in Connection Manager and Quick Connect. Default: false. */
     @XmlElement
     private boolean temporarySshKeyEnabled = false;

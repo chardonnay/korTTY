@@ -28,12 +28,57 @@ public class JumpServer {
     
     @XmlElement
     private String privateKeyPath;
+
+    @XmlElement
+    private String encryptedKeyPassphrase;
     
     @XmlElement
     private AuthMethod authMethod = AuthMethod.PASSWORD;
     
     @XmlElement
     private String autoCommand;  // Command to execute after jump (e.g., "ssh user@final-host")
+
+    /** Subsequent bastions, in order. The first hop remains in the legacy fields. */
+    @XmlElementWrapper(name = "additionalHops")
+    @XmlElement(name = "hop")
+    private java.util.List<JumpServer> additionalHops = new java.util.ArrayList<>();
+
+    public static final int MAX_HOPS = 8;
+
+    public java.util.List<JumpServer> getAdditionalHops() {
+        return additionalHops == null ? java.util.List.of() : java.util.List.copyOf(additionalHops);
+    }
+
+    public void setAdditionalHops(java.util.List<JumpServer> hops) {
+        if (hops.size() >= MAX_HOPS || hops.stream().anyMatch(hop -> hop == null || hop == this)) {
+            throw new IllegalArgumentException("Invalid jump route.");
+        }
+        additionalHops = new java.util.ArrayList<>(hops);
+    }
+
+    /** All configured hops, including when the route is disabled. */
+    public java.util.List<JumpServer> getRoute() {
+        java.util.List<JumpServer> route = new java.util.ArrayList<>();
+        route.add(this);
+        route.addAll(getAdditionalHops());
+        return java.util.List.copyOf(route);
+    }
+
+    public JumpServer copyHop() {
+        JumpServer copy = new JumpServer(host, port, username);
+        copy.enabled = enabled;
+        copy.encryptedPassword = encryptedPassword;
+        copy.privateKeyPath = privateKeyPath;
+        copy.encryptedKeyPassphrase = encryptedKeyPassphrase;
+        copy.authMethod = authMethod;
+        copy.autoCommand = autoCommand;
+        return copy;
+    }
+
+    public String getRouteDisplayName() {
+        return getRoute().stream().map(JumpServer::getDisplayName)
+            .collect(java.util.stream.Collectors.joining(" → "));
+    }
 
     
     public JumpServer() {
@@ -87,6 +132,10 @@ public class JumpServer {
         this.encryptedPassword = encryptedPassword;
     }
     
+    public String getEncryptedKeyPassphrase() { return encryptedKeyPassphrase; }
+
+    public void setEncryptedKeyPassphrase(String value) { encryptedKeyPassphrase = value; }
+
     public String getPrivateKeyPath() {
         return privateKeyPath;
     }

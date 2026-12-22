@@ -120,9 +120,12 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
     private javafx.collections.ObservableList<de.kortty.model.SSHTunnel> editedTunnels;
     private CheckBox enableJumpCheck;
     private TextField jumpHostField;
+    private ListView<de.kortty.model.JumpServer> additionalJumpList;
     private Spinner<Integer> jumpPortSpinner;
     private TextField jumpUserField;
     private PasswordField jumpPasswordField;
+    private PasswordField jumpKeyPassphraseField;
+    private CheckBox clearJumpKeyPassphrase;
     private ComboBox<de.kortty.model.AuthMethod> jumpAuthCombo;
     private TextField jumpKeyPathField;
     private ComboBox<String> fontFamilyCombo;
@@ -439,7 +442,7 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
             temporaryKeyPermanentCheck = null;
         }
         
-        HBox keyPathBox = new HBox(5, keyPathField, browseKeyButton);
+        HBox keyPathBox = new HBox(5, keyPathField, browseKeyButton, agentMenu(keyPathField));
         
         // Update field states based on auth method
         updateAuthFields();
@@ -765,7 +768,10 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
                         connection.setTemporaryKeyPermanent(false);
 
                         // Use key from combo if selected, otherwise use path field
-                        if (savedSSHKeysCombo != null && savedSSHKeysCombo.getValue() != null) {
+                        if (de.kortty.core.SystemSshAgent.isAgent(keyPathField.getText())) {
+                            connection.setSshKeyId(null);
+                            connection.setPrivateKeyPath(keyPathField.getText());
+                        } else if (savedSSHKeysCombo != null && savedSSHKeysCombo.getValue() != null) {
                             connection.setSshKeyId(savedSSHKeysCombo.getValue().getId());
                             connection.setPrivateKeyPath(sshKeyManager != null ?
                                 sshKeyManager.getEffectiveKeyPath(savedSSHKeysCombo.getValue()) :
@@ -840,13 +846,37 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
                     }
                     de.kortty.model.JumpServer jump = connection.getJumpServer();
                     jump.setEnabled(true);
+                    jump.setAdditionalHops(additionalJumpList.getItems());
                     jump.setHost(jumpHostField.getText() != null ? jumpHostField.getText().trim() : null);
                     jump.setPort(jumpPortSpinner.getValue() != null ? jumpPortSpinner.getValue() : 22);
                     jump.setUsername(jumpUserField.getText() != null ? jumpUserField.getText().trim() : null);
                     jump.setAuthMethod(jumpAuthCombo.getValue() != null
                         ? jumpAuthCombo.getValue() : de.kortty.model.AuthMethod.PASSWORD);
                     String keyPath = jumpKeyPathField.getText();
-                    jump.setPrivateKeyPath(keyPath != null && !keyPath.isBlank() ? keyPath.trim() : null);
+                    String newKeyPath = keyPath != null && !keyPath.isBlank() ? keyPath.trim() : null;
+                    if (!java.util.Objects.equals(jump.getPrivateKeyPath(), newKeyPath)
+                            || clearJumpKeyPassphrase.isSelected()) {
+                        jump.setEncryptedKeyPassphrase(null);
+                    }
+                    jump.setPrivateKeyPath(newKeyPath);
+                    if (jump.getAuthMethod() == AuthMethod.PUBLIC_KEY && !clearJumpKeyPassphrase.isSelected()
+                            && !jumpKeyPassphraseField.getText().isEmpty()) {
+                        char[] vaultPassword = masterPassword != null ? masterPassword
+                            : VaultUnlockSupport.masterPasswordOrOfferUnlock(
+                                getDialogPane().getScene() != null ? getDialogPane().getScene().getWindow() : null,
+                                I18n.get("connEdit.jumpPasswordVaultLocked"));
+                        if (vaultPassword != null) {
+                            try {
+                                jump.setEncryptedKeyPassphrase(new EncryptionService().encryptPassword(
+                                    jumpKeyPassphraseField.getText(), vaultPassword));
+                            } catch (Exception ex) {
+                                Alert alert = new Alert(Alert.AlertType.WARNING,
+                                    I18n.get("connEdit.jumpPasswordSaveFailed", ""), ButtonType.OK);
+                                DialogThemeHelper.applyTheme(alert);
+                                alert.showAndWait();
+                            }
+                        }
+                    }
                     // An empty password field means "keep the stored password" — the stored value is
                     // never displayed, so an untouched field must not wipe it. This runs inside the
                     // result converter, which has no catch: a throw here would abort the whole save
@@ -2011,6 +2041,87 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
         return tab;
     }
     
+    private MenuButton agentMenu(TextField field) {
+        MenuButton menu = new MenuButton(I18n.get("connEdit.sshAgent"));
+        MenuItem openssh = new MenuItem("OpenSSH");
+        openssh.setOnAction(event -> field.setText(de.kortty.core.SystemSshAgent.OPENSSH));
+        menu.getItems().add(openssh);
+        if (com.sun.jna.Platform.isWindows()) {
+            MenuItem pageant = new MenuItem("Pageant");
+            pageant.setOnAction(event -> field.setText(de.kortty.core.SystemSshAgent.PAGEANT));
+            menu.getItems().add(pageant);
+        }
+        menu.disableProperty().bind(field.disabledProperty());
+        return menu;
+    }
+
+    private void moveAdditionalHop(int direction) {
+        int index = additionalJumpList.getSelectionModel().getSelectedIndex();
+        int destination = index + direction;
+        if (index >= 0 && destination >= 0 && destination < additionalJumpList.getItems().size()) {
+            var hop = additionalJumpList.getItems().remove(index);
+            additionalJumpList.getItems().add(destination, hop);
+            additionalJumpList.getSelectionModel().select(destination);
+        }
+    }
+
+    private java.util.Optional<de.kortty.model.JumpServer> editAdditionalHop(de.kortty.model.JumpServer original) {
+        var hop = original.copyHop();
+        Dialog<de.kortty.model.JumpServer> editor = new Dialog<>();
+        editor.initOwner(getDialogPane().getScene().getWindow());
+        editor.setTitle(I18n.get("connEdit.jumpAdditionalHops"));
+        TextField host = new TextField(hop.getHost());
+        Spinner<Integer> port = new Spinner<>(1, 65535, hop.getPort());
+        port.setEditable(true);
+        TextField user = new TextField(hop.getUsername());
+        ComboBox<AuthMethod> auth = new ComboBox<>();
+        auth.getItems().setAll(AuthMethod.PASSWORD, AuthMethod.PUBLIC_KEY);
+        auth.setValue(hop.getAuthMethod());
+        TextField key = new TextField(hop.getPrivateKeyPath());
+        PasswordField secret = new PasswordField();
+        secret.setPromptText(I18n.get("connEdit.jumpPasswordStored"));
+        CheckBox clear = new CheckBox(I18n.get("connEdit.jumpClearPassphrase"));
+        clear.disableProperty().bind(auth.valueProperty().isNotEqualTo(AuthMethod.PUBLIC_KEY));
+        key.disableProperty().bind(auth.valueProperty().isNotEqualTo(AuthMethod.PUBLIC_KEY));
+        GridPane fields = new GridPane();
+        fields.setHgap(10); fields.setVgap(8);
+        fields.addRow(0, new Label(I18n.get("connEdit.jumpHost")), host);
+        fields.addRow(1, new Label(I18n.get("common.port")), port);
+        fields.addRow(2, new Label(I18n.get("common.username")), user);
+        fields.addRow(3, new Label(I18n.get("connEdit.jumpAuthMethod")), auth);
+        fields.addRow(4, new Label(I18n.get("connEdit.jumpKeyPath")), new HBox(5, key, agentMenu(key)));
+        fields.addRow(5, new Label(I18n.get("connEdit.jumpPasswordOrPassphrase")), secret);
+        fields.add(clear, 1, 6);
+        editor.getDialogPane().setContent(fields);
+        editor.getDialogPane().getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
+        editor.getDialogPane().lookupButton(ButtonType.OK).disableProperty().bind(
+            host.textProperty().isEmpty().or(user.textProperty().isEmpty()));
+        editor.getDialogPane().lookupButton(ButtonType.OK).addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            try {
+                port.commitValue();
+                hop.setHost(host.getText().strip()); hop.setPort(port.getValue()); hop.setUsername(user.getText().strip());
+                if (hop.getHost().isEmpty() || hop.getUsername().isEmpty()) { event.consume(); return; }
+                hop.setAuthMethod(auth.getValue());
+                if (!java.util.Objects.equals(hop.getPrivateKeyPath(), key.getText()) || clear.isSelected()) hop.setEncryptedKeyPassphrase(null);
+                hop.setPrivateKeyPath(key.getText());
+                if (!secret.getText().isEmpty()) {
+                    char[] vault = masterPassword != null ? masterPassword : VaultUnlockSupport.masterPasswordOrOfferUnlock(
+                        editor.getDialogPane().getScene().getWindow(), I18n.get("connEdit.jumpPasswordVaultLocked"));
+                    if (vault == null) { event.consume(); return; }
+                    String encrypted = new EncryptionService().encryptPassword(secret.getText(), vault);
+                    if (auth.getValue() == AuthMethod.PUBLIC_KEY) hop.setEncryptedKeyPassphrase(encrypted);
+                    else hop.setEncryptedPassword(encrypted);
+                }
+            } catch (Exception ex) {
+                event.consume();
+                new Alert(Alert.AlertType.WARNING, I18n.get("connEdit.jumpPasswordSaveFailed", ""), ButtonType.OK).showAndWait();
+            }
+        });
+        editor.setResultConverter(button -> button == ButtonType.OK ? hop : null);
+        DialogThemeHelper.applyTheme(editor);
+        return editor.showAndWait();
+    }
+
     private Tab createJumpServerTab() {
         Tab tab = new Tab(I18n.get("connEdit.tab.jumpServer"));
         tab.setClosable(false);
@@ -2061,6 +2172,11 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
             && !jumpServer.getEncryptedPassword().isBlank()
             ? I18n.get("connEdit.jumpPasswordStored") : I18n.get("connEdit.passwordOptional"));
 
+        jumpKeyPassphraseField = new PasswordField();
+        jumpKeyPassphraseField.setPromptText(jumpServer != null && jumpServer.getEncryptedKeyPassphrase() != null
+            ? I18n.get("connEdit.jumpPasswordStored") : I18n.get("connEdit.passwordOptional"));
+        clearJumpKeyPassphrase = new CheckBox(I18n.get("connEdit.jumpClearPassphrase"));
+        jumpKeyPassphraseField.disableProperty().bind(clearJumpKeyPassphrase.selectedProperty());
         jumpKeyPathField = new TextField();
         jumpKeyPathField.setPromptText(I18n.get("connEdit.jumpKeyPathPrompt"));
         if (jumpServer != null && jumpServer.getPrivateKeyPath() != null) {
@@ -2075,7 +2191,7 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
             java.io.File chosen = chooser.showOpenDialog(getDialogPane().getScene().getWindow());
             if (chosen != null) jumpKeyPathField.setText(chosen.getAbsolutePath());
         });
-        HBox jumpKeyBox = new HBox(10, jumpKeyPathField, jumpKeyBrowse);
+        HBox jumpKeyBox = new HBox(10, jumpKeyPathField, jumpKeyBrowse, agentMenu(jumpKeyPathField));
         HBox.setHgrow(jumpKeyPathField, Priority.ALWAYS);
 
         // Only the fields of the selected method are enabled.
@@ -2084,6 +2200,8 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
             jumpPasswordField.setDisable(key);
             jumpKeyPathField.setDisable(!key);
             jumpKeyBrowse.setDisable(!key);
+            jumpKeyPassphraseField.setVisible(key);
+            clearJumpKeyPassphrase.setDisable(!key);
         };
         jumpAuthCombo.valueProperty().addListener((obs, o, n) -> syncAuthFields.run());
         syncAuthFields.run();
@@ -2105,6 +2223,8 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
 
         grid.add(new Label(I18n.get("connEdit.jumpKeyPath")), 0, row);
         grid.add(jumpKeyBox, 1, row++);
+        grid.add(new Label(I18n.get("connEdit.jumpKeyPassphrase")), 0, row);
+        grid.add(new VBox(4, jumpKeyPassphraseField, clearJumpKeyPassphrase), 1, row++);
 
         enableJumpCheck.selectedProperty().addListener((obs, old, newVal) -> {
             grid.setDisable(!newVal);
@@ -2130,7 +2250,34 @@ public class ConnectionEditDialog extends ThemeAwareDialog<ServerConnection> {
         enableJumpCheck.selectedProperty().addListener((obs, old, newVal) -> syncMoshWarning.run());
         syncMoshWarning.run();
 
-        vbox.getChildren().addAll(enableJumpCheck, new Separator(), grid, moshWarningLabel, infoLabel);
+        additionalJumpList = new ListView<>();
+        additionalJumpList.setPrefHeight(105);
+        if (jumpServer != null) additionalJumpList.getItems().setAll(jumpServer.getAdditionalHops().stream()
+            .map(de.kortty.model.JumpServer::copyHop).toList());
+        Button addHop = new Button(I18n.get("dialog.add"));
+        Button editHop = new Button(I18n.get("dialog.edit"));
+        Button removeHop = new Button(I18n.get("connEdit.remove"));
+        Button upHop = new Button("↑");
+        Button downHop = new Button("↓");
+        addHop.setOnAction(event -> {
+            if (additionalJumpList.getItems().size() < de.kortty.model.JumpServer.MAX_HOPS - 1)
+                editAdditionalHop(new de.kortty.model.JumpServer()).ifPresent(additionalJumpList.getItems()::add);
+        });
+        editHop.setOnAction(event -> {
+            int index = additionalJumpList.getSelectionModel().getSelectedIndex();
+            if (index >= 0) editAdditionalHop(additionalJumpList.getItems().get(index))
+                .ifPresent(hop -> additionalJumpList.getItems().set(index, hop));
+        });
+        removeHop.setOnAction(event -> {
+            int index = additionalJumpList.getSelectionModel().getSelectedIndex();
+            if (index >= 0) additionalJumpList.getItems().remove(index);
+        });
+        upHop.setOnAction(event -> moveAdditionalHop(-1));
+        downHop.setOnAction(event -> moveAdditionalHop(1));
+        VBox routeBox = new VBox(5, new Label(I18n.get("connEdit.jumpAdditionalHops")), additionalJumpList,
+            new HBox(6, addHop, editHop, removeHop, upHop, downHop));
+        routeBox.disableProperty().bind(enableJumpCheck.selectedProperty().not());
+        vbox.getChildren().addAll(enableJumpCheck, new Separator(), grid, routeBox, moshWarningLabel, infoLabel);
 
         tab.setContent(vbox);
         return tab;

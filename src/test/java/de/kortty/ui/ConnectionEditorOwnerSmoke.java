@@ -126,7 +126,25 @@ public final class ConnectionEditorOwnerSmoke {
             }
             ServerConnection target = (ServerConnection) local;
             openAndClose("existing connection, Cancel", managerWindow, false, () -> invoke(edit, manager, target));
+            var route = new de.kortty.model.JumpServer("bastion1.example.invalid", 22, "ops");
+            route.setEnabled(true);
+            route.setAuthMethod(de.kortty.model.AuthMethod.PUBLIC_KEY);
+            route.setPrivateKeyPath(de.kortty.core.SystemSshAgent.OPENSSH);
+            var second = new de.kortty.model.JumpServer("bastion2.example.invalid", 2222, "operator");
+            second.setAuthMethod(de.kortty.model.AuthMethod.PUBLIC_KEY);
+            second.setPrivateKeyPath(de.kortty.core.SystemSshAgent.OPENSSH);
+            route.setAdditionalHops(List.of(second));
+            target.setJumpServer(route);
+            target.setAuthMethod(de.kortty.model.AuthMethod.PUBLIC_KEY);
+            target.setPrivateKeyPath(de.kortty.core.SystemSshAgent.OPENSSH);
             openAndClose("existing connection, Save", managerWindow, true, () -> invoke(edit, manager, target));
+            ServerConnection savedRoute = app.getConfigManager().getConnections().stream()
+                .filter(c -> c.getId().equals(target.getId())).findFirst().orElseThrow();
+            if (!de.kortty.core.SystemSshAgent.OPENSSH.equals(savedRoute.getPrivateKeyPath())
+                || savedRoute.getJumpServer() == null || savedRoute.getJumpServer().getAdditionalHops().size() != 1
+                || !"bastion2.example.invalid".equals(savedRoute.getJumpServer().getAdditionalHops().getFirst().getHost())) {
+                FAILURES.add("Saving the connection editor did not preserve the agent and multi-hop route");
+            }
         }
         manager.close();
         if (managerWindow.isShowing()) {

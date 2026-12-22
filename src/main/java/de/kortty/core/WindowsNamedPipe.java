@@ -69,6 +69,23 @@ final class WindowsNamedPipe implements AutoCloseable {
         }
     }
 
+    static WindowsNamedPipe localAgent() throws IOException {
+        String name = System.getenv("SSH_AUTH_SOCK");
+        if (name == null || name.isBlank()) name = "//./pipe/openssh-ssh-agent";
+        name = name.replace('\\', '/');
+        if (!name.startsWith("//./pipe/") || name.length() <= "//./pipe/".length()
+                || name.substring("//./pipe/".length()).contains("/")) throw new IOException("SSH agent must use a local named pipe");
+        WinNT.HANDLE handle = KERNEL.CreateFile(name.replace('/', '\\'), WinNT.GENERIC_READ | WinNT.GENERIC_WRITE,
+            0, null, WinNT.OPEN_EXISTING, SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, null);
+        if (WinBase.INVALID_HANDLE_VALUE.equals(handle)) throw failure("OpenSSH agent pipe");
+        WindowsNamedPipe pipe = new WindowsNamedPipe(handle);
+        if (!KERNEL.SetNamedPipeHandleState(handle, new IntByReference(PIPE_NOWAIT), null, null)) {
+            pipe.close();
+            throw failure("Configure OpenSSH agent pipe");
+        }
+        return pipe;
+    }
+
     static WindowsNamedPipe client(String name, long serverPid) throws IOException {
         WinNT.HANDLE pipe = KERNEL.CreateFile(name, WinNT.GENERIC_READ | WinNT.GENERIC_WRITE, 0, null,
             WinNT.OPEN_EXISTING, SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, null);

@@ -116,6 +116,11 @@ public final class SshHostKeyTrustManager {
         return SharedHolder.INSTANCE;
     }
 
+    /** Uses the same persisted pins for unattended connections without prompting or adding pins. */
+    public static SshHostKeyTrustManager unattended() {
+        return SharedHolder.UNATTENDED;
+    }
+
     /**
      * Creates a STRICT (trust-on-first-use) verifier bound to the connection's user-visible
      * endpoint. A changed key is never offered for replacement ({@link ReplacePolicy#NEVER}).
@@ -1258,5 +1263,12 @@ public final class SshHostKeyTrustManager {
         private static final SshHostKeyTrustManager INSTANCE = new SshHostKeyTrustManager(
             KorTTYApplication.getConfigDirectory().resolve(STORE_FILE_NAME),
             new JavaFxHostKeyPrompt());
+        private static final SshHostKeyTrustManager UNATTENDED = new SshHostKeyTrustManager(
+            KorTTYApplication.getConfigDirectory().resolve(STORE_FILE_NAME),
+            new HostKeyPrompt() {
+                @Override public boolean confirmFirstUse(HostKeyDetails details) { return false; }
+                @Override public void warnMismatch(HostKeyMismatch mismatch) {}
+                @Override public void warnVerificationFailure(HostKeyVerificationFailure failure) {}
+            });
     }
 }

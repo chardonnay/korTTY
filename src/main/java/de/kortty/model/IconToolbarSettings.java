@@ -27,6 +27,8 @@ public final class IconToolbarSettings {
     @XmlAttribute
     private Boolean connectionsVisible;
     @XmlAttribute
+    private boolean beginnerMode;
+    @XmlAttribute
     private boolean logfileManagerMigrated = true;
     @XmlAttribute
     private boolean connectionManagerMigrated = true;
@@ -40,6 +42,7 @@ public final class IconToolbarSettings {
     public IconToolbarSettings(IconToolbarSettings source) {
         visible = source.visible;
         connectionsVisible = source.isConnectionsVisible();
+        beginnerMode = source.beginnerMode;
         logfileManagerMigrated = source.logfileManagerMigrated;
         connectionManagerMigrated = source.connectionManagerMigrated;
         windowsShellsMigrated = source.windowsShellsMigrated;
@@ -121,6 +124,18 @@ public final class IconToolbarSettings {
     /** Old layouts had a single switch, which applies to both rows until separately changed. */
     public boolean isConnectionsVisible() { return connectionsVisible == null ? visible : connectionsVisible; }
     public void setConnectionsVisible(boolean value) { connectionsVisible = value; }
+
+    public boolean isBeginnerMode() { return beginnerMode; }
+    public void setBeginnerMode(boolean value) { beginnerMode = value; }
+
+    /** The reduced toolbar retains the complete saved layout for switching back. */
+    public List<Entry> displayedEntries() {
+        if (!beginnerMode) return entries();
+        return entries().stream().filter(entry -> entry.section() == Section.TERMINAL
+            || entry.section() == Section.CONNECTIONS
+            || (entry.kind() == Kind.ACTION && (CONNECTION_MANAGER.equals(entry.target())
+                || "menu.connections.sftpClient".equals(entry.target())))).toList();
+    }
 
     public List<Entry> entries() {
         if (entries == null) return List.of();

@@ -49,6 +49,8 @@ final class ConnectionInspectorPane extends ScrollPane {
     private Consumer<ServerConnection> onDuplicate;
     private Consumer<ServerConnection> onToggleFavorite;
     private Consumer<ServerConnection> onSftp;
+    private Consumer<ServerConnection> onDiagnose;
+    private Consumer<ServerConnection> onMonitor;
     private BiConsumer<ServerConnection, String> onRename;
     private BiConsumer<ServerConnection, String> onRetag;
     private Consumer<GroupPath> onRenameGroup;
@@ -72,6 +74,8 @@ final class ConnectionInspectorPane extends ScrollPane {
     void setOnDuplicate(Consumer<ServerConnection> handler) { onDuplicate = handler; }
     void setOnToggleFavorite(Consumer<ServerConnection> handler) { onToggleFavorite = handler; }
     void setOnSftp(Consumer<ServerConnection> handler) { onSftp = handler; }
+    void setOnDiagnose(Consumer<ServerConnection> handler) { onDiagnose = handler; }
+    void setOnMonitor(Consumer<ServerConnection> handler) { onMonitor = handler; }
     void setOnRename(BiConsumer<ServerConnection, String> handler) { onRename = handler; }
     void setOnRetag(BiConsumer<ServerConnection, String> handler) { onRetag = handler; }
     void setOnRenameGroup(Consumer<GroupPath> handler) { onRenameGroup = handler; }
@@ -89,6 +93,13 @@ final class ConnectionInspectorPane extends ScrollPane {
     /** Shows {@code connection}. */
     void showConnection(ServerConnection connection, Facts facts) {
         body.getChildren().setAll(header(connection, facts), actions(connection, facts));
+        if (connection.getProtocol() == de.kortty.model.ConnectionProtocol.SSH_TCP) {
+            Button diagnose = new Button(I18n.get("sshDiagnostics.title"));
+            diagnose.setOnAction(event -> run(onDiagnose, connection));
+            Button monitor = new Button(I18n.get("sshDiagnostics.monitor"));
+            monitor.setOnAction(event -> run(onMonitor, connection));
+            body.getChildren().add(new javafx.scene.layout.FlowPane(6, 6, diagnose, monitor));
+        }
         if (facts.readOnly()) {
             Label note = new Label(I18n.get("connectionManager.inspector.readOnly", facts.source()),
                 ToolbarIcons.create("teamwork", themeText.textFillProperty(), 15));
@@ -241,22 +252,40 @@ final class ConnectionInspectorPane extends ScrollPane {
 
     /** This computer, the jump server and the connection as a chain, the tunnels below it. */
     private Node route(ServerConnection connection, Facts facts) {
-        HBox chain = new HBox(8);
-        chain.setAlignment(Pos.CENTER_LEFT);
-        chain.getChildren().add(hop("localShell", I18n.get("connectionManager.map.you")));
-        boolean viaJump = facts.jumpName() != null;
-        chain.getChildren().add(link(viaJump));
-        if (viaJump) {
-            // The chain names the jump server short; its address is in the tooltip.
-            int bracket = facts.jumpName().indexOf(" (");
-            Label jump = hop("jump", bracket > 0 ? facts.jumpName().substring(0, bracket) : facts.jumpName());
-            jump.setTooltip(new Tooltip(facts.jumpName()));
-            chain.getChildren().addAll(jump, link(true));
+        VBox route = new VBox(6);
+        var configured = connection.getJumpServer();
+        if (facts.jumpName() != null && configured != null && !configured.getAdditionalHops().isEmpty()) {
+            Label computer = hop("localShell", I18n.get("connectionManager.map.you"));
+            route.getChildren().add(computer);
+            for (var gateway : configured.getRoute()) {
+                Label label = hop("jump", gateway.getDisplayName());
+                label.setWrapText(true);
+                label.setTooltip(new Tooltip(gateway.getDisplayName()));
+                label.setPadding(new Insets(0, 0, 0, 15));
+                route.getChildren().add(label);
+            }
+            Label target = hop(ConnectionRowGraphics.glyphFor(connection), connection.getName());
+            target.setStyle("-fx-font-weight: bold;");
+            target.setWrapText(true);
+            target.setPadding(new Insets(0, 0, 0, 15));
+            route.getChildren().add(target);
+        } else {
+            HBox chain = new HBox(8);
+            chain.setAlignment(Pos.CENTER_LEFT);
+            chain.getChildren().add(hop("localShell", I18n.get("connectionManager.map.you")));
+            boolean viaJump = facts.jumpName() != null;
+            chain.getChildren().add(link(viaJump));
+            if (viaJump) {
+                int bracket = facts.jumpName().indexOf(" (");
+                Label jump = hop("jump", bracket > 0 ? facts.jumpName().substring(0, bracket) : facts.jumpName());
+                jump.setTooltip(new Tooltip(facts.jumpName()));
+                chain.getChildren().addAll(jump, link(true));
+            }
+            Label target = hop(ConnectionRowGraphics.glyphFor(connection), connection.getName());
+            target.setStyle("-fx-font-weight: bold;");
+            chain.getChildren().add(target);
+            route.getChildren().add(chain);
         }
-        Label target = hop(ConnectionRowGraphics.glyphFor(connection), connection.getName());
-        target.setStyle("-fx-font-weight: bold;");
-        chain.getChildren().add(target);
-        VBox route = new VBox(6, chain);
         for (SSHTunnel tunnel : ConnectionRowGraphics.enabledTunnels(connection)) {
             Label line = new Label(ConnectionRowGraphics.describeTunnel(tunnel),
                 ToolbarIcons.create("tunnel", themeText.textFillProperty(), 14));

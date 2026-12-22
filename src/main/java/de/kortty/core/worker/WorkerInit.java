@@ -34,6 +34,19 @@ public final class WorkerInit {
 
     /** The jump server, or null for a direct connection. */
     public Jump jump;
+    public java.util.List<Jump> additionalJumps = java.util.List.of();
+
+    public java.util.List<Jump> jumpRoute() {
+        if (jump == null) return java.util.List.of();
+        java.util.List<Jump> route = new java.util.ArrayList<>();
+        route.add(jump);
+        if (additionalJumps != null) route.addAll(additionalJumps);
+        return java.util.List.copyOf(route);
+    }
+
+    public static String jumpRole(int index) {
+        return index == 0 ? "jump" : "jump:" + index;
+    }
 
     /** The password korTTY logs in to the worker's loopback endpoint with. */
     public String token;

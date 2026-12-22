@@ -192,6 +192,7 @@ public final class ConnectionManagerScreenshotGenerator {
         for (ServerConnection behind : list.subList(1, list.size())) {
             JumpServer jump = new JumpServer("bastion.example", 2222, "ops");
             jump.setEnabled(true);
+            if (behind == web) jump.setAdditionalHops(List.of(new JumpServer("gateway.prod.example", 22, "deploy")));
             behind.setJumpServer(jump);
         }
         SSHTunnel tunnel = new SSHTunnel();

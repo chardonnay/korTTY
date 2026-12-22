@@ -64,6 +64,7 @@ class ShellIntegrationI18nCoverageTest {
         "terminal.shellIntegration.setup.bash",
         "terminal.shellIntegration.setup.zsh",
         "terminal.shellIntegration.setup.fish",
+        "terminal.shellIntegration.setup.powershell",
         "terminal.shellIntegration.setup.copy",
         "terminal.shellIntegration.setup.copied",
         "terminal.shellIntegration.setup.copiedInternal",

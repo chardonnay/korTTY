@@ -156,7 +156,10 @@ public final class MasterPasswordReEncryptor {
             field("connection.keyPassphrase", c::getPrivateKeyPassphrase, c::setPrivateKeyPassphrase);
             JumpServer jump = c.getJumpServer();
             if (jump != null) {
-                field("jumpServer.password", jump::getEncryptedPassword, jump::setEncryptedPassword);
+                for (JumpServer hop : jump.getRoute()) {
+                    field("jumpServer.password", hop::getEncryptedPassword, hop::setEncryptedPassword);
+                    field("jumpServer.keyPassphrase", hop::getEncryptedKeyPassphrase, hop::setEncryptedKeyPassphrase);
+                }
             }
         }
     }

@@ -99,6 +99,19 @@ class ServerAccessPolicyTest {
     }
 
     @Test
+    void policyBlocksEveryHopOfAnEnabledRoute() throws IOException {
+        activateDenyList("second.blocked.com");
+        var connection = connection("target.acme.com", 22);
+        var first = new JumpServer("first.acme.com", 22, "ops");
+        first.setEnabled(true);
+        first.setAdditionalHops(List.of(new JumpServer("second.blocked.com", 2200, "ops")));
+        connection.setJumpServer(first);
+        assertThat(ServerAccessPolicy.firstBlockedTarget(connection)).hasValue("second.blocked.com:2200");
+        first.setEnabled(false);
+        assertThat(ServerAccessPolicy.isAllowed(connection)).isTrue();
+    }
+
+    @Test
     void localShellAndNullConnectionsAreNeverBlocked() throws IOException {
         activateDenyList("*");
         ServerConnection localShell = new ServerConnection();

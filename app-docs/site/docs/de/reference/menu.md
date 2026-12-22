@@ -53,6 +53,7 @@ Verbindungs-Einträge (Schnellverbindung, Verwalten/Importieren/Exportieren von 
 | Schnellverbindung… | Verbinden Sie sich mit einem Host ohne zu speichern (++ctrl+k++) |
 | Verbindungen verwalten… | Öffnen Sie den Connection-Manager (Baum, Suche, Bearbeiten) (++ctrl+m++) |
 | Sitzungsprozesse… | Listet die [Sitzungsprozesse](../features/session-isolation.md#ssh-sitzungen-in-einem-session-worker) isolierter SSH-Sitzungen mit Speicher, CPU-Anteil und Laufzeit auf und ermöglicht es, einen Prozess zu beenden |
+| SSH-Tunnelmanager | Stellen und überwachen dedizierte SSH-Tunnelverbindungen |
 | Importieren… | Verbindungen von anderen Clients importieren |
 | Export… | Exportverbindungen |
 | SFTP-Client… | Öffnen Sie den Dual-Panel SFTP-Dateimanager (++ctrl+shift+u++) |
@@ -130,6 +131,7 @@ Der **KI-Manager** öffnet sich standardmäßig in einem Fenster, das Sie parall
 | Menüleiste anzeigen | ++ctrl+shift+l++ | Die Menüleiste innerhalb des Fensters für diese Sitzung umschalten; standardmäßig sichtbar, ebenfalls über die Kontextmenüe der jeweiligen Symbolleisten verfügbar |
 | Icon-Aktionsleiste | — | Zeigen oder verbergen Sie die Aktionszeile über der Menüleiste unabhängig von der Verbindungszeile; gespeichert über Fenster und Neustarts |
 | Verbindungsleiste | — | Zeigen oder verbergen Sie die gespeicherte-Server- und Gruppenzeile unabhängig von der Aktionszeile; eine leere Verbindungszeile bleibt außerhalb der Anpassung verborgen |
+| Einsteiger-Werkzeugleiste | — | Zeigen Sie wichtige Aktionen in der Werkzeugebäude und speichern die gesamte gesparte Layout |
 | File Browser ▸ Show on Left | ++ctrl+shift+k++ | Docken Sie das Lokal an [Dateibrowser](../features/file-browser.md) links vom Terminal; Wenn Sie die aktive Seite deaktivieren, wird sie ausgeblendet |
 | Dateibrowser ▸ Rechts anzeigen | ++ctrl+shift+r++ | Docken Sie das Lokal an [Dateibrowser](../features/file-browser.md) rechts vom Terminal; Wenn Sie die aktive Seite deaktivieren, wird sie ausgeblendet |
 | KI-Agent-Panel ▸ Unten / Links andocken / Rechts andocken | | Wählen Sie, wo sich das KI-Agent-Aktivitätspanel befindet |

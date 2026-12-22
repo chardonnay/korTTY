@@ -74,7 +74,7 @@ Fügen Sie das Snippet für Ihre Shell auf jedem Computer, dessen Shell markiert
 
 Für einen lokalen Shell-Tab mit bash, zsh oder fish kann korTTY das auch für Sie erledigen, ohne ein Snippet in Ihren Startdateien: siehe [Automatisch zu lokalen Shells hinzufügen](#local-shells).
 
-**Shell-Integration einrichten…** öffnet ein Fenster mit den Snippets: aus dem Rechtsklickmenü eines Terminals, dessen Shell keine Markierungen sendet, oder über die gleichnamige Schaltfläche in *Einstellungen → Terminal → Shell-Integration*, die auch bei ausgeschalteter Einstellung funktioniert. Es hat je einen Tab für bash, zsh und fish, jeweils mit dem Ort, an den das Snippet gehört, und dem Snippet selbst, demselben Text wie unten.
+Die Shell-Integration einrichten… öffnet eine Fenster mit den Snippet-Tabellen: aus dem Rechtsklick-Menü eines Terminals, dessen Shell keine Markierungen sendet, oder mit dem Button des gleichen Namens in *Einstellungen → Terminal → Shell-Integration*, der auch dann funktioniert, wenn die Einstellung ausgeschaltet ist. Es hat einen Tab für bash, zsh, fish und PowerShell, jeder mit den Informationen zum Snippet und dem Snippet selbst, demselben Text wie unten.
 
 ![Das Fenster Shell-Integration einrichten auf seinem Tab bash, mit dem Snippet, seinem Speicherort und der Schaltfläche Kopieren](../assets/screenshots/main/shell-integration-setup.png)
 
@@ -243,6 +243,64 @@ if status is-interactive; and test "$TERM" != dumb; and not set -q __kortty_si_l
 end
 ```
 
+### PowerShell
+
+Für interaktive PowerShell mit PSReadLine fügen Sie dem Ende von `$PROFILE` den folgenden Code hinzu. Es umhüllt Ihren Prompt und ersetzt die normale Enter-Taste durch einen Handler für Markierungen von Befehlen. Wenn Sie die Enter-Taste bereits personalisiert haben, überprüfen Sie das Snippet, bevor Sie es verwenden. Die automatische Einführung bleibt auf Unix-Schalen beschränkt. Der Ausgabestatus ist Null für Erfolg, ein natives Ausgabecode, wenn er sich geändert hat, oder 1 für einen Fehler bei einem PowerShell-Befehl.
+
+```powershell
+# korTTY shell integration for interactive PowerShell with PSReadLine.
+# Add to the end of $PROFILE after prompt customizations.
+if ($env:TERM -ne 'dumb' -and [Environment]::UserInteractive -and
+    (Get-Module PSReadLine) -and -not $global:__kortty_si_loaded) {
+    $global:__kortty_si_loaded = $true
+    $global:__kortty_si_running = $false
+    $global:__kortty_si_esc = [char]27
+    $global:__kortty_si_bel = [char]7
+    $global:__kortty_si_original_prompt = (Get-Command prompt -CommandType Function).ScriptBlock
+
+    function global:prompt {
+        $success = $?
+        $nativeExit = $global:LASTEXITCODE
+        if ($global:__kortty_si_running) {
+            $code = if ($success) { 0 } elseif ($nativeExit -and
+                $nativeExit -ne $global:__kortty_si_previous_exit) { $nativeExit } else { 1 }
+            [Console]::Write("$global:__kortty_si_esc]133;D;$code$global:__kortty_si_bel")
+            $global:__kortty_si_running = $false
+        }
+        if ($PWD.Provider.Name -eq 'FileSystem') {
+            try {
+                $uri = [Uri]::new($PWD.ProviderPath)
+                if ($uri.IsFile) {
+                    $path = $uri.AbsolutePath
+                    [Console]::Write("$global:__kortty_si_esc]7;file://$([Environment]::MachineName)$path$global:__kortty_si_bel")
+                }
+            } catch {}
+        }
+        [Console]::Write("$global:__kortty_si_esc]133;A$global:__kortty_si_bel")
+        $original = & $global:__kortty_si_original_prompt
+        return "$original$global:__kortty_si_esc]133;B$global:__kortty_si_bel"
+    }
+
+    Set-PSReadLineKeyHandler -Key Enter -ScriptBlock {
+        param($key, $arg)
+        $line = $null
+        $cursor = 0
+        [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+        $tokens = $null
+        $errors = $null
+        if (-not [string]::IsNullOrWhiteSpace($line)) {
+            [void][System.Management.Automation.Language.Parser]::ParseInput($line, [ref]$tokens, [ref]$errors)
+            if (-not ($errors | Where-Object IncompleteInput)) {
+                $global:__kortty_si_previous_exit = $global:LASTEXITCODE
+                $global:__kortty_si_running = $true
+                [Console]::Write("$global:__kortty_si_esc]133;C$global:__kortty_si_bel")
+            }
+        }
+        [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine($key, $arg)
+    }
+}
+```
+
 ## Automatisch zu lokalen Shells hinzufügen { #local-shells }
 
 Für einen lokalen Shell-Tab kann korTTY die Shell-Integration selbst hinzufügen, ohne ein Snippet in Ihren Startdateien. Bearbeiten Sie die Verbindung und kreuzen Sie auf ihrem Tab **Verbindung** unter **Shell-Integration**, unterhalb des Startverzeichnisses, **Shell-Integration automatisch hinzufügen** an. Die Option ist für jede Verbindung ausgeschaltet, bis Sie sie ankreuzen, und wirkt, sobald sich der Tab das nächste Mal verbindet oder neu verbindet, auch für jeden Bereich, den Sie vom Tab abteilen.
@@ -269,7 +327,7 @@ korTTY startet dann die Shell mit einer eigenen Startdatei, einem Wrapper, der z
 
 - **tmux und screen** reichen die Markierungen nicht weiter, daher hat eine Shell darin keine. Starten Sie die Shell außerhalb von tmux, oder richten Sie die eigene Prompt-Navigation von tmux ein.
 - **Mosh**-Verbindungen übertragen sie nie: mosh-server zeichnet den Bildschirm selbst und verwirft die Markierungen.
-- **Lokale Windows-Shells**: Die Snippets decken bash, zsh und fish ab, nicht `cmd.exe` oder PowerShell, und ob Windows die Markierungen einer Shell wie Git Bash oder WSL weiterreicht, hängt von der Windows-Version ab.
+- **Lokale Windows-Schalen**: Die Snippets decken bash, zsh, fish und PowerShell mit PSReadLine ab, nicht `cmd.exe`, und ob Windows die Merkmale eines Schells wie Git Bash oder WSL auf der Version des Betriebssystems abgibt, hängt von der Windows-Version ab.
 - **Größenänderung**: Wenn eine Breitenänderung lange Zeilen neu umbricht, kann ein Sprung bei Prompts oberhalb des neu umbrochenen Textes einige Zeilen danebenliegen, die Ausgabe, die **Letzte Ausgabe auswählen** und **Letzte Ausgabe kopieren** nehmen, kann um ebenso viele Zeilen verschoben sein, und ebenso die Exit-Status-Zeichen in der Zeitstempel-Seitenleiste, wie deren Zeitstempel.
 - **Verschachteltes ssh**: OSC 7 nennt einen Host, und der erste Host, den eine Sitzung meldet, wird zum eigenen Host dieser Sitzung. Wenn Sie vom ersten Server per ssh zu einem zweiten weitergehen, auf dem das Snippet ebenfalls eingerichtet ist, verschieben die Meldungen des zweiten Servers das Verzeichnis der Sitzung nicht mehr: korTTY behält das Verzeichnis des ersten Servers bei und behandelt den Bereich als anderswo laufend, sodass [abgelegte Dateien](terminal.md#text-ablegen) nicht kopiert werden und die [Seitenleiste Remote-Dateien](terminal.md#seitenleiste-remote-dateien) pausiert, bis sich der erste Server wieder meldet oder der Tab neu verbindet. Zwei Namen, die sich erst nach dem ersten Punkt unterscheiden, etwa `web01` und `web01.example.com`, gelten als derselbe Host, sodass ein zweiter Server mit demselben Kurznamen nicht unterschieden wird. Hat der erste Server noch kein Verzeichnis gemeldet, bevor Sie weitergehen, gibt es keinen eigenen Host zum Vergleich: Dann wird das Verzeichnis des zweiten Servers übernommen, aber ein eingetipptes `ssh` markiert den Bereich trotzdem als anderswo laufend.
 - **Gefälschte Markierungen**: Jedes Programm kann OSC-133-Markierungen ausgeben. Das Schlimmste, was eine gefälschte Markierung bewirken kann, ist, einen Sprung in die falsche Zeile zu lenken, **Letzte Ausgabe auswählen** und **Letzte Ausgabe kopieren** andere Zeilen des Bereichs als die Ausgabe des letzten Befehls nehmen zu lassen, einen falschen Exit-Status, eine falsche Laufzeit oder Endzeit in der Zeitstempel-Seitenleiste anzuzeigen oder den Tab zu markieren und eine Benachrichtigung *Befehl beendet* mit einem erfundenen Exit-Status anzuzeigen. Der Text der Benachrichtigung stammt von korTTY selbst, sodass eine gefälschte Markierung keine eigenen Worte hineinbringen kann, und die Laufzeit misst korTTY, sodass höchstens eine solche Benachrichtigung pro Tab alle 10 Sekunden möglich ist.

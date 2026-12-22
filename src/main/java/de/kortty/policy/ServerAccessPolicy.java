@@ -34,9 +34,10 @@ public final class ServerAccessPolicy {
         // only when it is enabled and has a host (JumpHostSupport.isActive). A disabled/blank jump
         // server is never contacted, so it must not block the connection.
         if (JumpHostSupport.isActive(connection)) {
-            JumpServer jump = connection.getJumpServer();
-            if (!policy.isServerAllowed(jump.getHost(), jump.getPort())) {
-                return Optional.of(jump.getHost() + ":" + jump.getPort());
+            for (JumpServer jump : connection.getJumpServer().getRoute()) {
+                if (!policy.isServerAllowed(jump.getHost(), jump.getPort())) {
+                    return Optional.of(jump.getHost() + ":" + jump.getPort());
+                }
             }
         }
         if (!policy.isServerAllowed(connection.getHost(), connection.getPort())) {

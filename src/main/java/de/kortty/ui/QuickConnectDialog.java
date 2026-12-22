@@ -526,6 +526,8 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         savedSSHKeysCombo.setPromptText(I18n.get("quickConnect.sshKey") + " " + I18n.get("quickConnect.selectSaved"));
         savedSSHKeysCombo.setPrefWidth(300);
         savedSSHKeysCombo.setDisable(true);
+        savedSSHKeysCombo.getItems().add(new SSHKey("OpenSSH agent", de.kortty.core.SystemSshAgent.OPENSSH));
+        if (com.sun.jna.Platform.isWindows()) savedSSHKeysCombo.getItems().add(new SSHKey("Pageant", de.kortty.core.SystemSshAgent.PAGEANT));
         if (sshKeyManager != null) {
             savedSSHKeysCombo.getItems().addAll(sshKeyManager.getAllKeys());
         }
@@ -1567,7 +1569,9 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
                 passwordAuthRadio.setSelected(true);
             } else {
                 keyAuthRadio.setSelected(true);
-                if (conn.getSshKeyId() != null && sshKeyManager != null) {
+                if (de.kortty.core.SystemSshAgent.isAgent(conn.getPrivateKeyPath()))
+                    savedSSHKeysCombo.getItems().stream().filter(key -> conn.getPrivateKeyPath().equals(key.getKeyPath())).findFirst().ifPresent(savedSSHKeysCombo::setValue);
+                else if (conn.getSshKeyId() != null && sshKeyManager != null) {
                     sshKeyManager.findKeyById(conn.getSshKeyId()).ifPresent(key -> savedSSHKeysCombo.setValue(key));
                 }
             }
@@ -1754,12 +1758,13 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
                 return new ConnectionResult(modified, resolvedPassword, false, true, null, false, null);
             }
             
-            if (keyAuthRadio.isSelected() && selected.getAuthMethod() != AuthMethod.PUBLIC_KEY) {
+            if (keyAuthRadio.isSelected() && (selected.getAuthMethod() != AuthMethod.PUBLIC_KEY
+                || (savedSSHKeysCombo.getValue() != null && de.kortty.core.SystemSshAgent.isAgent(savedSSHKeysCombo.getValue().getKeyPath())))) {
                 // User switched to key auth, need to update connection
                 ServerConnection modified = baseCopyOf(selected);
                 modified.setAuthMethod(AuthMethod.PUBLIC_KEY);
                 if (savedSSHKeysCombo.getValue() != null) {
-                    modified.setSshKeyId(savedSSHKeysCombo.getValue().getId());
+                    modified.setSshKeyId(de.kortty.core.SystemSshAgent.isAgent(savedSSHKeysCombo.getValue().getKeyPath()) ? null : savedSSHKeysCombo.getValue().getId());
                     modified.setPrivateKeyPath(sshKeyManager != null ? 
                         sshKeyManager.getEffectiveKeyPath(savedSSHKeysCombo.getValue()) : 
                         savedSSHKeysCombo.getValue().getKeyPath());
@@ -1854,7 +1859,7 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
             connection.setAuthMethod(AuthMethod.PUBLIC_KEY);
             // Set SSH key if selected
             if (savedSSHKeysCombo.getValue() != null) {
-                connection.setSshKeyId(savedSSHKeysCombo.getValue().getId());
+                connection.setSshKeyId(de.kortty.core.SystemSshAgent.isAgent(savedSSHKeysCombo.getValue().getKeyPath()) ? null : savedSSHKeysCombo.getValue().getId());
                 connection.setPrivateKeyPath(sshKeyManager != null ? 
                     sshKeyManager.getEffectiveKeyPath(savedSSHKeysCombo.getValue()) : 
                     savedSSHKeysCombo.getValue().getKeyPath());

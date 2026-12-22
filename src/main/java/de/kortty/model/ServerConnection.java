@@ -845,6 +845,10 @@ public class ServerConnection {
         return tag;
     }
 
+    public java.util.List<String> getTags() {
+        return ConnectionTagFilter.tags(tag);
+    }
+
     public void setTag(String tag) {
         this.tag = tag;
     }

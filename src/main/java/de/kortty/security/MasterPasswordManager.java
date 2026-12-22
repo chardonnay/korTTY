@@ -45,6 +45,11 @@ public class MasterPasswordManager {
 
     private final Path configDir;
     private final EncryptionService encryptionService;
+    private boolean nativeAutoUnlock;
+
+    public void setNativeAutoUnlock(boolean enabled) { nativeAutoUnlock = enabled; }
+
+    private static final String NATIVE_MARKER = "native-vault-v1";
     
     private byte[] salt;
     private String storedHash;
@@ -327,8 +332,15 @@ public class MasterPasswordManager {
         if (password == null || password.length == 0) {
             throw new IllegalArgumentException("Cannot remember an empty master password.");
         }
-        String envelope = PolicyValueCipher.encrypt(new String(password));
         Files.createDirectories(configDir);
+        boolean previousNative = isNativeMarker();
+        String envelope;
+        if (nativeAutoUnlock) {
+            new NativeVaultStore(configDir).save(password);
+            envelope = NATIVE_MARKER;
+        } else {
+            envelope = PolicyValueCipher.encrypt(new String(password));
+        }
         Path file = configDir.resolve(AUTO_UNLOCK_FILE);
         Path partial = file.resolveSibling(AUTO_UNLOCK_FILE + ".part");
         try {
@@ -341,9 +353,16 @@ public class MasterPasswordManager {
                 Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING);
             }
             restrictPermissions(file);
+        } catch (IOException failure) {
+            if (nativeAutoUnlock && !previousNative) {
+                try { new NativeVaultStore(configDir).delete(); }
+                catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+            }
+            throw failure;
         } finally {
             Files.deleteIfExists(partial);
         }
+        if (!nativeAutoUnlock && previousNative) new NativeVaultStore(configDir).delete();
         logger.info("Master password remembered for automatic unlock");
     }
 
@@ -355,6 +374,8 @@ public class MasterPasswordManager {
         }
         try {
             String envelope = Files.readString(file, StandardCharsets.UTF_8).trim();
+            if (NATIVE_MARKER.equals(envelope)) return new NativeVaultStore(configDir).load();
+            if (nativeAutoUnlock) return null;
             return PolicyValueCipher.decrypt(envelope).toCharArray();
         } catch (Exception e) {
             logger.warn("Could not read the remembered master password (corrupt or tampered)");
@@ -362,9 +383,15 @@ public class MasterPasswordManager {
         }
     }
 
+    private boolean isNativeMarker() throws IOException {
+        Path file = configDir.resolve(AUTO_UNLOCK_FILE);
+        return Files.isRegularFile(file) && NATIVE_MARKER.equals(Files.readString(file).trim());
+    }
+
     /** Removes any remembered auto-unlock password. Idempotent. */
     public void clearAutoUnlockPassword() {
         try {
+            if (isNativeMarker()) new NativeVaultStore(configDir).delete();
             Files.deleteIfExists(configDir.resolve(AUTO_UNLOCK_FILE));
             Files.deleteIfExists(configDir.resolve(AUTO_UNLOCK_FILE + ".part"));
         } catch (IOException e) {
@@ -400,10 +427,12 @@ public class MasterPasswordManager {
                     Arrays.fill(remembered, '\0');
                 }
             }
+            if (nativeAutoUnlock) return false;
             // Stored password missing/corrupt/stale → drop it and fall back to prompting.
             clearAutoUnlockPassword();
             return false;
         }
+        if (nativeAutoUnlock) return false;
         if (!isPasswordSet()) {
             // Fresh profile (e.g. a new VM): bootstrap a non-secret default so startup needs no input.
             try {

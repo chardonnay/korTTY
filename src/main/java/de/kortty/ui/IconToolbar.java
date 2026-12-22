@@ -109,6 +109,12 @@ final class IconToolbar extends VBox {
         save.accept(changed, success -> { if (success) reload(changed); });
     }
 
+    void setBeginnerMode(boolean enabled) {
+        IconToolbarSettings changed = new IconToolbarSettings(settings);
+        changed.setBeginnerMode(enabled);
+        save.accept(changed, success -> { if (success) reload(changed); });
+    }
+
     void setConnectionsVisible(boolean visible) {
         IconToolbarSettings changed = new IconToolbarSettings(settings);
         changed.setConnectionsVisible(visible);
@@ -162,7 +168,7 @@ final class IconToolbar extends VBox {
     private void rebuildRows() {
         stateUpdates.clear();
         rows.getChildren().clear();
-        List<Entry> entries = editor == null ? settings.entries() : editor.entries();
+        List<Entry> entries = editor == null ? settings.displayedEntries() : editor.entries();
         // Groups keep their full width and wrap onto another line when the window is too narrow, so
         // every button stays one click away instead of disappearing into a group's overflow menu.
         FlowPane actions = new FlowPane(8, 4);
@@ -372,6 +378,7 @@ final class IconToolbar extends VBox {
         finish.setOnAction(event -> {
             IconToolbarSettings changed = editor.finish(settings.isVisible());
             changed.setConnectionsVisible(settings.isConnectionsVisible());
+            changed.setBeginnerMode(settings.isBeginnerMode());
             save.accept(changed, success -> {
                 if (success) { editor = null; reload(changed); }
             });

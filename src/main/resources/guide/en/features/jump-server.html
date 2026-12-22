@@ -842,7 +842,7 @@
 <h2 id="connection-flow">Connection flow<a class="headerlink" href="#connection-flow" title="Permanent link">&para;</a></h2>
 <p><img alt="Jump server flow" src="../assets/diagrams/jump-server-flow.svg" /></p>
 <p>korTTY authenticates to the jump server with the jump server's own credentials, opens a tunnel through it, and then opens the real SSH session to the target host through that tunnel. The target's credentials are used only for the target, and the jump server's credentials only for the jump server — neither host is offered the other's password or key.</p>
-<p>Both SSH terminal and SFTP connections to the target route through the jump server; there is nothing extra to configure for SFTP. This works whatever the target's own authentication is — password, keyboard-interactive, SSH key or a temporary SSH key: a stored jump server password is decrypted with your master password in every case.</p>
+<p>SSH terminal, SFTP and scheduled SSH connections to the target route through the configured chain of jump servers; there is nothing extra to configure for SFTP. This works whatever the target's own authentication is — password, keyboard-interactive, SSH key or a temporary SSH key: a stored jump server password is decrypted with your master password in every case.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>Mosh connections cannot go through a jump server: a Mosh session runs over UDP, which the jump server's SSH tunnel (TCP) does not forward. korTTY refuses the combination up front — the Jump Server tab warns as soon as it is configured, and connecting fails immediately with a clear message instead of stalling after the SSH bootstrap. Use the SSH protocol for targets behind a bastion, or disable the jump server.</p>
@@ -861,9 +861,10 @@
 </li>
 <li>Choose an <strong>Authentication</strong> method:<ul>
 <li><strong>Password</strong> — the password is stored encrypted with your master password. Leave the field empty when editing to keep the previously stored password.</li>
-<li><strong>SSH key file (no passphrase)</strong> — the path to an unencrypted private key file. Passphrase-protected keys are not supported for the jump hop.</li>
+<li><strong>SSH key file</strong> — the path to a private key file, with an optional passphrase encrypted in the vault. Leave the passphrase field empty to keep the stored value, or select <strong>Clear stored key passphrase</strong> to remove it.</li>
 </ul>
 </li>
+<li>To traverse multiple gateways, add up to seven further hosts under <strong>Additional jump hosts (in connection order)</strong>. Edit each host with its own username, password or key source, and use the arrow buttons to reorder the route. Choose <strong>SSH agent</strong> for an OpenSSH or Pageant identity where applicable.</li>
 <li>Click <strong>Save</strong>.</li>
 </ol>
 <h2 id="when-the-jump-server-cannot-be-used">When the jump server cannot be used<a class="headerlink" href="#when-the-jump-server-cannot-be-used" title="Permanent link">&para;</a></h2>
@@ -872,6 +873,7 @@
 <h2 id="host-key-verification">Host key verification<a class="headerlink" href="#host-key-verification" title="Permanent link">&para;</a></h2>
 <p>The jump server's host key is verified on first use exactly like any other host: korTTY shows the key's SHA-256 fingerprint and asks you to confirm it, then pins it. On later connections a changed jump-server key is refused, the same trust-on-first-use protection the target host gets. When the connection was opened from a terminal tab or the SFTP manager, the changed-key alert offers <strong>Review and Replace…</strong> for the jump server as well, under the same rules as for the target (see <a href="connections.html#ssh-host-key-verification">SSH host-key verification</a>). The bastion is always checked strictly: <a href="security.html#relaxing-host-key-verification">relaxing host-key verification</a> applies to target hosts only, never to the jump hop.</p>
 <p>This holds even when host-key verification has been relaxed for the target: the per-connection, per-group and global opt-outs never cover the bastion, so its key is always verified strictly. See <a href="security.html#relaxing-host-key-verification">Relaxing host-key verification</a>.</p>
+<p>Every hop is verified under its own host and port, with its own authentication. The Connection Manager map displays the configured sequence of gateways. A route can contain up to eight hosts before the target, and repeated endpoints are rejected.</p>
 <p>The target host is verified under its own name even though the transport goes through the tunnel, so a compromised bastion cannot substitute a different target host key unnoticed.</p>
 <h2 id="when-to-use-it">When to use it<a class="headerlink" href="#when-to-use-it" title="Permanent link">&para;</a></h2>
 <ul>

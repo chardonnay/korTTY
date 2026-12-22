@@ -40,6 +40,8 @@ public class RsyncCommandBuilder {
     private String sshCommand(RsyncCommandInput input) {
         List<String> args = new ArrayList<>();
         args.add(requireNonBlank(input.sshBinary(), "ssh executable is required."));
+        args.add("-F");
+        args.add("none");
         args.add("-p");
         args.add(Integer.toString(Math.max(1, input.connection().getPort())));
         args.add("-o");
@@ -64,6 +66,16 @@ public class RsyncCommandBuilder {
             args.add("PreferredAuthentications=password,keyboard-interactive");
             args.add("-o");
             args.add("PubkeyAuthentication=no");
+        }
+        if (input.authMethod() == AuthMethod.PUBLIC_KEY && input.privateKeyPath().isEmpty()) {
+            args.add("-o");
+            args.add("PreferredAuthentications=publickey");
+            args.add("-o");
+            args.add("IdentityFile=none");
+        }
+        if (input.identityAgent() != null) {
+            args.add("-o");
+            args.add("IdentityAgent=" + input.identityAgent());
         }
         input.privateKeyPath().ifPresent(path -> {
             args.add("-i");
@@ -125,7 +137,13 @@ public class RsyncCommandBuilder {
         java.util.Optional<Path> privateKeyPath,
         AuthMethod authMethod,
         boolean hostKeyVerificationDisabled,
-        String effectiveTargetRoot) {
+        String effectiveTargetRoot,
+        String identityAgent) {
+        public RsyncCommandInput(String rsyncBinary, String sshBinary, ServerConnection connection, JobAction action,
+                                Path knownHostsFile, java.util.Optional<Path> privateKeyPath, AuthMethod authMethod,
+                                boolean hostKeyVerificationDisabled, String effectiveTargetRoot) {
+            this(rsyncBinary, sshBinary, connection, action, knownHostsFile, privateKeyPath, authMethod, hostKeyVerificationDisabled, effectiveTargetRoot, null);
+        }
     }
 
     public record BuiltRsyncCommand(List<String> arguments, String displayCommand) {

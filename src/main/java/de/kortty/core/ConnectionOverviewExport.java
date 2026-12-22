@@ -166,6 +166,16 @@ public final class ConnectionOverviewExport {
             jumpSection.put("port", jump.getPort());
             putText(jumpSection, "username", jump.getUsername());
             putText(jumpSection, "method", authMethodId(jump.getAuthMethod()));
+            if (!jump.getAdditionalHops().isEmpty()) {
+                List<Map<String, Object>> hops = new ArrayList<>();
+                for (JumpServer next : jump.getAdditionalHops()) {
+                    Map<String, Object> hop = new LinkedHashMap<>();
+                    putText(hop, "host", next.getHost()); hop.put("port", next.getPort());
+                    putText(hop, "username", next.getUsername()); putText(hop, "method", authMethodId(next.getAuthMethod()));
+                    hops.add(hop);
+                }
+                jumpSection.put("additionalHops", hops);
+            }
             putSection(out, "jumpServer", jumpSection);
         }
 

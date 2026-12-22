@@ -911,6 +911,10 @@
 <p class="admonition-title">Note</p>
 <p>Scheduler jobs support saved SSH TCP connections only. Mosh targets are blocked as unsupported and the reason is written to the journal.</p>
 </div>
+<h3 id="rolling-execution-and-dynamic-targets">Rolling execution and dynamic targets<a class="headerlink" href="#rolling-execution-and-dynamic-targets" title="Permanent link">&para;</a></h3>
+<p>Enter an optional <strong>Dynamic SSH targets by tags</strong> expression such as <code>production AND NOT maintenance</code>. It is evaluated at every run and adds matching saved SSH connections to the explicitly selected servers and groups. Newly matching targets still require host-key pins.</p>
+<p>Enable <strong>Rolling execution</strong> for a command or snippet job and provide a health-check command. The first target runs by itself, then up to 16 targets per batch run concurrently. A failed action or a nonzero health check stops subsequent batches. An optional rollback command runs on an individual failed target whose SSH session is still usable. The remaining targets are recorded as not started. The job reports failure even when rollback succeeds.</p>
+<p>For connections behind a bastion, first trust the bastion host key in the interactive Known Hosts store. The scheduler uses that pin without prompting and verifies the target against its separate scheduler pin. Rsync uses the same forwarded endpoint.</p>
 <h3 id="job-dependencies">Job Dependencies<a class="headerlink" href="#job-dependencies" title="Permanent link">&para;</a></h3>
 <p>A job can depend on other jobs, for example <em>job3</em> may only run when <em>job1</em> and <em>job2</em> finished without errors. Open the collapsible <strong>Dependencies</strong> section on the <strong>Job</strong> tab, click <strong>Add...</strong> and select the predecessor jobs; <strong>Remove</strong> drops the selected ones. Jobs that would create a cycle (the job itself, or a job that already depends on it directly or indirectly) are not offered, and saving a cycle is refused. Click <strong>Save</strong> to keep the changes.</p>
 <table>

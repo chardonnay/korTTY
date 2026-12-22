@@ -225,6 +225,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
     // Security settings
     private final CheckBox requireMasterPasswordOnStartupCheck;
     private final CheckBox skipMasterPasswordPromptCheck;
+    private final CheckBox nativeAutoUnlockCheck;
     private final CheckBox telemetryEnabledCheck;
     private final CheckBox temporarySshKeyEnabledCheck;
     /** Security › Session isolation: the level of every connection that sets none itself. */
@@ -2043,6 +2044,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             requireMasterPasswordOnStartupCheck, de.kortty.policy.ManagedSetting.MASTER_PASSWORD);
         
         Label masterPasswordWarningLabel = new Label(I18n.get("settings.security.masterPassword.warning"));
+        masterPasswordWarningLabel.managedProperty().bind(masterPasswordWarningLabel.visibleProperty());
         masterPasswordWarningLabel.setWrapText(true);
         masterPasswordWarningLabel.setStyle("-fx-font-size: 0.8462em; -fx-text-fill: #ff6b6b; -fx-font-weight: bold;");
         masterPasswordWarningLabel.setVisible(!requireMasterPasswordOnStartupCheck.isSelected());
@@ -2057,6 +2059,9 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
         // Skip the startup prompt entirely and auto-unlock from a remembered password.
         // INSECURE — for throwaway/test environments (e.g. a VM) only.
+        nativeAutoUnlockCheck = new CheckBox(I18n.get("settings.security.masterPassword.nativeAutoUnlock"));
+        nativeAutoUnlockCheck.setSelected(globalSettings == null || !globalSettings.isSkipMasterPasswordPrompt() || globalSettings.isNativeAutoUnlock());
+        de.kortty.policy.PolicyUiSupport.lockIfManaged(nativeAutoUnlockCheck, de.kortty.policy.ManagedSetting.MASTER_PASSWORD);
         skipMasterPasswordPromptCheck = new CheckBox(I18n.get("settings.security.masterPassword.skipPrompt"));
         skipMasterPasswordPromptCheck.setSelected(globalSettings != null && globalSettings.isSkipMasterPasswordPrompt());
         skipMasterPasswordPromptCheck.setTooltip(new Tooltip(I18n.get("settings.security.masterPassword.skipPrompt.tooltip")));
@@ -2067,11 +2072,13 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         skipPromptWarningLabel.setWrapText(true);
         skipPromptWarningLabel.setMaxWidth(640);
         skipPromptWarningLabel.setStyle("-fx-font-size: 0.8462em; -fx-text-fill: #ff6b6b; -fx-font-weight: bold;");
-        skipPromptWarningLabel.setVisible(skipMasterPasswordPromptCheck.isSelected());
+        skipPromptWarningLabel.visibleProperty().bind(skipMasterPasswordPromptCheck.selectedProperty().and(nativeAutoUnlockCheck.selectedProperty().not()));
+        skipPromptWarningLabel.managedProperty().bind(skipPromptWarningLabel.visibleProperty());
+        nativeAutoUnlockCheck.disableProperty().bind(skipMasterPasswordPromptCheck.disabledProperty());
 
         skipMasterPasswordPromptCheck.selectedProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal) {
-                // Require an explicit confirmation before enabling the insecure mode.
+            if (newVal && !nativeAutoUnlockCheck.isSelected()) {
+                // Require explicit confirmation for the insecure mode.
                 Alert confirm = new Alert(Alert.AlertType.WARNING);
                 confirm.setTitle(I18n.get("settings.security.masterPassword.skipPrompt.confirm.title"));
                 confirm.setHeaderText(I18n.get("settings.security.masterPassword.skipPrompt.confirm.header"));
@@ -2087,10 +2094,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
                     return;
                 }
                 // "skip" and "require on startup" are mutually exclusive; skip wins.
-                requireMasterPasswordOnStartupCheck.setSelected(false);
             }
+            if (newVal) requireMasterPasswordOnStartupCheck.setSelected(false);
             requireMasterPasswordOnStartupCheck.setDisable(newVal);
-            skipPromptWarningLabel.setVisible(newVal);
+
             // The "must enter manually" warning is irrelevant while auto-unlock is active.
             masterPasswordWarningLabel.setVisible(!newVal && !requireMasterPasswordOnStartupCheck.isSelected());
         });
@@ -2100,7 +2107,11 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             masterPasswordWarningLabel.setVisible(false);
         }
 
+        nativeAutoUnlockCheck.selectedProperty().addListener((obs, previous, enabled) -> {
+            if (!enabled && skipMasterPasswordPromptCheck.isSelected()) skipMasterPasswordPromptCheck.setSelected(false);
+        });
         securityGrid.add(skipMasterPasswordPromptCheck, 0, securityRow++, 2, 1);
+        securityGrid.add(nativeAutoUnlockCheck, 0, securityRow++, 2, 1);
         securityGrid.add(skipPromptWarningLabel, 0, securityRow++, 2, 1);
 
         // Temporary SSH key (Connection Manager + Quick Connect): its own section, not a master-password option
@@ -3123,9 +3134,12 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             // Only touch the remembered-password file when the option actually changes — or when it
             // is on but no password was stored yet (the vault was still locked the last time).
             MasterPasswordManager mpmForAutoUnlock = app != null ? app.getMasterPasswordManager() : null;
-            boolean autoUnlockNeedsUpdate = skipPrompt != globalSettings.isSkipMasterPasswordPrompt()
+            boolean nativeUnlock = skipPrompt && nativeAutoUnlockCheck.isSelected();
+            boolean autoUnlockNeedsUpdate = nativeUnlock != globalSettings.isNativeAutoUnlock() || skipPrompt != globalSettings.isSkipMasterPasswordPrompt()
                 || (skipPrompt && mpmForAutoUnlock != null && !mpmForAutoUnlock.hasAutoUnlockPassword());
             globalSettings.setSkipMasterPasswordPrompt(skipPrompt);
+            globalSettings.setNativeAutoUnlock(nativeUnlock);
+            if (mpmForAutoUnlock != null) mpmForAutoUnlock.setNativeAutoUnlock(nativeUnlock);
             if (autoUnlockNeedsUpdate) {
                 applyAutoUnlockPreference(skipPrompt);
             }

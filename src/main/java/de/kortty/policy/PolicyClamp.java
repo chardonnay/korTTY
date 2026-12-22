@@ -173,6 +173,7 @@ public final class PolicyClamp {
             settings.setRequireMasterPasswordOnStartup(true);
             // A forced master password rules out the insecure auto-unlock path.
             settings.setSkipMasterPasswordPrompt(false);
+            settings.setNativeAutoUnlock(false);
         }
         if (policy.enforceHostKeyCheck()) {
             settings.setHostKeyCheckDisabledForAllConnections(false);

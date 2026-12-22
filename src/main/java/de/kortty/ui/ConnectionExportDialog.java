@@ -147,7 +147,7 @@ public class ConnectionExportDialog extends ThemeAwareDialog<ConnectionExportDia
         // Section: which connections to export (the pre-selected ones or all matching chosen tags)
         List<String> availableTags = allConnections == null ? List.of() : allConnections.stream()
             .filter(conn -> !conn.isPlaceholder())
-            .map(ServerConnection::getTag)
+            .flatMap(connection -> connection.getTags().stream())
             .filter(Objects::nonNull)
             .distinct()
             .sorted(String.CASE_INSENSITIVE_ORDER)
@@ -258,7 +258,7 @@ public class ConnectionExportDialog extends ThemeAwareDialog<ConnectionExportDia
             List<String> chosenTags = tagListView.getSelectionModel().getSelectedItems();
             return allConnections.stream()
                 .filter(conn -> !conn.isPlaceholder())
-                .filter(conn -> conn.getTag() != null && chosenTags.contains(conn.getTag()))
+                .filter(conn -> conn.getTags().stream().anyMatch(chosenTags::contains))
                 .collect(Collectors.toList());
         }
         return connections;

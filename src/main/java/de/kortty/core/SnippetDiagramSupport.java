@@ -87,7 +87,7 @@ public final class SnippetDiagramSupport {
     // A hyphen inside an id must be followed by a word character, so `a-->b` written without
     // spaces still parses as an edge from `a` rather than an id that swallowed the arrow.
     private static final String NODE_ID = "[A-Za-z][A-Za-z0-9_]{0,63}(?:-[A-Za-z0-9_]{1,63})*";
-    private static final String QUOTED_LABEL = "\"((?:\\\\.|[^\"\\\\])*)\"";
+    private static final String QUOTED_LABEL = "\"((?:\\\\.|[^\"\\\\]++)*+)\"";
     /** The three allowed shapes; groups in order: action label, decision label, terminal label. */
     private static final String NODE_SHAPE = "(?:\\[\\s*" + QUOTED_LABEL + "\\s*]|\\{\\s*" + QUOTED_LABEL
         + "\\s*}|\\(\\[\\s*" + QUOTED_LABEL + "\\s*]\\))";
@@ -124,7 +124,7 @@ public final class SnippetDiagramSupport {
     private static final Pattern MISCLOSED_LABEL_ANGLE = Pattern.compile("-->\\s*\\|([^|<>\\]\\[\"\\s]*?)>\\s*");
     /** {@code n{"Ready?" --> x}: a shape whose closing bracket was dropped before the arrow. */
     private static final Pattern UNCLOSED_SHAPE_BEFORE_ARROW = Pattern.compile(
-        "(\\(\\[|\\[|\\{)\\s*(\"(?:\\\\.|[^\"\\\\])*\")\\s*(?=--)");
+        "(\\(\\[|\\[|\\{)\\s*(\"(?:\\\\.|[^\"\\\\]++)*+\")\\s*(?=--)");
     /** {@code a --> yes|b} and {@code a --> yes --> b}: a label that lost its pipes, when the word is an outcome. */
     private static final Pattern MISPLACED_OUTCOME_LABEL = Pattern.compile(
         "(?i)-->\\s*\"?(" + OUTCOME_WORDS + ")\"?\\s*(?:\\||-->)\\s*");
@@ -134,14 +134,14 @@ public final class SnippetDiagramSupport {
     /** {@code {""Ready?""}}: a label quoted twice. */
     private static final Pattern DOUBLED_LABEL_QUOTES = Pattern.compile("(\\(\\[|\\[|\\{)\"\"([^\"]*)\"\"(]\\)|]|})");
     /** MiniMax-M3's recurring slip on the stadium shape: {@code (["Start")]} for {@code (["Start"])}. */
-    private static final Pattern MISPLACED_STADIUM_CLOSE = Pattern.compile("\\(\\[\"((?:\\\\.|[^\"\\\\])*)\"\\)]");
+    private static final Pattern MISPLACED_STADIUM_CLOSE = Pattern.compile("\\(\\[\"((?:\\\\.|[^\"\\\\]++)*+)\"\\)]");
     /**
      * Mermaid's rounded shape with a quoted label, {@code id("Setup")} — also with the space models
      * leave before the closing parenthesis. Not the stadium {@code (["…"])}, the circle
      * {@code (("…"))} or a parenthesis inside a label.
      */
     private static final Pattern QUOTED_ROUND = Pattern.compile(
-        "(?<=[A-Za-z0-9_])\\s*\\((?![(\\[])\\s*(\"(?:\\\\.|[^\"\\\\])*\")\\s*\\)(?![)\\]])");
+        "(?<=[A-Za-z0-9_])\\s*\\((?![(\\[])\\s*(\"(?:\\\\.|[^\"\\\\]++)*+\")\\s*\\)(?![)\\]])");
     // Unquoted shapes, applied only to the parts of a line outside quotes so a quoted label is
     // never touched and a freshly quoted one is never wrapped twice.
     private static final Pattern UNQUOTED_STADIUM = Pattern.compile("\\(\\[\\s*([^\\[\\]()|\"]+?)\\s*]\\)");
@@ -155,7 +155,7 @@ public final class SnippetDiagramSupport {
      * unquoted ones on the parts of a line outside quotes.
      */
     private static final Pattern QUOTED_EXOTIC_SHAPE = Pattern.compile(
-        "(?:\\[\\[|\\[\\(|\\[[/\\\\]|\\(\\(\\(?|\\{\\{|>)\\s*(\"(?:\\\\.|[^\"\\\\])*\")\\s*(?:]]|\\)]|[/\\\\]]|\\)\\)\\)?|}}|])");
+        "(?:\\[\\[|\\[\\(|\\[[/\\\\]|\\(\\(\\(?|\\{\\{|>)\\s*(\"(?:\\\\.|[^\"\\\\]++)*+\")\\s*(?:]]|\\)]|[/\\\\]]|\\)\\)\\)?|}}|])");
     private static final Pattern UNQUOTED_EXOTIC_SHAPE = Pattern.compile(
         "(?:\\[\\[|\\[\\(|\\[[/\\\\]|\\(\\(\\(?|\\{\\{|>)\\s*([^\\[\\](){}|\"/\\\\>]+?)\\s*(?:]]|\\)]|[/\\\\]]|\\)\\)\\)?|}}|])");
     private static final Pattern CLASS_PATTERN = Pattern.compile(

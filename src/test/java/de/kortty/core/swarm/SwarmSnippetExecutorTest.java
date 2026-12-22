@@ -118,6 +118,19 @@ class SwarmSnippetExecutorTest {
     }
 
     @Test(timeOut = 30_000)
+    void failedCanaryRollsBackAndSkipsRemainingTargets() throws Exception {
+        CollectingListener listener = new CollectingListener();
+        new SwarmSnippetExecutor().run(List.of(target("canary", FakeRunner.completing(1, "failed", "")),
+            target("untouched", FakeRunner.completing(0, "unexpected", ""))), "deploy", new SwarmRunControl(),
+            new SwarmSnippetExecutor.RollingPolicy(2, "health", "rollback"), listener);
+        var results = listener.await();
+        assertThat(results.getFirst().exitCode()).isEqualTo(1);
+        assertThat(results.getFirst().output()).contains("Rollback (1)");
+        assertThat(results.getLast().kind()).isEqualTo(SwarmSnippetExecutor.OutcomeKind.SKIPPED);
+        assertThat(listener.started).containsExactly("canary", "canary");
+    }
+
+    @Test(timeOut = 30_000)
     void runsAllTargetsAndReportsInTargetOrderDespiteShuffledCompletion() throws Exception {
         CountDownLatch releaseFirst = new CountDownLatch(1);
         FakeRunner slow = new FakeRunner(AgentCommandRunner.ShellKind.POSIX, true,

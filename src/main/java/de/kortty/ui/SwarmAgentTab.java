@@ -1111,7 +1111,7 @@ public class SwarmAgentTab extends Tab {
         for (SwarmTarget target : runTargets) {
             targetsById.put(target.agentId(), target);
         }
-        new SwarmSnippetExecutor().run(runTargets, prepared.command(), control, new SwarmSnippetExecutor.Listener() {
+        new SwarmSnippetExecutor().run(runTargets, prepared.command(), control, prepared.rollingPolicy(), new SwarmSnippetExecutor.Listener() {
             @Override
             public void onTargetStarted(String agentId) {
                 Platform.runLater(() -> {
@@ -1176,7 +1176,7 @@ public class SwarmAgentTab extends Tab {
                 I18n.get("ai.swarm.script.outcome.timeout"),
                 I18n.get("ai.swarm.script.outcome.notConnected"),
                 I18n.get("ai.swarm.script.outcome.unsupportedShell"),
-                I18n.get("ai.swarm.script.outcome.error")),
+                I18n.get("ai.swarm.script.outcome.error"), I18n.get("ai.swarm.status.skipped")),
             SwarmSnippetRunSupport.DEFAULT_OUTPUT_CAP);
         appendAssistantMessage(markdown, buildServerSummaries(), false);
         refreshDashboardHeader();
@@ -1198,7 +1198,7 @@ public class SwarmAgentTab extends Tab {
                 ? SwarmModels.SwarmAgentState.DONE
                 : SwarmModels.SwarmAgentState.FAILED;
             case CANCELLED -> SwarmModels.SwarmAgentState.CANCELLED;
-            case UNSUPPORTED_SHELL -> SwarmModels.SwarmAgentState.SKIPPED;
+            case UNSUPPORTED_SHELL, SKIPPED -> SwarmModels.SwarmAgentState.SKIPPED;
             case TIMED_OUT, NOT_CONNECTED, ERROR -> SwarmModels.SwarmAgentState.FAILED;
         };
     }
@@ -1207,6 +1207,7 @@ public class SwarmAgentTab extends Tab {
         return switch (outcome.kind()) {
             case COMPLETED -> I18n.get("ai.swarm.script.activity.exit", outcome.exitCode());
             case CANCELLED -> I18n.get("ai.swarm.status.cancelled");
+            case SKIPPED -> I18n.get("ai.swarm.status.skipped");
             case TIMED_OUT -> I18n.get("ai.swarm.script.outcome.timeout");
             case NOT_CONNECTED -> I18n.get("ai.swarm.script.outcome.notConnected");
             case UNSUPPORTED_SHELL -> I18n.get("ai.swarm.script.outcome.unsupportedShell");

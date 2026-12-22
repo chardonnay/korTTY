@@ -26,6 +26,8 @@ Der Composer unten (*Alle ausgewählten Server fragen…*) ist eine klar umrahmt
 
 Server **ohne offenes Terminal werden vollständig unterstützt**: Der Schwarm öffnet bei Bedarf eine Hintergrund-SSH-Sitzung für sie – es ist kein Terminal-Tab geöffnet oder erforderlich. Dazu muss der Master-Passwort-Tresor entsperrt werden (die gespeicherten Anmeldeinformationen werden verwendet) und der Serverschlüssel wird beim ersten Kontakt akzeptiert, das gleiche Vertrauensmodell, das das Terminal für neue Verbindungen verwendet. **Connect fehlt (n)** bleibt als explizite Option verfügbar, wenn Sie stattdessen Terminals öffnen *möchten*. **Lokale Shell einschließen** fügt Ihren lokalen Computer zum Schwarm hinzu (lokale Shells benötigen immer ihre offene Registerkarte und sind von Headless-Läufen ausgeschlossen).
 
+Wählen Sie einen Tagausdruck wie `production AND NOT maintenance` in der Zielwähler-Box, um alle aktuellen übereinstimmenden gespeicherten Verbindungen zur Auswahl hinzuzufügen.
+
 ## Statusstreifen
 
 Eine Kugel pro Agent, gefärbt und animiert nach Bundesstaat:
@@ -165,3 +167,7 @@ Typische Kombinationen von Schwarm + Scheduler:
     Ein geplanter Schwarm mit **Schreibgeschützt aus** und **Der KI-Agent kann den Server ohne Laufzeitbestätigung ändern** ein ändert Systeme, ohne dass jemand zuschaut. Halten Sie geplante Schwärme schreibgeschützt, es sei denn, die Eingabeaufforderung ist absichtlich darauf ausgelegt (und interaktiv getestet), Änderungen vorzunehmen.
 
 Die [Unternehmensrichtlinie](../reference/enterprise-policy.md#rulefeatures) einer Organisation gilt auch für geplante Swarms: Ist der KI-Swarm oder der KI-Agent verweigert oder `ai-agent-execution` auf `read-only` gesetzt, endet der Job als blockiert, bevor er sich verbindet; bei `ai-agent-execution = "confirm"` wird jeder Agent, der einen serverändernden Befehl plant, gestoppt und als blockiert gezählt, selbst wenn die automatische Genehmigung aktiviert ist.
+
+## Rollen Sie den Snippetausführung durch.
+
+In der Run-Script-Diagrammsohle wählen Sie **Rollierende Ausführung (erstes Ziel als Canary)** und setzen Sie die Batchgröße ein. Optional können Sie eine Gesundheitsprüfung und einen Rollback-Schalenbefehl eingeben. Das erste Ziel läuft alleine, gefolgt von nur dann gebundenen parallelen Batch, wenn jede Ziel in der vorherigen Batch erfolgreich war. Eine Gesundheitsprüfung läuft nach einer erfolgreichen Skripts ausführung. Bei Skript- oder Gesundheitsprüfungsfehlern läuft das konfigurierte Rollback auf dem fehlenden Ziel und werden die verbleibenden Batch gesprungen. Die Ergebnis-Tabelle behält die Fehlzeichen und enthält die Gesundheitsprüfung und den Rollback-Ausgabewert.

@@ -53,6 +53,7 @@ Connection entries (Quick Connect, Manage/Import/Export Connections) live in the
 | Quick Connect… | Connect to a host without saving (++ctrl+k++) |
 | Manage Connections… | Open the Connection Manager (tree, search, edit) (++ctrl+m++) |
 | Session Processes… | List the [session workers](../features/session-isolation.md#ssh-sessions-in-a-session-worker) of isolated SSH sessions with their memory, CPU share and running time, and end one |
+| SSH Tunnel Manager… | Start and monitor dedicated SSH tunnel connections |
 | Import… | Import connections from other clients |
 | Export… | Export connections |
 | SFTP-Client… | Open the dual-panel SFTP file manager (++ctrl+shift+u++) |
@@ -130,6 +131,7 @@ The three session-journal items stay visible but are disabled when an [enterpris
 | Show Menu Bar | ++ctrl+shift+l++ | Toggle the in-window menu bar for this session; visible by default, also available from either icon-toolbar row’s context menu |
 | Action toolbar | — | Show or hide the action row above the menu bar independently of the connection row; saved across windows and restarts |
 | Connection toolbar | — | Show or hide the saved-server and group row independently of the action row; an empty connection row stays hidden outside customization |
+| Beginner toolbar | — | Show essential toolbar actions and retain the saved full layout |
 | File Browser ▸ Show on Left | ++ctrl+shift+k++ | Dock the local [file browser](../features/file-browser.md) to the left of the terminal; unchecking the active side hides it |
 | File Browser ▸ Show on Right | ++ctrl+shift+r++ | Dock the local [file browser](../features/file-browser.md) to the right of the terminal; unchecking the active side hides it |
 | AI Agent Panel ▸ At Bottom / Dock Left / Dock Right | | Choose where the AI agent activity panel lives |

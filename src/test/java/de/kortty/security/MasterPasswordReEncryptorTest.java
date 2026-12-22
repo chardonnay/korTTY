@@ -58,6 +58,9 @@ class MasterPasswordReEncryptorTest {
         c.setPrivateKeyPassphrase(encOld("key-pass"));
         JumpServer jump = new JumpServer();
         jump.setEncryptedPassword(encOld("jump-pw"));
+        JumpServer second = new JumpServer("gateway.example", 22, "ops");
+        second.setEncryptedKeyPassphrase(encOld("second-key"));
+        jump.setAdditionalHops(List.of(second));
         c.setJumpServer(jump);
 
         MasterPasswordReEncryptor r = rex();
@@ -67,7 +70,8 @@ class MasterPasswordReEncryptorTest {
         assertThat(decNew(c.getPrivateKeyPassphrase())).isEqualTo("key-pass");
         // The jump-server password was previously NOT re-encrypted — the regression this guards.
         assertThat(decNew(c.getJumpServer().getEncryptedPassword())).isEqualTo("jump-pw");
-        assertThat(r.reEncryptedCount()).isEqualTo(3);
+        assertThat(decNew(c.getJumpServer().getAdditionalHops().getFirst().getEncryptedKeyPassphrase())).isEqualTo("second-key");
+        assertThat(r.reEncryptedCount()).isEqualTo(4);
         assertThat(r.failureCount()).isEqualTo(0);
     }
 

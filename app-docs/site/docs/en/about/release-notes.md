@@ -15,6 +15,15 @@ What changed in the current release. The version this guide was built for is sho
 
 - Mosh sessions close cleanly when the remote shell ends (for example via `exit` or Ctrl+D), including delivery of the final terminal output.
 
+### SSH administration and workspace
+
+- Import OpenSSH host aliases, included configurations and multi-hop ProxyJump settings.
+- Authenticate to up to eight bastions with separate passwords, key passphrases or SSH agents and route terminal, SFTP and scheduled connections through the full chain.
+- Authenticate with OpenSSH agents and Pageant. Remember the vault password in the operating system credential store when automatic unlocking is enabled.
+- Diagnose SSH connections, monitor basic Linux metrics and operate dedicated SSH tunnels.
+- Match multiple tags and execute command or snippet jobs and Swarm scripts with a canary, health checks and rolling batches.
+- Retain disconnected SSH split panes, reopen saved project output read-only and choose a beginner toolbar.
+
 ### Dependencies
 
 - Updated Mosh4J to 2.0.5 and its protobuf runtime to 4.37.1.

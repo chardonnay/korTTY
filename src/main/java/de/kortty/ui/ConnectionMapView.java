@@ -209,7 +209,8 @@ final class ConnectionMapView extends BorderPane {
             boolean jumps = ConnectionRowGraphics.jumpTarget(connection) != null;
             entries.add(new ConnectionMapLayout.Entry(id, zoneKey(connection), connection.getHost(),
                 connection.getPort(), jumps ? jump.getHost() : null, jumps ? jump.getPort() : 0,
-                ConnectionRowGraphics.tunnelSummary(connection)));
+                ConnectionRowGraphics.tunnelSummary(connection), jumps ? jump.getAdditionalHops().stream()
+                    .map(hop -> new ConnectionMapLayout.Hop(hop.getHost(), hop.getPort())).toList() : List.of()));
         }
         double width = scroller.getViewportBounds() != null && scroller.getViewportBounds().getWidth() > 0
             ? scroller.getViewportBounds().getWidth() / scale.getX() : 1100;
@@ -564,7 +565,8 @@ final class ConnectionMapView extends BorderPane {
             boolean jumps = ConnectionRowGraphics.jumpTarget(connection) != null;
             entries.add(new ConnectionMapLayout.Entry(id, zoneKey(connection), connection.getHost(),
                 connection.getPort(), jumps ? jump.getHost() : null, jumps ? jump.getPort() : 0,
-                tunnelLayer.isSelected() ? ConnectionRowGraphics.tunnelSummary(connection) : null));
+                tunnelLayer.isSelected() ? ConnectionRowGraphics.tunnelSummary(connection) : null, jumps ? jump.getAdditionalHops().stream()
+                    .map(hop -> new ConnectionMapLayout.Hop(hop.getHost(), hop.getPort())).toList() : List.of()));
             nodes.put(id, new ConnectionMapPdfWriter.MapNode(connection.getName(), ConnectionRowGraphics.address(connection),
                 shared.test(connection), badgeImage(badges.apply(connection))));
         }

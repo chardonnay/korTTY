@@ -3636,7 +3636,7 @@ tasks.register<JavaExec>("settingsTabScreenshotStage") {
     classpath = sourceSets.test.get().runtimeClasspath
     args = listOf((findProperty("kortty.captureDoneFlag") as String?) ?: "")
     listOf("kortty.screenshotTabKey", "kortty.screenshotPaneWidth",
-           "kortty.screenshotPaneHeight", "kortty.screenshotHome", "kortty.screenshotThemeId").forEach { key ->
+           "kortty.screenshotPaneHeight", "kortty.screenshotHome", "kortty.screenshotThemeId", "kortty.screenshotOutput").forEach { key ->
         (findProperty(key) as String?)?.let { systemProperty(key, it) }
     }
 }
@@ -4320,6 +4320,21 @@ tasks.register<JavaExec>("generateConnectionManagerScreenshots") {
     dependsOn("testClasses", "processResources")
     mainClass.set("de.kortty.ui.ConnectionManagerScreenshotGenerator")
     classpath = sourceSets.test.get().runtimeClasspath
+}
+
+tasks.register<JavaExec>("generateMonitoringScreenshot") {
+    group = "documentation"
+    description = "Captures live SSH monitoring against a disposable SSH server using a provisioned test key."
+    dependsOn("testClasses", "processResources")
+    mainClass.set("de.kortty.ui.MonitoringScreenshotGenerator")
+    classpath = sourceSets.test.get().runtimeClasspath
+    doFirst {
+        val port = providers.gradleProperty("kortty.monitor.port").get()
+        val key = providers.gradleProperty("kortty.monitor.key").get()
+        val knownHosts = providers.gradleProperty("kortty.monitor.knownHosts").get()
+        val output = providers.gradleProperty("kortty.monitor.output").orElse("build/reports/monitoring.png").get()
+        args(port, key, knownHosts, output)
+    }
 }
 
 tasks.register<JavaExec>("generateLocalModelsTabScreenshot") {

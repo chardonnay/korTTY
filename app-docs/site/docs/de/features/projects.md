@@ -130,7 +130,7 @@ Wenn **Auto-Reconnect** aktiviert ist, führt KorTTY automatisch Folgendes durch
 - Öffnet jeden SFTP-Manager-Tab erneut in den lokalen und entfernten Ordnern, die er beim Speichern des Projekts zeigte
 - Wählt den aktiven Tab jedes Fensters aus und zeigt oder verbirgt sein Dashboard wie gespeichert
 
-Wenn **Automatisches Wiederverbinden** deaktiviert ist, werden Terminal-Tabs nicht wiederhergestellt: Das Öffnen des Projekts öffnet die gespeicherten Fenster an ihrer Position und in ihrer Größe und öffnet lokale Datei-Editor- und Bildbetrachter-Tabs erneut, während Terminal-, SFTP- und Remote-Datei-Tabs übersprungen werden. Öffnen Sie diese Verbindungen erneut im Connection-Manager.
+Wenn **Automatische Verbindung** deaktiviert ist, zeigen sich die Terminal-Tabs ihre gespeicherten Ausgaben in lesenden Tabseiten ohne Netzwerkverbindung. Die Projekt-Öffnung öffnet auch die gespeicherten Fenster an ihrer Position und Größe sowie den lokalen Datei- und Bildbearbeitungseditor-Tabs, während SFTP- und Fernfilettabseiten überhaupt nicht angezeigt werden. Diese Verbindungen müssen Sie erneut im Connection-Manager konfigurieren.
 
 ### Tabs, die auf Sie warten
 

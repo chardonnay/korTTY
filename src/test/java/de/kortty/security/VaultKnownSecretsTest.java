@@ -74,10 +74,15 @@ class VaultKnownSecretsTest {
         JumpServer jump = new JumpServer("bastion.example.org", 22, "ops");
         jump.setEncryptedPassword(passwords.getEncryptionService()
             .encryptPassword("Sprungbrett-7", passwords.getMasterPassword()));
+        jump.setEncryptedKeyPassphrase(passwords.getEncryptionService()
+            .encryptPassword("jump-key-secret", passwords.getMasterPassword()));
+        JumpServer second = new JumpServer("second.example.org", 2222, "ops");
+        second.setEncryptedPassword(passwords.getEncryptionService().encryptPassword("second-hop-secret", passwords.getMasterPassword()));
+        jump.setAdditionalHops(List.of(second));
         ServerConnection behindJump = new ServerConnection();
         behindJump.setJumpServer(jump);
 
-        assertThat(VaultKnownSecrets.of(passwords, () -> List.of(behindJump))).containsExactly("Sprungbrett-7");
+        assertThat(VaultKnownSecrets.of(passwords, () -> List.of(behindJump))).containsExactly("Sprungbrett-7", "jump-key-secret", "second-hop-secret");
     }
 
 
