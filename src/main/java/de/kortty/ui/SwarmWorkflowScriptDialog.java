@@ -397,8 +397,9 @@ public final class SwarmWorkflowScriptDialog {
             // now means a direct connection, and the generated script must match that.
             if (jumpServer != null && jumpServer.isEnabled()
                 && jumpServer.getHost() != null && !jumpServer.getHost().isBlank()) {
-                jump = (jumpServer.getUsername() != null ? jumpServer.getUsername() + "@" : "")
-                    + jumpServer.getHost() + ":" + jumpServer.getPort();
+                jump = jumpServer.getRoute().stream().map(hop -> (hop.getUsername() != null ? hop.getUsername() + "@" : "")
+                    + (hop.getHost().contains(":") ? "[" + hop.getHost() + "]" : hop.getHost()) + ":" + hop.getPort())
+                    .collect(java.util.stream.Collectors.joining(","));
             }
             hosts.add(new SwarmHost(
                 SwarmTargetCollector.displayName(connection),

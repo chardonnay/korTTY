@@ -12,7 +12,7 @@ Ein Jump-Server (Bastion-Host) fungiert als Zwischengateway, um Server in einem 
 
 korTTY authentifiziert sich beim Jump-Server mit den eigenen Anmeldeinformationen des Jump-Servers, öffnet einen Tunnel dadurch und öffnet dann die echte SSH-Sitzung zum Zielhost über diesen Tunnel. Die Anmeldeinformationen des Ziels werden nur für das Ziel verwendet, und die Anmeldeinformationen des Jump-Servers werden nur für den Jump-Server verwendet – keinem Host wird das Kennwort oder der Schlüssel des anderen angeboten.
 
-Sowohl SSH-Terminals als auch SFTP-Verbindungen zum Ziel laufen über den Jump-Server; für SFTP muss nichts zusätzlich konfiguriert werden. Das funktioniert unabhängig von der eigenen Authentifizierung des Ziels – Passwort, keyboard-interactive, SSH-Schlüssel oder ein temporärer SSH-Schlüssel: ein gespeichertes Jump-Server-Passwort wird in jedem Fall mit Ihrem Master-Passwort entschlüsselt.
+Sie können SSH-Terminal-, SFTP- und geplante SSH-Verbindungen zur Zielroute über die konfigurierte Kette von Sprungservern durchführen; für SFTP ist nichts zusätzlich zu konfigurieren. Dies funktioniert unabhängig davon, ob das Ziel selbst eine Authentifizierung verwendet — Passwort, Tippfehler-Authentifizierung, SSH-Schlüssel oder ein temporärer SSH-Schlüssel: In jedem Fall wird die gespeicherte Passphrase des Sprungservers mit Ihrem Master-Passwort entschlüsselt.
 
 !!! warning
     Mosh-Verbindungen können nicht über einen Jump-Server laufen: Eine Mosh-Sitzung läuft über UDP, das vom SSH-Tunnel (TCP) des Jump-Servers nicht weitergeleitet wird. korTTY lehnt die Kombination von vornherein ab – die Registerkarte „Jump Server“ warnt, sobald sie konfiguriert ist, und die Verbindung schlägt sofort mit einer eindeutigen Meldung fehl, anstatt nach dem SSH-Bootstrap ins Stocken zu geraten. Verwenden Sie das SSH-Protokoll für Ziele hinter einer Bastion oder deaktivieren Sie den Jump-Server.
@@ -30,8 +30,9 @@ So konfigurieren Sie einen Jump-Server für eine Verbindung:
     - **Benutzername** – Anmeldebenutzername für den Jump-Server
 5. Wählen Sie eine **Authentifizierungsmethode**:
     - **Passwort** – das Passwort wird verschlüsselt mit Ihrem Master-Passwort gespeichert. Lassen Sie das Feld beim Bearbeiten leer, um das zuvor gespeicherte Passwort beizubehalten.
-    - **SSH-Schlüsseldatei (keine Passphrase)** – der Pfad zu einer unverschlüsselten privaten Schlüsseldatei. Passphrase-geschützte Schlüssel werden für den Jump Hop nicht unterstützt.
-6. Klicken Sie auf **Speichern**.
+    - **SSH-Key-Datei** — der Pfad zu einem privaten Schlüsselpaar-File, mit einem optionalen Passwort, das in der Schublade verschlüsselt ist. Lassen Sie das Passwortfeld leer, um den gespeicherten Wert beizubehalten, oder wählen Sie **Gespeicherte Schlüssel-Passphrase löschen**, um es zu entfernen.
+6. Um mehrere Sprungserver zu überqueren, fügen Sie bis zu sieben weitere Hosts unter **Weitere Sprungserver (in Verbindungsreihenfolge)** hinzu. Bearbeiten Sie jeden Host mit seinem eigenen Benutzernamen, Passwort oder Schlüsselquelle und verwenden Sie die Pfeiltasten, um den Pfad anzuordnen. Wählen Sie **SSH-Agent** für eine OpenSSH- oder Pageant-Identität, falls erforderlich.
+7. Klicken Sie auf **Speichern**.
 
 ## Wenn der Jump-Server nicht verwendet werden kann
 
@@ -44,6 +45,8 @@ Ein unvollständiges Jump-Setup (kein Benutzername, oder Schlüssel-Authentifizi
 Der Hostschlüssel des Jump-Servers wird beim ersten Einsatz genau wie bei jedem anderen Host überprüft: korTTY zeigt den SHA-256-Fingerabdruck des Schlüssels an und bittet Sie, ihn zu bestätigen, danach wird er festgeheftet. Bei späteren Verbindungen wird ein geänderter Jump-Server-Schlüssel abgelehnt, die gleiche Trust-on-First-Use-Schutzmaßnahme wie beim Zielhost. Wenn die Verbindung von einem Terminal-Tab oder dem SFTP-Manager aus geöffnet wurde, bietet der geänderte-Schlüssel-Alarm auch **Prüfen und ersetzen…** für den Jump-Server an, unter denselben Regeln wie für das Ziel (siehe [SSH-Hostschlüssel-Verifizierung](connections.md#ssh-hostschlusseluberprufung)). Der Bastion wird immer strikt geprüft: [Lockern der Hostschlüsselüberprüfung](security.md#lockere-uberprufung-des-hostschlussels) gilt nur für Zielhosts, niemals für den Jump-Hop.
 
 Dies gilt auch dann, wenn die Host-Key-Überprüfung für das Ziel gelockt wurde: Die pro-Verbindung, pro-Gruppe und globale Ausnahmen betreffen den Bastion nie, sodass dessen Schlüssel stets streng überprüft wird. Siehe [Entspannung der Host-Key-Überprüfung](security.md#lockere-uberprufung-des-hostschlussels).
+
+Jeder Sprung ist unter seinem eigenen Host und Port mit seiner eigenen Authentifizierung überprüft. Die Connection-Manager-Karte zeigt die konfigurierte Reihenfolge der Gateways an. Eine Route kann bis zu acht Hosts enthalten, bevor das Ziel, und wiederholte Endpunkte werden abgelehnt.
 
 Der Zielhost wird unter seinem eigenen Namen verifiziert, auch wenn der Transport durch den Tunnel erfolgt, sodass eine kompromittierte Bastion nicht unbemerkt einen anderen Zielhostschlüssel ersetzen kann.
 

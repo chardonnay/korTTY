@@ -86,7 +86,11 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
     private volatile de.kortty.core.worker.NetworkRelay networkRelay;
     /** The key pairs a worker signs with, loaded once per attempt; never sent to the worker. */
     private volatile java.util.List<java.security.KeyPair> workerKeyPairs = java.util.List.of();
-    private volatile java.util.List<java.security.KeyPair> workerJumpKeyPairs = java.util.List.of();
+    private volatile java.util.Map<String, java.util.List<java.security.KeyPair>> workerJumpKeyPairs = java.util.Map.of();
+    private volatile java.util.Map<String, String> workerAgents = java.util.Map.of();
+    private volatile java.util.Map<String, String> workerUsernames = java.util.Map.of();
+    private volatile java.util.List<de.kortty.model.JumpServer> workerRoute = java.util.List.of();
+    private final java.util.Map<String, java.security.PublicKey> workerVerifiedKeys = new java.util.concurrent.ConcurrentHashMap<>();
     private InputStream inputStream;
     private OutputStream outputStream;
     private InputStreamReader reader;
@@ -544,9 +548,10 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
         if (prepared.networkRelay()) {
             // No network of its own: korTTY connects the worker to this connection's servers, and only to them.
             java.util.Set<de.kortty.core.worker.NetworkRelay.Destination> allowed = new java.util.HashSet<>();
-            allowed.add(new de.kortty.core.worker.NetworkRelay.Destination(init.host, init.port));
             if (init.jump != null) {
                 allowed.add(new de.kortty.core.worker.NetworkRelay.Destination(init.jump.host, init.jump.port));
+            } else {
+                allowed.add(new de.kortty.core.worker.NetworkRelay.Destination(init.host, init.port));
             }
             networkRelay = new de.kortty.core.worker.NetworkRelay(prepared.sessionDirectory(), allowed, null);
             networkRelay.start();
@@ -570,7 +575,7 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
                 default -> throw new IOException(e.getMessage(), e);
             }
         }
-        client = SshClient.setUpDefaultClient();
+        client = SshTransport.newClient();
         client.setForwardingFilter(SshTunnelManager.clientForwardingFilter());
         client.setSessionFactory(SshLivenessProbe.inboundCountingSessionFactory(client, inboundBytes));
         configureKeepAlive(client, null);
@@ -601,9 +606,17 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
         init.username = connection.getUsername();
         boolean keyAuth = connection.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY;
         init.auth = keyAuth ? "key" : "password";
+        workerVerifiedKeys.clear();
+        workerKeyPairs = java.util.List.of();
+        workerJumpKeyPairs = java.util.Map.of();
+        workerRoute = java.util.List.of();
+        var agents = new java.util.LinkedHashMap<String, String>();
+        var usernames = new java.util.LinkedHashMap<String, String>();
+        usernames.put("target", init.username);
         if (keyAuth) {
             try {
-                workerKeyPairs = loadAuthKeyPairs(null);
+                if (SystemSshAgent.isAgent(configuredKeyPath())) agents.put("target", configuredKeyPath());
+                else workerKeyPairs = loadAuthKeyPairs(null);
             } catch (AuthenticationException e) {
                 throw e;
             } catch (Exception e) {
@@ -619,32 +632,34 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
         init.keepAliveEnabled = settings == null || settings.isSshKeepAliveEnabled();
         init.keepAliveIntervalSeconds = settings != null ? settings.getSshKeepAliveInterval() : 60;
         if (JumpHostSupport.isActive(connection)) {
-            de.kortty.model.JumpServer jump = connection.getJumpServer();
-            if (jump.getUsername() == null || jump.getUsername().isBlank()) {
-                throw new ConnectionConfigurationException("Jump server username is missing.", null);
-            }
-            de.kortty.core.worker.WorkerInit.Jump hop = new de.kortty.core.worker.WorkerInit.Jump();
-            hop.host = jump.getHost();
-            hop.port = jump.getPort();
-            hop.username = jump.getUsername();
-            boolean jumpKey = jump.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY;
-            hop.auth = jumpKey ? "key" : "password";
+            java.util.List<de.kortty.core.worker.WorkerInit.Jump> hops = new java.util.ArrayList<>();
+            java.util.Map<String, java.util.List<java.security.KeyPair>> keyPairs = new java.util.LinkedHashMap<>();
             try {
-                if (jumpKey) {
-                    workerJumpKeyPairs = JumpHostSupport.loadJumpKeyPairs(jump);
-                } else {
-                    hop.password = JumpHostSupport.resolveJumpPassword(jump, masterPassword);
-                    if (hop.password == null || hop.password.isEmpty()) {
-                        throw new ConnectionConfigurationException(
-                            "Jump server password is not available. Store it in the connection settings, "
-                                + "or unlock the master password vault.", null);
-                    }
+                workerRoute = JumpHostSupport.validatedRoute(connection).stream().map(de.kortty.model.JumpServer::copyHop).toList();
+                for (de.kortty.model.JumpServer jump : workerRoute) {
+                    String role = de.kortty.core.worker.WorkerInit.jumpRole(hops.size());
+                    var hop = new de.kortty.core.worker.WorkerInit.Jump();
+                    hop.host = jump.getHost();
+                    hop.port = jump.getPort();
+                    hop.username = jump.getUsername();
+                    boolean jumpKey = jump.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY;
+                    hop.auth = jumpKey ? "key" : "password";
+                    var auth = JumpHostSupport.prepareAuth(jump, masterPassword);
+                    usernames.put(role, hop.username);
+                    if (auth.agent() != null) agents.put(role, auth.agent());
+                    else if (jumpKey) keyPairs.put(role, auth.keys());
+                    else hop.password = auth.password();
+                    hops.add(hop);
                 }
+                init.jump = hops.getFirst();
+                init.additionalJumps = java.util.List.copyOf(hops.subList(1, hops.size()));
+                workerJumpKeyPairs = java.util.Map.copyOf(keyPairs);
             } catch (JumpHostSupport.PermanentJumpFailure e) {
                 throw new ConnectionConfigurationException(e.getMessage(), e);
             }
-            init.jump = hop;
         }
+        workerAgents = java.util.Map.copyOf(agents);
+        workerUsernames = java.util.Map.copyOf(usernames);
         byte[] token = new byte[32];
         new java.security.SecureRandom().nextBytes(token);
         init.token = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(token);
@@ -660,18 +675,25 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
             case "hostKey.verify" -> {
                 java.security.PublicKey key = de.kortty.core.worker.WorkerKeys.parse(params.get("key").getAsString());
                 boolean accepted;
-                if ("jump".equals(role)) {
+                if (!"target".equals(role)) {
+                    var route = workerRoute;
+                    int index = "jump".equals(role) ? 0 : role.startsWith("jump:")
+                        ? Integer.parseInt(role.substring(5)) : -1;
+                    if (index < 0 || index >= route.size()) throw new IOException("Unknown worker hop.");
                     ServerConnection jumpEndpoint = new ServerConnection();
-                    jumpEndpoint.setHost(connection.getJumpServer().getHost());
-                    jumpEndpoint.setPort(connection.getJumpServer().getPort());
+                    jumpEndpoint.setHost(route.get(index).getHost());
+                    jumpEndpoint.setPort(route.get(index).getPort());
                     accepted = hostKeyTrustManager.verifierFor(jumpEndpoint, HostKeyCheckMode.STRICT, hostKeyReplacePolicy)
                         .verifyServerKey(null, null, key);
                 } else {
                     accepted = hostKeyVerifier.verifyServerKey(null, null, key);
                 }
+                if (accepted) workerVerifiedKeys.put(role, key);
+                else workerVerifiedKeys.remove(role);
                 result.addProperty("accepted", accepted);
             }
             case "auth.interactive" -> {
+                if (!"target".equals(role)) throw new IOException("Unexpected jump authentication prompt.");
                 com.google.gson.JsonArray prompts = params.getAsJsonArray("prompts");
                 com.google.gson.JsonArray echoes = params.getAsJsonArray("echo");
                 String[] prompt = new String[prompts.size()];
@@ -692,19 +714,35 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
             }
             case "agent.identities" -> {
                 com.google.gson.JsonArray keys = new com.google.gson.JsonArray();
-                for (java.security.KeyPair pair : "jump".equals(role) ? workerJumpKeyPairs : workerKeyPairs) {
+                if (workerAgents.containsKey(role)) {
+                    if (!workerVerifiedKeys.containsKey(role)) throw new IOException("Unverified agent destination");
+                    try (SystemSshAgent agent = SystemSshAgent.connect(workerAgents.get(role))) {
+                        for (var identity : agent.getIdentities()) keys.add(org.apache.sshd.common.config.keys.PublicKeyEntry.toString(identity.getKey()));
+                    }
+                }
+                for (java.security.KeyPair pair : "target".equals(role) ? workerKeyPairs : workerJumpKeyPairs.getOrDefault(role, java.util.List.of())) {
                     keys.add(org.apache.sshd.common.config.keys.PublicKeyEntry.toString(pair.getPublic()));
                 }
                 result.add("keys", keys);
             }
             case "agent.sign" -> {
                 java.security.PublicKey key = de.kortty.core.worker.WorkerKeys.parse(params.get("key").getAsString());
-                java.util.List<java.security.KeyPair> pairs = "jump".equals(role) ? workerJumpKeyPairs : workerKeyPairs;
+                String algorithm = params.get("algorithm").getAsString();
+                byte[] data = java.util.Base64.getDecoder().decode(params.get("data").getAsString());
+                if (workerAgents.containsKey(role)) {
+                    if (!workerVerifiedKeys.containsKey(role)) throw new IOException("Unverified agent destination");
+                    SystemSshAgent.validateUserAuth(data, workerUsernames.get(role), key, algorithm, workerVerifiedKeys.get(role));
+                    try (SystemSshAgent agent = SystemSshAgent.connect(workerAgents.get(role))) {
+                        var signed = agent.sign(null, key, algorithm, data);
+                        result.addProperty("algorithm", signed.getKey());
+                        result.addProperty("signature", java.util.Base64.getEncoder().encodeToString(signed.getValue()));
+                    }
+                    break;
+                }
+                java.util.List<java.security.KeyPair> pairs = "target".equals(role) ? workerKeyPairs : workerJumpKeyPairs.getOrDefault(role, java.util.List.of());
                 java.security.KeyPair pair = pairs.stream()
                     .filter(candidate -> org.apache.sshd.common.config.keys.KeyUtils.compareKeys(candidate.getPublic(), key))
                     .findFirst().orElseThrow(() -> new IOException("not one of this connection's keys"));
-                String algorithm = params.get("algorithm").getAsString();
-                byte[] data = java.util.Base64.getDecoder().decode(params.get("data").getAsString());
                 result.addProperty("algorithm", algorithm);
                 result.addProperty("signature", java.util.Base64.getEncoder().encodeToString(
                     de.kortty.core.worker.WorkerKeys.sign(pair, algorithm, data)));
@@ -744,7 +782,8 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
      */
     private void connectDirect() throws Exception {
         // Create and start SSH client
-        client = SshClient.setUpDefaultClient();
+        client = SshTransport.newClient();
+        if (connection.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY) SystemSshAgent.configure(client, configuredKeyPath());
         // MINA's client default rejects every channel the server opens, which would refuse each
         // connection a remote tunnel delivers. Splits register no remote forwards, so for them
         // the filter admits nothing either.
@@ -2222,6 +2261,7 @@ public class SshTtyConnector implements ObservableTtyConnector, de.kortty.isolat
      */
     private void authenticateWithKey() throws Exception {
         String configuredPath = configuredKeyPath();
+        if (SystemSshAgent.isAgent(configuredPath)) return;
         java.util.List<java.security.KeyPair> keyPairs = loadAuthKeyPairs(session);
         if (TemporarySshKeyMaterial.isTemporaryKeyPath(configuredPath)) {
             // Offer ONLY the temporary key, so no other identity interferes with authentication.

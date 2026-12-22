@@ -1,0 +1,23 @@
+.monitoring-chart {
+    -monitor-background: -fx-control-inner-background;
+    -monitor-foreground: -fx-text-base-color;
+}
+.monitoring-chart .chart-plot-background {
+    -fx-background-color: -monitor-background;
+}
+.monitoring-chart .chart-legend {
+    -fx-background-color: transparent;
+}
+.monitoring-chart .axis {
+    -fx-tick-label-fill: -monitor-foreground;
+}
+.monitoring-chart .axis-tick-mark,
+.monitoring-chart .axis-minor-tick-mark {
+    -fx-stroke: -monitor-foreground;
+    -fx-opacity: 0.6;
+}
+.monitoring-chart .chart-horizontal-grid-lines,
+.monitoring-chart .chart-vertical-grid-lines {
+    -fx-stroke: -monitor-foreground;
+    -fx-opacity: 0.18;
+}

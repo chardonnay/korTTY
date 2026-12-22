@@ -1031,6 +1031,8 @@
 <p>To use a different tunnel, create your own connection to the same server and add the tunnel there; shared connections cannot be duplicated in the connection manager.</p>
 <h3 id="organization-policy">Organization Policy<a class="headerlink" href="#organization-policy" title="Permanent link">&para;</a></h3>
 <p>An administrator can forbid all tunnels with <code>allow-port-forwarding = false</code> in the <a href="../reference/enterprise-policy.html">enterprise policy</a>. The status bar then says that tunnels are disabled by your organization.</p>
+<h2 id="dedicated-tunnel-manager">Dedicated tunnel manager<a class="headerlink" href="#dedicated-tunnel-manager" title="Permanent link">&para;</a></h2>
+<p>Open <strong>Connections → SSH Tunnel Manager…</strong>, select a saved SSH connection with configured tunnels and click <strong>Start tunnels</strong>. Review the listener addresses and confirm the set. The modeless window maintains its own SSH session, shows every forwarding status and attempts to reconnect after a transport loss. Click <strong>Stop tunnels</strong> or close the manager to release the listeners. Connections whose route, tunnel configuration or policy has changed must be approved again.</p>
 <h2 id="managing-tunnels">Managing Tunnels<a class="headerlink" href="#managing-tunnels" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Enable/Disable:</strong> toggle <strong>Enable tunnel</strong> on a tunnel, or <strong>Enable SSH tunnels</strong> for all of them, to activate or deactivate tunnels without removing the configuration.</li>

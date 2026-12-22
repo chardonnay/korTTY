@@ -329,6 +329,7 @@ public class TerminalSplitPane extends StackPane {
     // Optional hook invoked when the LAST remaining pane's session ends (e.g. Ctrl+D / exit), so the
     // owner can close the whole tab. Splits with more than one pane just auto-close the single pane.
     private Runnable onLastWidgetSessionEnded;
+    private java.util.function.Predicate<SithTermFxWidget> preserveEndedPane = pane -> false;
 
     // Optional hook invoked when broadcast mode actually changes state (host-app telemetry).
     private Consumer<Boolean> onBroadcastModeChanged;
@@ -943,8 +944,12 @@ public class TerminalSplitPane extends StackPane {
         widget.addListener(new TerminalWidgetListener() {
             @Override
             public void allSessionsClosed(com.sithtermfx.ui.TerminalWidget w) {
+                TtyConnector ended = widget.getTtyConnector();
                 Platform.runLater(() -> {
-                    if (rootCell != null && rootCell.countWidgets() > 1) {
+                    if (rootCell == null || !getAllWidgets().contains(widget)
+                            || widget.getTtyConnector() != ended) return;
+                    if (rootCell.countWidgets() > 1) {
+                        if (preserveEndedPane.test(widget)) return;
                         logger.info("Session closed in split widget, auto-closing split pane");
                         closeSplit(widget);
                     } else if (onLastWidgetSessionEnded != null) {
@@ -1033,6 +1038,10 @@ public class TerminalSplitPane extends StackPane {
     }
 
     /** Sets a hook invoked when the last remaining pane's session ends, so the owner can close the tab. */
+    public void setPreserveEndedPane(java.util.function.Predicate<SithTermFxWidget> predicate) {
+        preserveEndedPane = java.util.Objects.requireNonNull(predicate);
+    }
+
     public void setOnLastWidgetSessionEnded(@Nullable Runnable onLastWidgetSessionEnded) {
         this.onLastWidgetSessionEnded = onLastWidgetSessionEnded;
     }

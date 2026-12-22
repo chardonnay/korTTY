@@ -43,6 +43,24 @@ class SshKeyCompatibilityTest {
         }
     }
 
+    @Test
+    void jumpHostLoadsAnEncryptedPrivateKeyFromTheVault() throws Exception {
+        Path pem = createEncryptedPkcs8Pem("test-jump-passphrase");
+        char[] master = "jump-vault-test".toCharArray();
+        try {
+            var jump = new de.kortty.model.JumpServer();
+            jump.setPrivateKeyPath(pem.toString());
+            jump.setEncryptedKeyPassphrase(new de.kortty.security.EncryptionService()
+                .encryptPassword("test-jump-passphrase", master));
+            assertThat(JumpHostSupport.loadJumpKeyPairs(jump, master)).hasSize(1);
+            var locked = org.testng.Assert.expectThrows(JumpHostSupport.PermanentJumpFailure.class,
+                () -> JumpHostSupport.loadJumpKeyPairs(jump, null));
+            assertThat(locked.kind()).isEqualTo(JumpHostSupport.PermanentJumpFailure.Kind.CREDENTIALS);
+        } finally {
+            Files.deleteIfExists(pem);
+        }
+    }
+
     /**
      * Ed25519 SSH support must come from BouncyCastle, not net.i2p.crypto:eddsa.
      *

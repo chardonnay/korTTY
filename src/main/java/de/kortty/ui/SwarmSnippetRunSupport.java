@@ -30,7 +30,8 @@ public class SwarmSnippetRunSupport {
     }
 
     /** The ready-to-run command plus display metadata for chat/confirmation texts. */
-    public record PreparedRun(String command, String snippetName, List<String> arguments) {
+    public record PreparedRun(String command, String snippetName, List<String> arguments, SwarmSnippetExecutor.RollingPolicy rollingPolicy) {
+        public PreparedRun(String command, String snippetName, List<String> arguments) { this(command, snippetName, arguments, null); }
     }
 
     /** Localized labels for non-completed outcomes in the result table. */
@@ -39,7 +40,10 @@ public class SwarmSnippetRunSupport {
         String timedOut,
         String notConnected,
         String unsupportedShell,
-        String errorFormat) {
+        String errorFormat, String skipped) {
+        public OutcomeLabels(String cancelled, String timedOut, String notConnected, String unsupportedShell, String errorFormat) {
+            this(cancelled, timedOut, notConnected, unsupportedShell, errorFormat, "Skipped");
+        }
     }
 
     /** Carries an i18n key + args so the dialog can localize the blocking reason. */
@@ -151,6 +155,7 @@ public class SwarmSnippetRunSupport {
         return switch (outcome.kind()) {
             case COMPLETED -> String.valueOf(outcome.exitCode());
             case CANCELLED -> labels.cancelled();
+            case SKIPPED -> labels.skipped();
             case TIMED_OUT -> labels.timedOut();
             default -> "—";
         };
@@ -160,11 +165,13 @@ public class SwarmSnippetRunSupport {
         SwarmSnippetExecutor.TargetOutcome outcome, OutcomeLabels labels, int outputCap) {
         return switch (outcome.kind()) {
             case COMPLETED, TIMED_OUT, CANCELLED -> cap(outcome.output() != null ? outcome.output().trim() : "", outputCap);
+            case SKIPPED -> labels.skipped();
             case NOT_CONNECTED -> labels.notConnected();
             case UNSUPPORTED_SHELL -> labels.unsupportedShell();
             // plain {0}-replace like LanguageManager — MessageFormat would eat apostrophes (fr)
             case ERROR -> (labels.errorFormat() != null ? labels.errorFormat() : "{0}")
-                .replace("{0}", outcome.errorDetail() != null ? outcome.errorDetail() : "");
+                .replace("{0}", outcome.errorDetail() != null ? outcome.errorDetail() : "")
+                + (outcome.output() == null || outcome.output().isBlank() ? "" : "\n" + cap(outcome.output(), outputCap));
         };
     }
 

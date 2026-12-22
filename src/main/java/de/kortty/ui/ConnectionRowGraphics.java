@@ -119,6 +119,7 @@ final class ConnectionRowGraphics {
         if (host == null || host.isBlank()) {
             return null;
         }
+        if (!connection.getJumpServer().getAdditionalHops().isEmpty()) return connection.getJumpServer().getRouteDisplayName();
         int port = connection.getJumpServer().getPort();
         return port > 0 && port != 22 ? host.trim() + ":" + port : host.trim();
     }

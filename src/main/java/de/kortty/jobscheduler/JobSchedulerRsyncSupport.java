@@ -54,18 +54,36 @@ class JobSchedulerRsyncSupport {
         int targetCount,
         JobSchedulerSecretRedactor redactor) throws Exception {
 
+        return run(job, connection, connection, pinnedHostKey, auth, targetCount, redactor);
+    }
+
+    JobExecutionOutcome run(
+        ScheduledJob job,
+        ServerConnection connection,
+        ServerConnection endpoint,
+        PinnedHostKey pinnedHostKey,
+        JobSchedulerRemoteSession.ExternalSshAuthMaterial auth,
+        int targetCount,
+        JobSchedulerSecretRedactor redactor) throws Exception {
+
         JobAction action = job.getAction();
         String configuredRsyncBinary = app != null && app.getGlobalSettingsManager() != null
             ? app.getGlobalSettingsManager().getSettings().getJobSchedulerRsyncBinaryPath()
             : null;
         String rsyncBinary = toolLocator.resolveRsync(configuredRsyncBinary);
+        String identityAgent = null;
         String sshBinary = toolLocator.resolveSsh();
+        if (de.kortty.core.SystemSshAgent.PAGEANT.equals(connection.getPrivateKeyPath()) && auth.authMethod() == AuthMethod.PUBLIC_KEY) {
+            if (!com.sun.jna.Platform.isWindows()) throw new JobBlockedException("Pageant requires Windows OpenSSH.");
+            identityAgent = de.kortty.core.SystemSshAgent.pageantIdentityAgent(Path.of(System.getProperty("user.home"), ".ssh", "pageant.conf"));
+            sshBinary = toolLocator.resolveWindowsOpenSsh();
+        }
         String effectiveTargetRoot = effectiveTargetRoot(action, connection, targetCount);
         if (action.getRsyncDirection() == RsyncDirection.DOWNLOAD) {
             Files.createDirectories(Path.of(effectiveTargetRoot));
         }
         try (RsyncRuntimeFiles runtimeFiles = RsyncRuntimeFiles.create(
-            connection,
+            endpoint,
             pinnedHostKey,
             job.isHostKeyVerificationDisabled(),
             auth,
@@ -75,13 +93,13 @@ class JobSchedulerRsyncSupport {
                 new RsyncCommandBuilder.RsyncCommandInput(
                     rsyncBinary,
                     sshBinary,
-                    connection,
+                    endpoint,
                     action,
                     runtimeFiles.knownHostsFile().orElse(null),
                     auth.privateKeyPath(),
                     auth.authMethod(),
                     job.isHostKeyVerificationDisabled(),
-                    effectiveTargetRoot));
+                    effectiveTargetRoot, identityAgent));
             RsyncProcessResult result = processExecutor.execute(command.arguments(), runtimeFiles.environment());
             return result.isSuccess()
                 ? JobExecutionOutcome.success("Rsync completed.", result.stdout(), result.stderr(), command.displayCommand())

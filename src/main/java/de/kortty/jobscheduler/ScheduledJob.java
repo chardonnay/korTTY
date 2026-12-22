@@ -44,7 +44,22 @@ public class ScheduledJob {
     private List<String> targetGroupNames = new ArrayList<>();
 
     @XmlElement
+    private String targetTagExpression;
+
+    @XmlElement
     private String workingDirectory;
+
+    @XmlElement
+    private boolean rollingExecution;
+
+    @XmlElement
+    private int rollingBatchSize = 5;
+
+    @XmlElement
+    private String rollingHealthCommand;
+
+    @XmlElement
+    private String rollingRollbackCommand;
 
     @XmlElement
     private JournalDetailMode journalDetailMode = JournalDetailMode.LIMITED_REDACTED;
@@ -86,6 +101,34 @@ public class ScheduledJob {
 
     @XmlElement
     private String updatedAt = Instant.now().toString();
+
+    public boolean isRollingExecution() { return rollingExecution; }
+
+    public void setRollingExecution(boolean value) {
+        rollingExecution = value;
+        touch();
+    }
+
+    public int getRollingBatchSize() { return Math.clamp(rollingBatchSize, 1, 16); }
+
+    public void setRollingBatchSize(int value) {
+        rollingBatchSize = Math.clamp(value, 1, 16);
+        touch();
+    }
+
+    public String getRollingHealthCommand() { return rollingHealthCommand; }
+
+    public void setRollingHealthCommand(String value) {
+        rollingHealthCommand = value == null || value.isBlank() ? null : value.strip();
+        touch();
+    }
+
+    public String getRollingRollbackCommand() { return rollingRollbackCommand; }
+
+    public void setRollingRollbackCommand(String value) {
+        rollingRollbackCommand = value == null || value.isBlank() ? null : value.strip();
+        touch();
+    }
 
     public String getId() {
         if (id == null || id.isBlank()) {
@@ -153,6 +196,13 @@ public class ScheduledJob {
 
     public void setTargetConnectionIds(Collection<String> targetConnectionIds) {
         this.targetConnectionIds = normalizeList(targetConnectionIds);
+        touch();
+    }
+
+    public String getTargetTagExpression() { return targetTagExpression; }
+
+    public void setTargetTagExpression(String value) {
+        targetTagExpression = value == null || value.isBlank() ? null : value.strip();
         touch();
     }
 

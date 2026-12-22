@@ -40,9 +40,25 @@ Wählen Sie **Seriell** unter **Protokoll**, um die seriellen Port- und Leitungs
 
 ![The map: Production with its jump server and tunnel, the other folders below](../assets/screenshots/main/connection-manager-map.png)
 
+Klicken Sie auf eine Zone, um alle ihre sichtbaren Verbindungen auszuwählen. Um das Gruppenmenü zu öffnen, klicken Sie mit der rechten Maustaste auf die Zone oder fokussieren Sie ihre Überschrift und drücken Sie ++enter++.
+
+- **Alle … Verbindungen in separaten Tabs öffnen** öffnet einen Terminal-Tab pro Verbindung.
+- **Alle … Verbindungen in einem Tab (Raster) öffnen** öffnet ein Raster von Terminals in einem einzelnen Tab.
+- **Split-Anordnung auswählen** bietet **Nebeneinander (horizontal)**, **Untereinander (vertikal)** und **Raster**.
+
+Jedes Terminal hat seine eigene Sitzung. Die Verbindungen starten parallel nach eventuellen Anmeldeaufforderungen. Andere Verbindungen bleiben aktiv, auch wenn ein Server nicht erreichbar ist. Die Bibliothek und Suchfilter bestimmen, welche Verbindungen sichtbar sind. Ein geteilter Tab kann bis zu 32 Terminals enthalten. Verwenden Sie separate Tabs für größere Gruppen.
+
+![Group actions in the Production zone](../assets/screenshots/main/connection-map-group-menu.png)
+
+![Four Production SSH sessions in one grid tab](../assets/screenshots/main/connection-map-group-grid.png)
+
 ### Inspektor
 
 Der Inspektor zeigt die ausgewählte Verbindung: deren Ordner und Tag, deren Adresse, Protokoll, Anmeldung und OS-Symbol, den Weg von diesem Computer über den Jump-Server zum Server mit seinen Tunneln darunter, die Isolationsebene und die Host-Key-Prüfung sowie wie oft sie in den letzten 14 Tagen verwendet wurde, ein Balken pro Tag. **Verbinden**, der SFTP-Manager, **Bearbeiten**, **Duplizieren** und der Stern wirken direkt darauf. Darunter ändern **Name**, **Tag** und **OS-Symbol** die Verbindung, ohne den Editor zu öffnen; ++enter++ wendet einen geänderten Namen oder Tag an. Ein ausgewählter Ordner zeigt seine Tab-Farbe, Isolationsebene und Host-Key-Prüfung mit Schaltflächen zum Umbenennen, zum Setzen der Tab-Farbe oder zum Erstellen eines Unterordners. Eine Teamwork-Verbindung wird nur-lesbar angezeigt, mit der Quelle, aus der sie stammt.
+
+Für gesicherte SSH-Verbindungen wählen Sie **SSH-Verbindung diagnostizieren**, um die DNS-Auflösung, die TCP-Reachabilität, den SSH-Handshaken, das Vertrauen in Host-Schlüssel und die gespeicherten Authentifizierungen zu überprüfen. Mit einem Bastion beziehen sich DNS und TCP auf den ersten Hop. Wählen Sie **Linux-Serverüberwachung**, um CPU-, Speicher-, Root-Dateisystemnutzung, Last, Uptime und Netzwerkempfang/Sendebenutzung über eine authentifizierte SSH-Sitzung zu sammeln. Der Überwachungsgraph zeigt die neuesten 120 Prozentsätze und hervorhebt ein konfigurierbares Nutzungsthreshold. Aktivieren Sie **Prozesse, fehlende Dienste und Docker-Container**, um eine begrenzte Lesebibliothek zu sammeln, wenn die erforderlichen Serverbefehle verfügbar sind. Schließen Sie den Dialog, um Überwachung einzustellen. Beide Werkzeuge verwenden gespeicherte Benutzerkreden und die üblichen Host-Schlüsselprüfungen. Ein Tastaturinteraktives Anmelden, das Benutzerinput erfordert, muss möglicherweise in einem Terminal abgeschlossen werden.
+
+![Live Linux server monitoring](../assets/screenshots/main/linux-monitoring.png)
 
 ### OS-Symbole
 
@@ -132,12 +148,14 @@ Der **KI**-Tab des Verbindungs-Editors enthält **Verbindungs-Memory bearbeiten.
 
 ## Tags
 
-Jede gespeicherte Verbindung kann ein optionales Freitext-**Tag** tragen – eine Bezeichnung wie `prod`, `staging` oder einen Kundennamen – unabhängig von der Gruppen-/Ordnerhierarchie. Legen Sie es auf der Registerkarte *Verbindung* des Verbindungseditors (neben der Gruppe) oder gesammelt im Connection-Manager fest. Tags werden mit der Verbindung in `connections.xml` gespeichert und überstehen das Duplizieren, Exportieren und Importieren.
+Jede gespeicherte Verbindung kann optional kommagetrennte **Schlüsselwörter** tragen -- ein Bezeichnung wie `prod`, `staging` oder ein Kundenname -- unabhängig von der Hierarchie der Gruppenordner. Setzen Sie es auf die *Verbindung*-Taste des Verbindungseiteneditors (nach dem Gruppentitel), oder in Bulk im Connection-Manager. Schlüsselwörter werden mit der Verbindung in `connections.xml` gespeichert und übernehmen sich bei Wiederherstellung, Export und Import.
 
 - **Sichtbar** — Getaggte Verbindungen zeigen ein Tag-Chip nach ihrem Namen in der Connection-Manager-Liste und ein 🏷-Abzeichen im Dropdown der gespeicherten Verbindungen in der Schnellverbindung; das Tag erscheint auch im Tooltip der häufig genutzten Schnellknöpfe. Die Bibliothek des Connection-Manager enthält ein Chip pro Tag, das nur die Verbindungen mit diesem Tag anzeigt.
 - **Durchsuchbar** — Die Suche im Connection-Manager (lokale und Teamwork-Verbindungen) sowie die Suche nach gespeicherten Verbindungen in der Schnellverbindung berücksichtigen sowohl Tags als auch Namen und Hosts.
 - **Massenzuweisung/-entfernung** – Wählen Sie einen oder mehrere Server aus und wählen Sie **Tag zuordnen** aus dem Kontextmenü, um sie in einem Schritt zu taggen. Die Eingabeaufforderung ist vorab ausgefüllt, wenn alle ausgewählten Verbindungen bereits dasselbe Tag haben. Durch das Löschen dieses vorab ausgefüllten Werts wird das Tag entfernt. **Tag entfernen** löscht das Tag und ist nur aktiviert, solange die Auswahl mindestens eine markierte Verbindung enthält. Die gleichen zwei Einträge im Kontextmenü eines Ordners gelten für jede Verbindung in diesem Ordner, einschließlich Unterordnern.
 - **Nach Tag exportieren** – Sobald mindestens ein Tag vorhanden ist, bietet das Exportdialogfeld des Connection-Managers die Option **Zu exportierende Verbindungen**: Behalten Sie die vorab ausgewählten Verbindungen bei oder exportieren Sie **alle Verbindungen mit diesen Tags** – wählen Sie ein oder mehrere Tags aus der Liste aus, die Verbindungsanzahl des Headers folgt der Auswahl live und die Schaltfläche „Exportieren“ bleibt deaktiviert, solange nichts übereinstimmt.
+
+Tippen Sie `tag:production AND linux AND NOT maintenance` im Connection-Manager-Suche ein, um genaue Schlüsselwortnamen zu kombinieren. AND bindet enger als OR und NICHT ausschließt einen Schlüsselwort. Schlüsselwörter werden ohne Rücksicht auf Fälle gesucht.
 
 ## Tab-Farbe
 
@@ -187,6 +205,12 @@ Wählen Sie **Telnet** unter **Protokoll** in der **Schnellverbindung** oder im 
 Die **Terminal-Emulation** bestimmt die lokale Darstellung und den Terminaltyp, den korTTY an den Server meldet. korTTY handelt das Echo mit dem Server aus und übermittelt die Breite und Höhe des Terminals, wenn der Server die Telnet-Fenstergrößenoption akzeptiert. Verwenden Sie **Zeichenkodierung**, wenn ein älteres Gerät eine andere Kodierung benötigt. In der Schnellverbindung finden Sie diese Einstellung im Abschnitt **Verbindungs-Timeout**. Wenn der Server die Verbindung schließt, bietet korTTY an, sie erneut aufzubauen.
 
 Verwenden Sie Telnet für Server oder Netzwerkkonsolen, die Telnet unterstützen. Für Geräte, die direkt am Computer angeschlossen sind, siehe [Serielle Verbindungen](serial.md). Die [Unternehmensrichtlinie](../reference/enterprise-policy.md#rulefeatures) kann Telnet sperren und zulässige Hosts und Ports festlegen. Telnet läuft innerhalb von korTTY. Wenn die Richtlinie eine Prozess- oder Sandbox-Isolierung verlangt, lässt sich die Sitzung nicht öffnen.
+
+## SSH Agent Authentifizierung
+
+För eine SSH-Verbindung wöhlen Sie die Öffentliche-Schlüssellautoren-Authentifizierung und klicken Sie auf **SSH-Agent** neben dem Schlüsseldatei-Feld. Wählen Sie OpenSSH för den laufenden lokalen OpenSSH-Agent (oder das Windows-OpenSSH-Leitungsgerät oder der Unix-`SSH_AUTH_SOCK`-Socket), oder Pageant auf Windows. Die Schnellverbindungsschlüsselwählern bietet diese Agenten ebenfalls an. Der Agent speichert die privaten Schlüssel und signiert die Authentifizierungsanfragen lokal. korTTY ermöglicht keine SSH-Agent-Forwarding. Der Agent muss bereits laufen mit einer geeigneten Identität geladen sein und kann nach Bedarf für Genehmigung oder Hardware-Schlüsselinteraktion nach seiner eigenen Konfiguration fragen.
+
+Agentauthentifizierung funktioniert für SSH-Terminals, isolierte Sitzungsarbeiter, SFTP, Überwachung, Tunnel und geplante SSH-Verbindungen. Für eine externe Rsync-Aufgabe mit Pageant startet man Pageant mit `--openssh-config ~/.ssh/pageant.conf` (verwenden Sie den tatsächlichen absoluten Dateipfad auf Windows), und installiert Windows OpenSSH. korTTY liest die generierte lokale `IdentityAgent`-Röhre aus diesem Datei.
 
 ## SSH-Hostschlüsselüberprüfung
 
@@ -248,6 +272,8 @@ Eine lokale Shell kann ebenfalls von korTTY und den anderen Tabs isoliert werden
 **Verbindungen → Importieren…** liest Verbindungsdateien von **MTPuTTY**, **MobaXterm** und **PuTTY Connection Manager**, mit Gruppenfilterung und Anmeldeinformationsverarbeitung.
 
 Telnet-Verbindungsdaten lassen sich als PuTTY Connection Manager CSV oder als MobaXterm-Lesezeichen importieren und exportieren. Verwenden Sie das native korTTY-XML-Format, um korTTY-spezifische Einstellungen wie Terminal-Emulation und Zeichenkodierung zu erhalten.
+
+Beide Eingabepunkte akzeptieren auch OpenSSH-Konfigurationsdateien mit den Namen `config`, `*.sshconfig` oder `*.conf`. Der Importer löst explizite Host-Aliase, Wildcard-Standardwerte, HostName, Benutzer, Port, die erste Identitätsdatei, das Standard-`IdentityAgent SSH_AUTH_SOCK`-Einstellung und kommagetrennte oder verschachtelte Proxy-Jump-Aliase und -Adressen. Top-Level-Include-Dateien, einschließlich Dateinamen-Globen, werden relativ zur ausgewählten Konfigurationsverzeichnis gelesen. Match-B blocks, ProxyCommand, bedingte Einschlüsse, cyclische Proxy-Jump-Routen und spezielle Identitätsagent-Sockets erfordern manuelle Einstellung; der Import berichtet über einen Fehler anstatt direkt zu verbinden. Identitätsdateien bleiben auf dem Disk und jede Schlüsselpassphrase muss separat konfiguriert werden.
 
 !!! note "Mehr folgt"
     Diese Seite ist Teil des Scaffolded-Anleitungs. Als nächstes wird die vollständige Funktionsbibliothek – SFTP, Snippets, JobScheduler, KI-Assistent und -Tools, Terminalaufzeichnung, Sicherheit und die vollständigen Einstellungstabellen – ausgefüllt.

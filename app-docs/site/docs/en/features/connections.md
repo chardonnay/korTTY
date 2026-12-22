@@ -40,9 +40,25 @@ Choose **Serial** under **Protocol** to show the serial port and line settings. 
 
 ![The map: Production with its jump server and tunnel, the other folders below](../assets/screenshots/main/connection-manager-map.png)
 
+Click a zone to select all its visible connections. To open the group menu, right-click the zone or focus its heading and press ++enter++.
+
+- **Open all … connections in separate tabs** opens one terminal tab per connection.
+- **Open all … connections in one tab (grid)** opens a grid of terminals in a single tab.
+- **Choose split arrangement** offers **Side by side (horizontal)**, **One below another (vertical)** and **Grid**.
+
+Each terminal has its own session. The connections start in parallel after any required sign-in prompts. Other connections continue even if a server is unreachable. The library and search filters determine which connections are visible. A split tab holds up to 32 terminals. Use separate tabs for larger groups.
+
+![Group actions in the Production zone](../assets/screenshots/main/connection-map-group-menu.png)
+
+![Four Production SSH sessions in one grid tab](../assets/screenshots/main/connection-map-group-grid.png)
+
 ### Inspector
 
 The inspector shows the selected connection: its folder and tag, its address, protocol, sign-in and OS symbol, the route from this computer through the jump server to the server with its tunnels below, the isolation level and the host-key check, and how often it was used in the last 14 days, one bar per day. **Connect**, the SFTP Manager, **Edit**, **Duplicate** and the star act on it directly. Below, **Name**, **Tag** and **OS symbol** change the connection without opening the editor; ++enter++ applies a changed name or tag. A selected folder shows its tab color, isolation level and host-key check with buttons to rename it, set its tab color or create a subfolder. A teamwork connection is shown read-only, with the source it comes from.
+
+For saved SSH connections, choose **Diagnose SSH connection** to check DNS resolution, TCP reachability, the SSH handshake, host-key trust and stored authentication. With a bastion, DNS and TCP refer to the first hop. Choose **Linux server monitoring** to collect CPU, memory, root filesystem usage, load, uptime and network receive/transmit rates over an authenticated SSH session. The monitor graphs the latest 120 percentage samples and highlights a configurable usage threshold. Switch on **Processes, failed services and Docker containers** to collect a bounded read-only inventory when the required server commands are available. Close the dialog to stop monitoring. Both tools use stored credentials and the usual host-key checks. A keyboard-interactive sign-in that requires user input may need to be completed in a terminal instead.
+
+![Live Linux server monitoring](../assets/screenshots/main/linux-monitoring.png)
 
 ### OS symbols
 
@@ -132,12 +148,14 @@ The **AI** tab of the connection editor has **Edit connection memory...**, which
 
 ## Tags
 
-Every saved connection can carry one optional free-text **tag** — a label such as `prod`, `staging` or a customer name — independent of the group/folder hierarchy. Set it on the connection editor's *Connection* tab (next to the group), or in bulk in the Connection Manager. Tags are stored with the connection in `connections.xml` and survive duplicating, exporting and importing.
+Every saved connection can carry optional comma-separated **tags** — a label such as `prod`, `staging` or a customer name — independent of the group/folder hierarchy. Set it on the connection editor's *Connection* tab (next to the group), or in bulk in the Connection Manager. Tags are stored with the connection in `connections.xml` and survive duplicating, exporting and importing.
 
 - **Visible** — tagged connections show a tag chip after their name in the Connection Manager list and a 🏷 badge in Quick Connect's saved-connections dropdown; the tag also appears in the tooltip of the frequently-used quick buttons. The Connection Manager's library has a chip per tag that shows only the connections with that tag.
 - **Searchable** — the Connection Manager search (local and teamwork connections) and Quick Connect's saved-connections search match tags as well as names and hosts.
 - **Bulk assign / remove** — select one or more servers and choose **Assign Tag** from the context menu to tag them in one step. The prompt is pre-filled when all selected connections already share the same tag, and clearing that pre-filled value removes the tag. **Remove Tag** clears the tag and is enabled only while the selection contains at least one tagged connection. The same two entries on a folder's context menu apply to every connection in that folder, subfolders included.
 - **Export by tag** — once at least one tag exists, the Connection Manager's export dialog offers a **Connections to export** choice: keep the pre-selected connections, or export **all connections with these tags** — pick one or more tags from the list, the header's connection count follows the selection live, and the export button stays disabled while nothing matches.
+
+Type `tag:production AND linux AND NOT maintenance` in the Connection Manager search to combine exact tag names. AND binds more tightly than OR and NOT excludes a tag. Tags are matched without regard to case.
 
 ## Tab color
 
@@ -187,6 +205,12 @@ Choose **Telnet** under **Protocol** in **Quick Connect** or the **Connection Ma
 **Terminal emulation** sets both the local emulation and the terminal type reported to the server. korTTY negotiates server echo and sends the terminal width and height when the server accepts the Telnet window-size option. Use **Character encoding** for devices that send legacy text. In Quick Connect, it is in the **Connection Timeout** section. If the server closes the connection, korTTY offers to reconnect.
 
 Use Telnet for a server or network console that speaks Telnet. For a device attached directly to the computer, see [Serial connections](serial.md). The [enterprise policy](../reference/enterprise-policy.md#rulefeatures) can disable Telnet and restrict allowed hosts and ports. Telnet runs inside korTTY, so a policy that requires process or sandbox isolation prevents the session from opening.
+
+## SSH agent authentication
+
+For an SSH connection, choose public-key authentication and open **SSH agent** next to the key-file field. Select OpenSSH for the running local OpenSSH agent (the Windows OpenSSH pipe or the Unix `SSH_AUTH_SOCK` socket), or Pageant on Windows. The Quick Connect key selector also offers these agents. The agent holds the private keys and signs authentication requests locally. korTTY does not enable SSH agent forwarding. The agent must already be running with a suitable identity loaded, and may prompt for approval or hardware-key interaction according to its own configuration.
+
+Agent authentication works for SSH terminals, isolated session workers, SFTP, monitoring, tunnels and scheduled SSH connections. For an external Rsync job with Pageant, start Pageant with `--openssh-config ~/.ssh/pageant.conf` (use the actual absolute file path on Windows), and install Windows OpenSSH. korTTY reads the generated local `IdentityAgent` pipe from that file.
 
 ## SSH host-key verification
 
@@ -248,6 +272,8 @@ A local shell can also be isolated from korTTY and the other tabs, in its own pr
 **Connections → Import…** reads connection files from **MTPuTTY**, **MobaXterm** and **PuTTY Connection Manager**, with group filtering and credential handling.
 
 Telnet endpoints can be imported and exported in the PuTTY Connection Manager CSV and MobaXterm bookmark formats. Use the native korTTY XML format to keep korTTY-specific settings such as terminal emulation and character encoding.
+
+Both import entry points also accept OpenSSH configuration files named `config`, `*.sshconfig` or `*.conf`. The importer resolves literal Host aliases, wildcard defaults, HostName, User, Port, the first IdentityFile, the standard `IdentityAgent SSH_AUTH_SOCK` setting and comma-separated or nested ProxyJump aliases and addresses. Top-level Include files, including filename globs, are read relative to the selected configuration directory. Match blocks, ProxyCommand, conditional includes, cyclic ProxyJump routes and custom IdentityAgent sockets require manual configuration; the import reports an error instead of silently connecting directly. Identity files remain on disk and any key passphrase must be configured separately.
 
 !!! note "More to come"
     This page is part of the scaffolded guide. The full feature library — SFTP, snippets, JobScheduler, AI assistant & tools, terminal recording, security, and the complete settings tables — is being filled in next.

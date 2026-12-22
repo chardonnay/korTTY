@@ -50,6 +50,14 @@ Zeitplanberechnungen verwenden die Zeitzone des lokalen Systems. Wenn keine fest
 !!! note
     Scheduler-Jobs unterstützen nur gespeicherte SSH-TCP-Verbindungen. Mosh-Ziele werden als nicht unterstützt blockiert und der Grund wird in das Journal geschrieben.
 
+### Schrittweise Ausführung und dynamische Ziele
+
+Ein optionaler **Dynamische SSH-Ziele nach Tags**-Ausdruck wie `production AND NOT maintenance` eingeben. Er wird bei jeder Ausführung bewertet und fügt dabei gesparte SSH-Verbindungen zu den explizit ausgewählten Servern und Gruppen hinzu. Neu hinzugefügte Ziele erfordern immer noch Host-Key-Pins.
+
+Machen Sie **Schrittweise Ausführung** für eine Befehl oder Snippet-Aufgabe aktiv und stellen Sie einen Gesundheitsprüfungsbefehl bereit. Der erste Ziel läuft alleine, dann bis zu 16 Ziele pro Batchlauf parallel. Eine fehlende Aktion oder ein nicht Null-Gesundheitsprüfung stoppt nachfolgende Batchläufe. Optional kann eine Rollback-Befehl auf einen einzelnen fehlenden Ziel ausgeführt werden, dessen SSH-Session noch nutzbar ist. Die verbleibenden Ziele werden als nicht gestartet aufgezeichnet. Die Aufgabe meldet sich auch dann als fehlgeschlagen, wenn die Rollback erfolgreich war.
+
+Für Verbindungen hinter einem Bastion, stellen Sie zunächst das Bastion-Host-Schlüsselpaar in der interaktiven **Bekannten Hosts**-Speicherung für vertrauenswürdig. Der Scheduler verwendet dieses Pin ohne Aufforderung und überprüft den Ziel gegen sein eigenes separater Scheduler-Pin. Rsync verwendet denselben vorübergehenden Endpunkt.
+
 ### Job-Abhängigkeiten { #job-dependencies }
 
 Ein Job kann von anderen Jobs abhängen, zum Beispiel darf *job3* nur laufen, wenn *job1* und *job2* fehlerfrei beendet wurden. Öffnen Sie auf der Registerkarte **Job** den einklappbaren Abschnitt **Abhängigkeiten**, klicken Sie auf **Hinzufügen...** und wählen Sie die Vorgänger-Jobs aus; **Entfernen** entfernt die ausgewählten. Jobs, die einen Kreis erzeugen würden (der Job selbst oder ein Job, der bereits direkt oder indirekt von ihm abhängt), werden nicht angeboten, und das Speichern eines Kreises wird abgelehnt. Klicken Sie auf **Speichern**, um die Änderungen zu übernehmen.

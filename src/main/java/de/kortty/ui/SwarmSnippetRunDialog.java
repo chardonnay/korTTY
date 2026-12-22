@@ -114,11 +114,25 @@ final class SwarmSnippetRunDialog extends ThemeAwareDialog<SwarmSnippetRunSuppor
         grid.add(paramsArea, 1, 2);
         grid.add(summaryLabel, 0, 3, 2, 1);
         grid.add(errorLabel, 0, 4, 2, 1);
+        var rolling = new javafx.scene.control.CheckBox(I18n.get("ai.swarm.script.rolling"));
+        var batches = new javafx.scene.control.Spinner<Integer>(1, 100, 4);
+        TextField health = new TextField();
+        TextField rollback = new TextField();
+        batches.disableProperty().bind(rolling.selectedProperty().not());
+        health.disableProperty().bind(rolling.selectedProperty().not());
+        rollback.disableProperty().bind(rolling.selectedProperty().not());
+        grid.add(rolling, 0, 5, 2, 1);
+        grid.add(new Label(I18n.get("ai.swarm.script.batchSize")), 0, 6);
+        grid.add(batches, 1, 6);
+        grid.add(new Label(I18n.get("ai.swarm.script.healthCheck")), 0, 7);
+        grid.add(health, 1, 7);
+        grid.add(new Label(I18n.get("ai.swarm.script.rollback")), 0, 8);
+        grid.add(rollback, 1, 8);
         GridPane.setHgrow(searchField, Priority.ALWAYS);
         GridPane.setHgrow(snippetCombo, Priority.ALWAYS);
         GridPane.setHgrow(paramsArea, Priority.ALWAYS);
         getDialogPane().setContent(grid);
-        getDialogPane().setPrefSize(560, 340);
+        getDialogPane().setPrefSize(600, 470);
 
         ButtonType runType = new ButtonType(I18n.get("ai.swarm.script.dialog.run"), ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().setAll(runType, ButtonType.CANCEL);
@@ -138,6 +152,8 @@ final class SwarmSnippetRunDialog extends ThemeAwareDialog<SwarmSnippetRunSuppor
             try {
                 prepared = support.prepare(
                     snippet, SwarmSnippetRunSupport.parseArgumentLines(paramsArea.getText()));
+                if (rolling.isSelected()) prepared = new SwarmSnippetRunSupport.PreparedRun(prepared.command(), prepared.snippetName(), prepared.arguments(),
+                    new de.kortty.core.swarm.SwarmSnippetExecutor.RollingPolicy(batches.getValue(), health.getText(), rollback.getText()));
                 errorLabel.setText("");
             } catch (SwarmSnippetRunSupport.SnippetRunBlockedException e) {
                 errorLabel.setText(I18n.get(e.messageKey(), e.args()));

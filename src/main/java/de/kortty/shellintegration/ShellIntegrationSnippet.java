@@ -19,7 +19,8 @@ public enum ShellIntegrationSnippet {
 
     BASH("bash", "kortty.bash"),
     ZSH("zsh", "kortty.zsh"),
-    FISH("fish", "kortty.fish");
+    FISH("fish", "kortty.fish"),
+    POWERSHELL("powershell", "kortty.ps1");
 
     private static final String RESOURCE_DIRECTORY = "/shell-integration/";
 
@@ -84,6 +85,7 @@ public enum ShellIntegrationSnippet {
         if (name.endsWith(".exe")) {
             name = name.substring(0, name.length() - ".exe".length());
         }
+        if (name.equals("pwsh")) return POWERSHELL;
         for (ShellIntegrationSnippet snippet : values()) {
             if (snippet.shellName.equals(name)) {
                 return snippet;

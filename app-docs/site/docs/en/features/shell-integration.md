@@ -74,7 +74,7 @@ Add the snippet for your shell to its startup file on every computer whose shell
 
 For a local shell tab that runs bash, zsh or fish, korTTY can also do it for you without a snippet in your startup files: see [Adding it to local shells automatically](#local-shells).
 
-**Set Up Shell Integration…** opens a window with the snippets: from the right-click menu of a terminal whose shell sends no marks, or with the button of the same name in *Settings → Terminal → Shell integration*, which works while the setting is off too. It has a tab for bash, zsh and fish, each with where the snippet goes and the snippet itself, the same text as below.
+**Set Up Shell Integration…** opens a window with the snippets: from the right-click menu of a terminal whose shell sends no marks, or with the button of the same name in *Settings → Terminal → Shell integration*, which works while the setting is off too. It has a tab for bash, zsh, fish and PowerShell, each with where the snippet goes and the snippet itself, the same text as below.
 
 ![The Set Up Shell Integration window on its bash tab, with the snippet, where it goes and the Copy button](../assets/screenshots/main/shell-integration-setup.png)
 
@@ -243,6 +243,64 @@ if status is-interactive; and test "$TERM" != dumb; and not set -q __kortty_si_l
 end
 ```
 
+### PowerShell
+
+For interactive PowerShell with PSReadLine, append the following to the end of `$PROFILE`. It wraps your prompt and replaces the normal Enter binding with a command-marking handler. If you have customized the Enter binding, review the snippet before using it. Automatic injection remains limited to the Unix shells. The exit status is zero for success, a native exit code when it changed, or one for a PowerShell command failure.
+
+```powershell
+# korTTY shell integration for interactive PowerShell with PSReadLine.
+# Add to the end of $PROFILE after prompt customizations.
+if ($env:TERM -ne 'dumb' -and [Environment]::UserInteractive -and
+    (Get-Module PSReadLine) -and -not $global:__kortty_si_loaded) {
+    $global:__kortty_si_loaded = $true
+    $global:__kortty_si_running = $false
+    $global:__kortty_si_esc = [char]27
+    $global:__kortty_si_bel = [char]7
+    $global:__kortty_si_original_prompt = (Get-Command prompt -CommandType Function).ScriptBlock
+
+    function global:prompt {
+        $success = $?
+        $nativeExit = $global:LASTEXITCODE
+        if ($global:__kortty_si_running) {
+            $code = if ($success) { 0 } elseif ($nativeExit -and
+                $nativeExit -ne $global:__kortty_si_previous_exit) { $nativeExit } else { 1 }
+            [Console]::Write("$global:__kortty_si_esc]133;D;$code$global:__kortty_si_bel")
+            $global:__kortty_si_running = $false
+        }
+        if ($PWD.Provider.Name -eq 'FileSystem') {
+            try {
+                $uri = [Uri]::new($PWD.ProviderPath)
+                if ($uri.IsFile) {
+                    $path = $uri.AbsolutePath
+                    [Console]::Write("$global:__kortty_si_esc]7;file://$([Environment]::MachineName)$path$global:__kortty_si_bel")
+                }
+            } catch {}
+        }
+        [Console]::Write("$global:__kortty_si_esc]133;A$global:__kortty_si_bel")
+        $original = & $global:__kortty_si_original_prompt
+        return "$original$global:__kortty_si_esc]133;B$global:__kortty_si_bel"
+    }
+
+    Set-PSReadLineKeyHandler -Key Enter -ScriptBlock {
+        param($key, $arg)
+        $line = $null
+        $cursor = 0
+        [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+        $tokens = $null
+        $errors = $null
+        if (-not [string]::IsNullOrWhiteSpace($line)) {
+            [void][System.Management.Automation.Language.Parser]::ParseInput($line, [ref]$tokens, [ref]$errors)
+            if (-not ($errors | Where-Object IncompleteInput)) {
+                $global:__kortty_si_previous_exit = $global:LASTEXITCODE
+                $global:__kortty_si_running = $true
+                [Console]::Write("$global:__kortty_si_esc]133;C$global:__kortty_si_bel")
+            }
+        }
+        [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine($key, $arg)
+    }
+}
+```
+
 ## Adding it to local shells automatically { #local-shells }
 
 For a local shell tab, korTTY can add shell integration itself, without a snippet in your startup files. Edit the connection and tick **Add shell integration automatically** under **Shell integration** on its **Connection** tab, below the start directory. It is off for every connection until you tick it, and it applies the next time the tab connects or reconnects, also to every pane you split off the tab.
@@ -269,7 +327,7 @@ korTTY then starts the shell with a startup file of its own, a wrapper, which fi
 
 - **tmux and screen** do not pass the marks on, so a shell inside them has none. Run the shell outside tmux, or set up tmux's own prompt navigation.
 - **Mosh** connections never carry them: mosh-server draws the screen itself and drops the marks.
-- **Local Windows shells**: the snippets cover bash, zsh and fish, not `cmd.exe` or PowerShell, and whether Windows passes the marks of a shell such as Git Bash or WSL on depends on the Windows version.
+- **Local Windows shells**: the snippets cover bash, zsh, fish and PowerShell with PSReadLine, not `cmd.exe`, and whether Windows passes the marks of a shell such as Git Bash or WSL on depends on the Windows version.
 - **Resizing**: when a width change rewraps long lines, a jump can land a few lines off for prompts above the rewrapped text, the output that **Select Last Output** and **Copy Last Output** take can be off by as many lines, and so can the exit-status marks in the timestamp sidebar, like its timestamps.
 - **Nested ssh**: OSC 7 names a host, and the first host a session reports becomes that session's own host. When you ssh on from the first server to a second one that also has the snippet, the second server's reports no longer move the session's directory: korTTY keeps the first server's directory and treats the pane as running elsewhere, so [dropped files](terminal.md#dropping-text) are not copied and the [remote files sidebar](terminal.md#remote-files-sidebar) pauses, until the first server reports again or the tab reconnects. Two names that differ only after the first dot, such as `web01` and `web01.example.com`, count as the same host, so a second server with the same short name is not told apart. When the first server has not reported a directory yet before you go on, there is no own host to compare with: the second server's directory is then taken, but a typed `ssh` still marks the pane as running elsewhere.
 - **Fake marks**: any program can print OSC 133 marks. The worst a fake mark does is send a jump to the wrong line, make **Select Last Output** and **Copy Last Output** take other lines of the pane than the last command's output, show a wrong exit status, runtime or finishing time in the timestamp sidebar, or mark the tab and show a *Command finished* notification with a made-up exit status. The notification's text is korTTY's own, so a fake mark cannot put words of its own into it, and the runtime is measured by korTTY, so at most one such notification per tab every 10 seconds is possible.

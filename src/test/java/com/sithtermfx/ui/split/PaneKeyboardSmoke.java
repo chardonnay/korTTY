@@ -188,11 +188,46 @@ public final class PaneKeyboardSmoke {
                 check(!splitPane.focusNext(true), "a single pane has a next pane");
                 return null;
             });
+            verifyRetainedPane(splitPane, a);
         } catch (Throwable error) {
             failure.compareAndSet(null, stack(error));
         } finally {
             done.countDown();
         }
+    }
+
+    /** A failed split stays the same widget and accepts a replacement terminal session. */
+    private static void verifyRetainedPane(TerminalSplitPane splitPane, SithTermFxWidget original) throws Exception {
+        SithTermFxWidget retained = split(splitPane, original, Orientation.HORIZONTAL);
+        CountDownLatch ended = new CountDownLatch(1);
+        onFxThread(() -> {
+            splitPane.setPreserveEndedPane(pane -> {
+                if (pane != retained) return false;
+                ended.countDown();
+                return true;
+            });
+            retained.getTtyConnector().close();
+            return null;
+        });
+        check(ended.await(10, TimeUnit.SECONDS), "pane session-end event did not arrive");
+        settle();
+        check(onFxThread(() -> splitPane.getAllWidgets().contains(retained)), "disconnected pane disappeared");
+        onFxThread(() -> {
+            retained.setTtyConnector(new IdleTtyConnector());
+            retained.start();
+            splitPane.setPreserveEndedPane(pane -> false);
+            return null;
+        });
+        settle();
+        check(onFxThread(() -> retained.getTtyConnector().isConnected()), "replacement session did not start");
+        onFxThread(() -> {
+            retained.getTtyConnector().close();
+            return null;
+        });
+        for (int attempt = 0; attempt < 20 && onFxThread(() -> splitPane.getWidgetCount()) != 1; attempt++) {
+            settle();
+        }
+        check(onFxThread(() -> splitPane.getWidgetCount()) == 1, "normal split session exit did not close the pane");
     }
 
     /**

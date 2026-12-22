@@ -133,6 +133,37 @@ class SessionWorkerIntegrationTest {
         assertThat(readUntil(connector, "ping")).contains("ping");
     }
 
+    @Test
+    void shellUsesTwoBastionsThroughIsolatedWorker() throws Exception {
+        startServer(null);
+        var master = "jump master".toCharArray();
+        var crypto = new de.kortty.security.EncryptionService();
+        try (SshServer first = SshServer.setUpDefaultServer(); SshServer second = SshServer.setUpDefaultServer()) {
+            for (SshServer hop : java.util.List.of(first, second)) {
+                hop.setHost("127.0.0.1");
+                hop.setPort(0);
+                hop.setKeyPairProvider(new SimpleGeneratorHostKeyProvider(tmp.resolve(hop == first ? "hop1.ser" : "hop2.ser")));
+                hop.setPasswordAuthenticator((user, secret, session) -> (hop == first ? "first-key" : "second-key").equals(secret));
+                hop.setForwardingFilter(AcceptAllForwardingFilter.INSTANCE);
+                hop.start();
+            }
+            var connection = new ServerConnection("w", "127.0.0.1", server.getPort(), "tester");
+            var route = new de.kortty.model.JumpServer("127.0.0.1", first.getPort(), "first");
+            route.setEnabled(true);
+            route.setEncryptedPassword(crypto.encryptPassword("first-key", master));
+            var next = new de.kortty.model.JumpServer("127.0.0.1", second.getPort(), "second");
+            next.setEncryptedPassword(crypto.encryptPassword("second-key", master));
+            route.setAdditionalHops(java.util.List.of(next));
+            connection.setJumpServer(route);
+            connector = isolatedConnector(connection, PASSWORD);
+            connector.configureVault(null, master);
+            assertThat(connector.connect()).isTrue();
+            assertThat(connector.isolationReport().state()).isEqualTo(IsolationState.PROCESS);
+            assertThat(readUntil(connector, "echo-ready")).contains("echo-ready");
+            connector.close();
+        }
+    }
+
     /**
      * OSC 5522 crosses the worker both ways unchanged: the server's clipboard commands reach the emulator
      * in korTTY's process, where the handler runs, and the emulator's answers reach the server.

@@ -39,7 +39,17 @@ final class ConnectionMapLayout {
      * @param jumpHost the enabled jump server's host, or null
      * @param tunnel   a short description of the enabled tunnels, or null without any
      */
-    record Entry(String id, String group, String host, int port, String jumpHost, int jumpPort, String tunnel) { }
+    record Hop(String host, int port) { }
+    record Entry(String id, String group, String host, int port, String jumpHost, int jumpPort, String tunnel, List<Hop> additionalHops) {
+        Entry(String id, String group, String host, int port, String jumpHost, int jumpPort, String tunnel) {
+            this(id, group, host, port, jumpHost, jumpPort, tunnel, List.of());
+        }
+        List<Hop> route() {
+            if (jumpHost == null || jumpHost.isBlank()) return List.of();
+            List<Hop> route = new ArrayList<>();
+            route.add(new Hop(jumpHost, jumpPort)); route.addAll(additionalHops); return route;
+        }
+    }
 
     record Zone(String key, double x, double y, double width, double height) { }
 
@@ -87,24 +97,26 @@ final class ConnectionMapLayout {
 
         List<Edge> edges = new ArrayList<>();
         Map<String, String> externalLabels = new LinkedHashMap<>();
-        Set<String> meToJump = new LinkedHashSet<>();
+        Set<Edge> routeEdges = new LinkedHashSet<>();
         for (Entry entry : entries) {
-            if (entry.jumpHost() != null && !entry.jumpHost().isBlank()) {
-                String jump = savedJump(entries, entry);
+            String from = ME;
+            for (Hop hop : entry.route()) {
+                if (hop.host() == null || hop.host().isBlank()) break;
+                String jump = savedJump(entries, entry, hop);
                 if (jump == null) {
-                    jump = "jump:" + entry.jumpHost().trim().toLowerCase(Locale.ROOT) + ":" + entry.jumpPort();
-                    externalLabels.putIfAbsent(jump, entry.jumpHost().trim()
-                        + (entry.jumpPort() > 0 && entry.jumpPort() != 22 ? ":" + entry.jumpPort() : ""));
+                    jump = "jump:" + hop.host().trim().toLowerCase(Locale.ROOT) + ":" + hop.port();
+                    externalLabels.putIfAbsent(jump, hop.host().trim()
+                        + (hop.port() > 0 && hop.port() != 22 ? ":" + hop.port() : ""));
                 }
-                if (meToJump.add(jump)) {
-                    edges.add(new Edge(ME, jump, EdgeKind.JUMP, null));
-                }
-                edges.add(new Edge(jump, entry.id(), EdgeKind.JUMP, null));
+                routeEdges.add(new Edge(from, jump, EdgeKind.JUMP, null));
+                from = jump;
             }
+            if (!ME.equals(from)) routeEdges.add(new Edge(from, entry.id(), EdgeKind.JUMP, null));
             if (entry.tunnel() != null) {
                 edges.add(new Edge(ME, entry.id(), EdgeKind.TUNNEL, entry.tunnel()));
             }
         }
+        edges.addAll(routeEdges);
         if (!externalLabels.isEmpty()) {
             members.put(EXTERNAL_ZONE, new ArrayList<>(externalLabels.keySet()));
         }
@@ -165,13 +177,17 @@ final class ConnectionMapLayout {
 
     /** The id of the saved connection that is {@code entry}'s jump server: same host, preferably the same port. */
     static String savedJump(List<Entry> entries, Entry entry) {
-        String host = entry.jumpHost().trim();
+        return savedJump(entries, entry, new Hop(entry.jumpHost(), entry.jumpPort()));
+    }
+
+    private static String savedJump(List<Entry> entries, Entry entry, Hop hop) {
+        String host = hop.host().trim();
         String hostOnly = null;
         for (Entry candidate : entries) {
             if (candidate == entry || candidate.host() == null || !candidate.host().trim().equalsIgnoreCase(host)) {
                 continue;
             }
-            if (candidate.port() == entry.jumpPort()) {
+            if (candidate.port() == hop.port()) {
                 return candidate.id();
             }
             if (hostOnly == null) {

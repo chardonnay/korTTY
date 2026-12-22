@@ -173,6 +173,18 @@ public final class SettingsTabScreenshotStage {
             javafx.animation.PauseTransition settle =
                 new javafx.animation.PauseTransition(javafx.util.Duration.millis(600));
             settle.setOnFinished(e2 -> {
+                String screenshotOutput = System.getProperty("kortty.screenshotOutput");
+                if (screenshotOutput != null) {
+                    try {
+                        javafx.scene.SnapshotParameters params = new javafx.scene.SnapshotParameters();
+                        params.setTransform(javafx.scene.transform.Transform.scale(1.5, 1.5));
+                        javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage(pane.snapshot(params, null), null),
+                            "png", Path.of(screenshotOutput).toFile());
+                    } catch (Exception failure) { throw new IllegalStateException(failure); }
+                    stage.hide();
+                    done.countDown();
+                    return;
+                }
                 System.out.printf(Locale.ROOT, "READY %.2f %.2f %.2f %.2f%n",
                     stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight());
                 System.out.flush();

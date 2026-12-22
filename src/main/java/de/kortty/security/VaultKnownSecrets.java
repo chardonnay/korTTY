@@ -74,11 +74,18 @@ public final class VaultKnownSecrets {
     static List<String> encryptedValues(Object owner) {
         if (owner instanceof ServerConnection connection) {
             JumpServer jump = connection.getJumpServer();
-            return Arrays.asList(connection.getEncryptedPassword(), connection.getPrivateKeyPassphrase(),
-                jump != null ? jump.getEncryptedPassword() : null);
+            List<String> values = new java.util.ArrayList<>(Arrays.asList(
+                connection.getEncryptedPassword(), connection.getPrivateKeyPassphrase()));
+            if (jump != null) values.addAll(encryptedValues(jump));
+            return values;
         }
         if (owner instanceof JumpServer jump) {
-            return Arrays.asList(jump.getEncryptedPassword());
+            List<String> values = new java.util.ArrayList<>();
+            for (JumpServer hop : jump.getRoute()) {
+                values.add(hop.getEncryptedPassword());
+                values.add(hop.getEncryptedKeyPassphrase());
+            }
+            return values;
         }
         if (owner instanceof StoredCredential credential) {
             return Arrays.asList(credential.getEncryptedPassword(), credential.getEncryptedExternalCommand());

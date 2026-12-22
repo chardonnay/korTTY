@@ -2,6 +2,10 @@ package de.kortty.jobscheduler;
 
 import de.kortty.KorTTYApplication;
 import de.kortty.core.SSHKeyManager;
+import de.kortty.core.JumpHostSupport;
+import de.kortty.core.SshHostKeyTrustManager;
+import de.kortty.core.SshTransport;
+import org.apache.sshd.client.config.hosts.HostConfigEntryResolver;
 import de.kortty.core.TemporarySshKeyMaterial;
 import de.kortty.core.agent.AgentSudoAuthentication;
 import de.kortty.core.agent.AgentSudoPty;
@@ -71,8 +75,10 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
     private final PinnedHostKey pinnedHostKey;
     private final char[] masterPassword;
     private final boolean hostKeyVerificationDisabled;
+    private final SshHostKeyTrustManager jumpTrust;
 
     private SshClient client;
+    private volatile JumpHostSupport.JumpTunnel jumpTunnel;
     private ClientSession session;
     private volatile CommandObserver commandObserver;
     private volatile String nextCommandLabel;
@@ -111,7 +117,14 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
         char[] masterPassword,
         boolean hostKeyVerificationDisabled) {
 
+        this(app, connection, pinnedHostKey, masterPassword, hostKeyVerificationDisabled, null);
+    }
+
+    JobSchedulerRemoteSession(KorTTYApplication app, ServerConnection connection, PinnedHostKey pinnedHostKey,
+                              char[] masterPassword, boolean hostKeyVerificationDisabled,
+                              SshHostKeyTrustManager jumpTrust) {
         this.app = app;
+        this.jumpTrust = jumpTrust;
         this.connection = connection;
         this.pinnedHostKey = pinnedHostKey;
         this.masterPassword = masterPassword != null ? masterPassword.clone() : null;
@@ -119,6 +132,20 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
     }
 
     public static PinnedHostKey probeHostKey(ServerConnection connection) throws Exception {
+        return probeHostKey(connection, null);
+    }
+
+    public static PinnedHostKey probeHostKey(ServerConnection connection, char[] masterPassword) throws Exception {
+        return probeHostKey(connection, masterPassword, false, null);
+    }
+
+    /** Explicitly verifies the target against interactive host-key trust before using its key. */
+    public static PinnedHostKey probeTrustedHostKey(ServerConnection connection, char[] masterPassword) throws Exception {
+        return probeHostKey(connection, masterPassword, true, null);
+    }
+
+    static PinnedHostKey probeHostKey(ServerConnection connection, char[] masterPassword,
+                                     boolean verifyTrustedKey, SshHostKeyTrustManager jumpTrust) throws Exception {
         if (connection == null) {
             throw new IllegalArgumentException("Connection is required.");
         }
@@ -131,9 +158,18 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
         if (connection.getUsername() == null || connection.getUsername().isBlank()) {
             throw new JobBlockedException("Server username is missing.");
         }
+        de.kortty.policy.ServerAccessPolicy.firstBlockedTarget(connection).ifPresent(target -> {
+            throw new de.kortty.policy.PolicyRestrictionException(
+                "Connection to " + target + " is blocked by your organization's policy");
+        });
         HostKeyCapture capture = new HostKeyCapture();
-        SshClient probeClient = SshClient.setUpDefaultClient();
+        SshClient probeClient = SshTransport.newClient();
+        probeClient.setHostConfigEntryResolver(HostConfigEntryResolver.EMPTY);
+        var verifier = verifyTrustedKey ? SshHostKeyTrustManager.shared().verifierFor(connection) : null;
         probeClient.setServerKeyVerifier((clientSession, remoteAddress, serverKey) -> {
+            if (verifier != null && !verifier.verifyServerKey(clientSession, remoteAddress, serverKey)) {
+                return false;
+            }
             try {
                 capture.capture(serverKey);
             } catch (Exception e) {
@@ -141,12 +177,13 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
             }
             return true;
         });
-        probeClient.start();
-        try {
-            int timeoutSeconds = Math.max(1, connection.getConnectionTimeoutSeconds());
+        int timeoutSeconds = Math.max(1, connection.getConnectionTimeoutSeconds());
+        try (JumpHostSupport.JumpTunnel hop = openJump(connection, masterPassword, timeoutSeconds, jumpTrust)) {
+            probeClient.start();
             try {
                 try (ClientSession probeSession = probeClient
-                    .connect(connection.getUsername(), connection.getHost(), connection.getPort())
+                    .connect(connection.getUsername(), hop == null ? connection.getHost() : hop.localHost(),
+                        hop == null ? connection.getPort() : hop.localPort())
                     .verify(Duration.ofSeconds(timeoutSeconds))
                     .getSession()) {
                     var events = probeSession.waitFor(
@@ -155,7 +192,10 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
                     if (events.contains(ClientSessionEvent.TIMEOUT)) {
                         throw new IOException("Timed out while waiting for SSH key exchange.");
                     }
-                    capture.capture(probeSession.getServerKey());
+                    if (events.contains(ClientSessionEvent.CLOSED)
+                            || (verifier != null && verifier.wasRejected()) || capture.fingerprint == null) {
+                        throw new IOException("SSH host key exchange was not completed.");
+                    }
                 }
             } catch (Exception e) {
                 logger.warn("Could not probe scheduler host key for {}:{}",
@@ -219,13 +259,23 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
         } finally {
             if (!authenticated) {
                 // Not every caller closes a session whose connect failed; never leave the key behind.
-                forgetTemporaryKey();
+                close();
             }
         }
     }
 
+    private static JumpHostSupport.JumpTunnel openJump(ServerConnection connection, char[] password,
+                                                       int timeoutSeconds, SshHostKeyTrustManager trust) throws IOException {
+        return JumpHostSupport.isActive(connection)
+            ? JumpHostSupport.open(connection, trust == null ? SshHostKeyTrustManager.unattended() : trust, password,
+                Duration.ofSeconds(timeoutSeconds))
+            : null;
+    }
+
     private void connectAndAuthenticate() throws Exception {
-        client = SshClient.setUpDefaultClient();
+        client = SshTransport.newClient();
+        if (connection.getAuthMethod() == AuthMethod.PUBLIC_KEY && connection.getSshKeyId() == null) de.kortty.core.SystemSshAgent.configure(client, connection.getPrivateKeyPath());
+        client.setHostConfigEntryResolver(HostConfigEntryResolver.EMPTY);
         client.setUserAuthFactories(buildUserAuthFactories(connection));
         client.setServerKeyVerifier((clientSession, remoteAddress, serverKey) -> {
             if (hostKeyVerificationDisabled) {
@@ -248,11 +298,19 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
             }
         });
         client.setUserInteraction(new SchedulerUserInteraction());
+        client.setForwardingFilter(de.kortty.core.SshTunnelManager.clientForwardingFilter());
         client.setKeyIdentityProvider(null);
         client.start();
 
         int timeoutSeconds = Math.max(1, connection.getConnectionTimeoutSeconds());
-        session = client.connect(connection.getUsername(), connection.getHost(), connection.getPort())
+        JumpHostSupport.JumpTunnel hop = openJump(connection, masterPassword, timeoutSeconds, jumpTrust);
+        jumpTunnel = hop;
+        if (closed) {
+            close();
+            throw new IOException("The scheduler SSH session was closed during connection.");
+        }
+        session = client.connect(connection.getUsername(), hop == null ? connection.getHost() : hop.localHost(),
+                hop == null ? connection.getPort() : hop.localPort())
             .verify(Duration.ofSeconds(timeoutSeconds))
             .getSession();
         session.setKeyIdentityProvider(null);
@@ -264,6 +322,10 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
             session.addPasswordIdentity(password != null ? password : "");
         }
         session.auth().verify(Duration.ofSeconds(timeoutSeconds));
+        if (closed) {
+            close();
+            throw new IOException("The scheduler SSH session was closed during authentication.");
+        }
     }
 
     @Override
@@ -675,6 +737,19 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
         }
     }
 
+    /** The external rsync SSH process must travel through the very same verified bastion. */
+    ServerConnection externalSshEndpoint() {
+        JumpHostSupport.JumpTunnel hop = jumpTunnel;
+        if (hop == null) {
+            return connection;
+        }
+        ServerConnection endpoint = ServerConnection.copyForAuth(connection);
+        endpoint.setHost(hop.localHost());
+        endpoint.setPort(hop.localPort());
+        endpoint.setJumpServer(null);
+        return endpoint;
+    }
+
     @Override
     public void close() {
         // Before the key file is taken: a thread writing the file checks this flag after it
@@ -689,6 +764,8 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
                 logger.debug("Could not stop scheduler SSH client", e);
             }
         }
+        closeQuietly(jumpTunnel);
+        jumpTunnel = null;
         forgetTemporaryKey();
     }
 
@@ -740,6 +817,29 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
         return session != null && session.isOpen();
     }
 
+    /** Opens the already approved forwarding configuration on this authenticated session. */
+    public void attachTunnels(de.kortty.core.SshTunnelManager manager, List<de.kortty.model.SSHTunnel> tunnels) {
+        ensureConnected();
+        manager.attach(session, tunnels, connection.isTeamworkConnection());
+    }
+
+    public PinnedHostKey getPinnedHostKey() { return pinnedHostKey; }
+
+    /** A reply (including request-failure) shows that the SSH transport is still alive. */
+    public boolean probeTransport() {
+        ClientSession current = session;
+        if (current == null || !current.isOpen()) return false;
+        try {
+            var buffer = current.createBuffer(org.apache.sshd.common.SshConstants.SSH_MSG_GLOBAL_REQUEST);
+            buffer.putString("keepalive@openssh.com");
+            buffer.putBoolean(true);
+            current.request("keepalive@openssh.com", buffer, Duration.ofSeconds(5));
+            return true;
+        } catch (Exception failure) {
+            return false;
+        }
+    }
+
     private void ensureConnected() {
         if (session == null || !session.isOpen()) {
             throw new IllegalStateException("SSH session is not connected.");
@@ -774,6 +874,7 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
         if (keyPath == null || keyPath.isBlank()) {
             throw new JobBlockedException("No SSH key path is configured for this job target.");
         }
+        if (de.kortty.core.SystemSshAgent.isAgent(keyPath)) return;
         if (passphrase == null && connection.getPrivateKeyPassphrase() != null && masterPassword != null) {
             passphrase = new EncryptionService().decryptPassword(connection.getPrivateKeyPassphrase(), masterPassword);
         }

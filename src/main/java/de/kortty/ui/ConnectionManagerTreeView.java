@@ -1149,6 +1149,14 @@ public class ConnectionManagerTreeView extends TreeView<ConnectionTreeItem.ItemD
         return true;
     }
 
+    void selectConnections(List<ServerConnection> connections) {
+        getSelectionModel().clearSelection();
+        for (ServerConnection connection : connections) {
+            var item = findItem(getRoot(), connection);
+            if (item != null) getSelectionModel().select(item);
+        }
+    }
+
     private static TreeItem<ConnectionTreeItem.ItemData> findItem(TreeItem<ConnectionTreeItem.ItemData> item,
                                                                   ServerConnection connection) {
         if (item == null || connection == null) {

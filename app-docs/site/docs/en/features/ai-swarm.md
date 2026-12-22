@@ -26,6 +26,8 @@ The composer at the bottom (*Ask all selected servers…*) is a clearly framed, 
 
 Servers **without an open terminal are fully supported**: the swarm opens a background SSH session for them on demand — no terminal tab is opened or required. This needs the master-password vault to be unlocked (the stored credentials are used), and the server key is accepted on first contact, the same trust model the terminal uses for new connections. **Connect missing (n)** remains available as an explicit opt-in if you *want* terminals opened instead. **Include local shell** adds your local machine to the swarm (local shells always need their open tab and are excluded from headless runs).
 
+Enter a tag expression such as `production AND NOT maintenance` in the target picker to add all current matching saved connections to the selection.
+
 ## Status strip
 
 One orb per agent, colored and animated by state:
@@ -165,3 +167,7 @@ Typical combinations of swarm + scheduler:
     A scheduled swarm with **read-only off** and **AI agent may change the server without runtime confirmation** on changes systems without anyone watching. Keep scheduled swarms read-only unless the prompt is deliberately designed (and tested interactively) to make changes.
 
 An organization's [enterprise policy](../reference/enterprise-policy.md#rulefeatures) also applies to scheduled swarms: with the AI Swarm or the AI agent denied, or `ai-agent-execution` set to `read-only`, the job ends as blocked before it connects; with `ai-agent-execution = "confirm"`, every agent that plans a server-changing command is stopped and counted as blocked, even when auto-approve is on.
+
+## Rolling snippet execution
+
+In the Run Script dialog, select **Rolling execution (first target is the canary)** and set the batch size. Optionally enter a health check and rollback shell command. The first target runs alone, followed by bounded parallel batches only if every target in the preceding batch succeeds. A health check runs after a successful script. On script or health-check failure, the configured rollback runs on the failed target, and any remaining batches are skipped. The result table retains the failure and includes the health check and rollback output.

@@ -26,9 +26,9 @@ import org.testng.annotations.Test;
  */
 class ShellIntegrationSnippetsTest {
 
-    private static final List<String> SNIPPETS = List.of("kortty.bash", "kortty.zsh", "kortty.fish");
+    private static final List<String> SNIPPETS = List.of("kortty.bash", "kortty.zsh", "kortty.fish", "kortty.ps1");
     private static final Path GUIDE_PAGE = Path.of("app-docs/site/docs/en/features/shell-integration.md");
-    private static final Pattern FENCE = Pattern.compile("(?ms)^```(bash|zsh|fish)\\n(.*?)\\n```$");
+    private static final Pattern FENCE = Pattern.compile("(?ms)^```(bash|zsh|fish|powershell)\\n(.*?)\\n```$");
     private static final String ESC = "\u001B";
     private static final String BEL = "\u0007";
 

@@ -141,6 +141,10 @@ To use a different tunnel, create your own connection to the same server and add
 
 An administrator can forbid all tunnels with `allow-port-forwarding = false` in the [enterprise policy](../reference/enterprise-policy.md). The status bar then says that tunnels are disabled by your organization.
 
+## Dedicated tunnel manager
+
+Open **Connections → SSH Tunnel Manager…**, select a saved SSH connection with configured tunnels and click **Start tunnels**. Review the listener addresses and confirm the set. The modeless window maintains its own SSH session, shows every forwarding status and attempts to reconnect after a transport loss. Click **Stop tunnels** or close the manager to release the listeners. Connections whose route, tunnel configuration or policy has changed must be approved again.
+
 ## Managing Tunnels
 
 - **Enable/Disable:** toggle **Enable tunnel** on a tunnel, or **Enable SSH tunnels** for all of them, to activate or deactivate tunnels without removing the configuration.

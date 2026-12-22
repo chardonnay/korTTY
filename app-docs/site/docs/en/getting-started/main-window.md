@@ -45,6 +45,8 @@ On Linux and macOS, **Customize toolbar… → Actions** offers **New PowerShell
 
 When an older saved toolbar layout is loaded for the first time, korTTY automatically adds the Logfile Manager button after Session Journals in Tools, or at the end of Tools if Session Journals is absent. Existing buttons, separators, their order and the visibility of both rows are preserved. A Logfile Manager button you already placed stays where it is, without adding a duplicate. After this migration, removing the button through customization is remembered. In the same way, the Connection Manager button is added once at the start of Tools, or as a new Tools group at the end if the layout has none; a Connection Manager button you already placed stays where it is, and removing it afterwards is remembered as well.
 
+Choose **View → Beginner toolbar** to limit the action toolbar to terminal tools, the Connection Manager and SFTP. Saved connection buttons remain visible according to their existing preference. Switch the mode off to recover your customized arrangement.
+
 ![Icon toolbar with demo connection buttons](../assets/screenshots/main/icon-toolbar.png)
 
 ![Toolbar context menu with independent toolbar and menu-bar visibility switches](../assets/screenshots/main/icon-toolbar-context-menu.png)

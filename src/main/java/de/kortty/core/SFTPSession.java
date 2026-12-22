@@ -251,7 +251,8 @@ public class SFTPSession implements SftpChannelSource {
         logger.info("Connecting SFTP to {}@{}:{}",
                 connection.getUsername(), connection.getHost(), connection.getPort());
         
-        client = SshClient.setUpDefaultClient();
+        client = SshTransport.newClient();
+        if (connection.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY && connection.getSshKeyId() == null) SystemSshAgent.configure(client, connection.getPrivateKeyPath());
         client.setUserAuthFactories(buildUserAuthFactories(connection));
         
         // Set up keyboard-interactive handler - use last access reason from TAB connection
@@ -1176,6 +1177,7 @@ public class SFTPSession implements SftpChannelSource {
             throw new Exception(I18n.get("sftp.error.noKeyPath"));
         }
         
+        if (SystemSshAgent.isAgent(keyPath)) return;
         // A temporary SSH key is parsed in memory and never written to disk.
         if (TemporarySshKeyMaterial.isTemporaryKeyPath(keyPath)) {
             try {

@@ -17,6 +17,12 @@ class RsyncToolLocator {
         return resolve(null, "ssh");
     }
 
+    String resolveWindowsOpenSsh() throws JobBlockedException {
+        String root = System.getenv("SystemRoot");
+        if (root == null) throw new JobBlockedException("Windows OpenSSH is unavailable.");
+        return resolve(Path.of(root, "System32", "OpenSSH", "ssh.exe").toString(), "ssh");
+    }
+
     private String resolve(String configuredPath, String executableName) throws JobBlockedException {
         String configured = configuredPath != null ? configuredPath.trim() : "";
         if (!configured.isEmpty()) {

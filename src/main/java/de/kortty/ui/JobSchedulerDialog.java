@@ -139,8 +139,13 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private javafx.scene.control.TitledPane dependenciesSection;
     private final Button chainToggleButton = new Button(text("button.chainDisable"));
     private final CheckBox enabledCheck = new CheckBox(text("enabled"));
+    private final CheckBox rollingCheck = new CheckBox(text("rolling.enable"));
+    private final Spinner<Integer> rollingBatchSize = new Spinner<>(1, 16, 5);
+    private final TextField rollingHealthCommand = new TextField();
+    private final TextField rollingRollbackCommand = new TextField();
     private final CheckBox hostKeyVerificationDisabledCheck = new CheckBox(text("hostKey.disableUnsafe"));
     private final TextField connectionSummaryField = new TextField();
+    private final TextField targetTagExpression = new TextField();
     private final TextField workingDirectoryField = new TextField();
     private final ComboBox<JobActionType> actionTypeCombo = new ComboBox<>();
     private final ComboBox<JournalDetailMode> journalModeCombo = new ComboBox<>();
@@ -494,6 +499,9 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         int row = 0;
         addRow(grid, row++, text("job.name"), nameField);
         addRow(grid, row++, text("job.connection"), connectionBox);
+        targetTagExpression.setPromptText("production AND NOT maintenance");
+        targetTagExpression.textProperty().addListener((observable, old, value) -> updateHostKeyLabel());
+        addRow(grid, row++, text("job.tagExpression"), targetTagExpression);
         addRow(grid, row++, text("job.workingDirectory"), workingDirectoryBox);
         addRow(grid, row++, text("job.journal"), journalModeCombo);
         addRow(grid, row++, text("job.activeFrom"), activeFromPicker);
@@ -537,8 +545,23 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
             hostKeyVerificationWarningLabel,
             securityButtons,
             buildDependenciesSection(),
+            buildRollingSection(),
             buildNotificationsSection(),
             sessionJournalSection));
+    }
+
+    private javafx.scene.control.TitledPane buildRollingSection() {
+        GridPane grid = formGrid();
+        addRow(grid, 0, text("rolling.batchSize"), rollingBatchSize);
+        addRow(grid, 1, text("rolling.health"), rollingHealthCommand);
+        addRow(grid, 2, text("rolling.rollback"), rollingRollbackCommand);
+        grid.disableProperty().bind(rollingCheck.selectedProperty().not());
+        Label explanation = new Label(text("rolling.help"));
+        explanation.setWrapText(true);
+        var section = new javafx.scene.control.TitledPane(text("rolling.title"),
+            new VBox(8, rollingCheck, explanation, grid));
+        section.setExpanded(false);
+        return section;
     }
 
     /** The jobs this job depends on, how they gate it, and how old their success may be. */
@@ -890,6 +913,7 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private int countSelectedTargets() {
         ScheduledJob probe = new ScheduledJob();
         probe.setTargetConnectionIds(selectedConnectionIds);
+        probe.setTargetTagExpression(targetTagExpression.getText());
         probe.setTargetGroupNames(selectedGroupNames);
         try {
             return Math.max(1, new de.kortty.jobscheduler.JobSchedulerConnectionResolver(app).resolveTargets(probe).size());
@@ -1570,6 +1594,11 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
                 sessionJournalPane.setStatsText(null);
                 updateSessionJournalSectionTitle();
             }
+            targetTagExpression.clear();
+            rollingCheck.setSelected(false);
+            rollingBatchSize.getValueFactory().setValue(5);
+            rollingHealthCommand.clear();
+            rollingRollbackCommand.clear();
             // A job saved from an empty selection starts with the defaults, not the previous job's.
             notificationModel = JobNotificationFormModel.load(null, schedulerService.getWebhookTargets());
             syncNotificationControls();
@@ -1581,9 +1610,14 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         dependencyMaxAgeSpinner.getValueFactory().setValue(
             job.getDependencyMaxAgeMinutes() != null ? job.getDependencyMaxAgeMinutes() : 0);
         enabledCheck.setSelected(job.isEnabled());
+        rollingCheck.setSelected(job.isRollingExecution());
+        rollingBatchSize.getValueFactory().setValue(job.getRollingBatchSize());
+        rollingHealthCommand.setText(nonBlank(job.getRollingHealthCommand(), ""));
+        rollingRollbackCommand.setText(nonBlank(job.getRollingRollbackCommand(), ""));
         hostKeyVerificationDisabledCheck.setSelected(job.isHostKeyVerificationDisabled());
         selectedConnectionIds.clear();
         selectedConnectionIds.addAll(job.getTargetConnectionIds());
+        targetTagExpression.setText(nonBlank(job.getTargetTagExpression(), ""));
         selectedGroupNames.clear();
         selectedGroupNames.addAll(job.getTargetGroupNames());
         updateConnectionSummary();
@@ -1675,12 +1709,26 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
                 showError(text("error.saveJob"), text("dependencies.error.cycle"));
                 return;
             }
+            if (!targetTagExpression.getText().isBlank()) {
+                de.kortty.model.ConnectionTagFilter.compile(targetTagExpression.getText());
+            }
+            if (rollingCheck.isSelected() && (rollingHealthCommand.getText().isBlank()
+                    || (actionTypeCombo.getValue() != JobActionType.COMMAND
+                        && actionTypeCombo.getValue() != JobActionType.SNIPPET_SCRIPT))) {
+                showError(text("error.saveJob"), text("rolling.help"));
+                return;
+            }
+            selectedJob.setTargetTagExpression(targetTagExpression.getText());
             selectedJob.setName(nameField.getText());
             selectedJob.setDependsOnJobIds(dependencies);
             selectedJob.setDependencyMode(dependencyModeCombo.getValue());
             selectedJob.setDependencyMaxAgeMinutes(dependencyMaxAgeSpinner.getValue());
             selectedJob.setEnabled(enabledCheck.isSelected());
             selectedJob.setHostKeyVerificationDisabled(hostKeyVerificationDisabledCheck.isSelected());
+            selectedJob.setRollingExecution(rollingCheck.isSelected());
+            selectedJob.setRollingBatchSize(rollingBatchSize.getValue());
+            selectedJob.setRollingHealthCommand(rollingHealthCommand.getText());
+            selectedJob.setRollingRollbackCommand(rollingRollbackCommand.getText());
             selectedJob.setTargetConnectionIds(selectedConnectionIds);
             selectedJob.setTargetGroupNames(selectedGroupNames);
             selectedJob.setConnectionId(selectedGroupNames.isEmpty() && selectedConnectionIds.size() == 1
@@ -2317,6 +2365,9 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
                 ? text("target.group", selectedGroupNames.get(0))
                 : text("target.groups", selectedGroupNames.size()));
         }
+        if (!targetTagExpression.getText().isBlank()) {
+            parts.add(targetTagExpression.getText().strip());
+        }
         return parts.isEmpty() ? null : String.join(", ", parts);
     }
 
@@ -2333,6 +2384,16 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
                     }
                     targets.putIfAbsent(connection.getId(), connection);
                 }
+            }
+        }
+        if (!targetTagExpression.getText().isBlank()) {
+            try {
+                var matches = de.kortty.model.ConnectionTagFilter.compile(targetTagExpression.getText());
+                connections.stream().filter(matches)
+                    .filter(connection -> connection.getProtocol() == de.kortty.model.ConnectionProtocol.SSH_TCP)
+                    .forEach(connection -> targets.putIfAbsent(connection.getId(), connection));
+            } catch (IllegalArgumentException invalid) {
+                return List.of(); // Invalid input is rejected when saving.
             }
         }
         return new ArrayList<>(targets.values());

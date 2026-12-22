@@ -50,6 +50,14 @@ Schedule calculations use the local system time zone. If no fixed time and no in
 !!! note
     Scheduler jobs support saved SSH TCP connections only. Mosh targets are blocked as unsupported and the reason is written to the journal.
 
+### Rolling execution and dynamic targets
+
+Enter an optional **Dynamic SSH targets by tags** expression such as `production AND NOT maintenance`. It is evaluated at every run and adds matching saved SSH connections to the explicitly selected servers and groups. Newly matching targets still require host-key pins.
+
+Enable **Rolling execution** for a command or snippet job and provide a health-check command. The first target runs by itself, then up to 16 targets per batch run concurrently. A failed action or a nonzero health check stops subsequent batches. An optional rollback command runs on an individual failed target whose SSH session is still usable. The remaining targets are recorded as not started. The job reports failure even when rollback succeeds.
+
+For connections behind a bastion, first trust the bastion host key in the interactive Known Hosts store. The scheduler uses that pin without prompting and verifies the target against its separate scheduler pin. Rsync uses the same forwarded endpoint.
+
 ### Job Dependencies
 
 A job can depend on other jobs, for example *job3* may only run when *job1* and *job2* finished without errors. Open the collapsible **Dependencies** section on the **Job** tab, click **Add...** and select the predecessor jobs; **Remove** drops the selected ones. Jobs that would create a cycle (the job itself, or a job that already depends on it directly or indirectly) are not offered, and saving a cycle is refused. Click **Save** to keep the changes.

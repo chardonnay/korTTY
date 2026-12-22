@@ -47,6 +47,19 @@ public class JobSchedulerConnectionResolver {
                 targets.putIfAbsent(connection.getId(), connection);
             }
         }
+        if (job.getTargetTagExpression() != null) {
+            java.util.function.Predicate<ServerConnection> matches;
+            try {
+                matches = de.kortty.model.ConnectionTagFilter.compile(job.getTargetTagExpression());
+            } catch (IllegalArgumentException e) {
+                throw new JobBlockedException(e.getMessage());
+            }
+            for (ServerConnection connection : app.getConfigManager().getConnections()) {
+                if (matches.test(connection) && connection.getProtocol() == de.kortty.model.ConnectionProtocol.SSH_TCP) {
+                    targets.putIfAbsent(connection.getId(), resolveTeamworkConnectionAuth(connection));
+                }
+            }
+        }
         if (targets.isEmpty()) {
             throw new JobBlockedException("No server connection or server group is selected.");
         }

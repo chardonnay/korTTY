@@ -462,6 +462,16 @@ public class TerminalView extends BorderPane {
     // Optional listener called when timestamp gutter visibility is toggled (e.g. from context menu)
     private Runnable timestampToggleListener;
     private Runnable onReconnectRequested;
+    private final Map<SithTermFxWidget, SplitReconnect> splitReconnects = new java.util.IdentityHashMap<>();
+
+    private static final class SplitReconnect {
+        final TtyConnector lostConnector;
+        final PauseTransition timer = new PauseTransition();
+        int attempts;
+        boolean connecting;
+
+        SplitReconnect(TtyConnector connector) { lostConnector = connector; }
+    }
     private AiSelectionHandler aiSelectionHandler;
     private @Nullable AiRecentOutputHandler aiRecentOutputHandler;
     private java.util.function.BooleanSupplier menuBarHiddenSupplier;
@@ -829,6 +839,7 @@ public class TerminalView extends BorderPane {
         // The first pane is set up now (it was configured inside the constructor above): report the
         // rule set it starts with, if any.
         reportPendingHighlightActivations();
+        splitPane.setPreserveEndedPane(this::preserveDisconnectedSplit);
         splitPane.setOnLastWidgetSessionEnded(() -> { // Only the LAST pane's exit closes the tab (splits close just their pane)
             if (wasConnectionLost()) {
                 // The session ended because the transport died, not through a remote exit:
@@ -997,7 +1008,11 @@ public class TerminalView extends BorderPane {
             }
             javafx.scene.control.MenuItem reconnectItem = new javafx.scene.control.MenuItem(I18n.get("dashboard.reconnect"));
             reconnectItem.setOnAction(e -> {
-                if (onReconnectRequested != null) Platform.runLater(onReconnectRequested);
+                SplitReconnect reconnect = splitReconnects.get(widget);
+                if (reconnect != null) {
+                    reconnect.timer.stop();
+                    reconnectSplit(widget, reconnect);
+                } else if (onReconnectRequested != null) Platform.runLater(onReconnectRequested);
             });
             items.add(reconnectItem);
             items.add(new javafx.scene.control.SeparatorMenuItem());
@@ -1570,6 +1585,8 @@ public class TerminalView extends BorderPane {
     /** Called when a split pane is closed: stop its effect and release its per-pane state. */
     private void onPaneClosed(SithTermFxWidget widget) {
         TtyConnector closingConnector = widget != null ? unwrapTerminalEffectConnector(widget.getTtyConnector()) : null;
+        SplitReconnect reconnect = splitReconnects.remove(widget);
+        if (reconnect != null) reconnect.timer.stop();
         stopPaneJournal(widget);
         Platform.runLater(this::notifyPaneJournalStateChanged);
         cancelPastePacing(widget);
@@ -3162,6 +3179,117 @@ public class TerminalView extends BorderPane {
         // Denied by the organization's policy: a pane can leave, never join.
         include.setDisable(!multiExec.isMember(widget) && !multiExec.joinAllowed());
         return List.of(include);
+    }
+
+    /** Retains the exact widget and its scrollback when a split SSH transport is lost. */
+    private boolean preserveDisconnectedSplit(SithTermFxWidget widget) {
+        TtyConnector base = unwrapTerminalEffectConnector(widget.getTtyConnector());
+        if (cleanedUp || !(base instanceof SshTtyConnector ssh) || !ssh.wasConnectionLost()) return false;
+        if (splitReconnects.containsKey(widget)) return true;
+        SplitReconnect reconnect = new SplitReconnect(base);
+        splitReconnects.put(widget, reconnect);
+        reportTerminalDisconnected(base);
+        releaseAgentShortcutInputInterceptor(base);
+        if (base instanceof ObservableTtyConnector observable) {
+            var listener = terminalRecordingInputListeners.remove(observable);
+            if (listener != null) observable.removeInputActivityListener(listener);
+        }
+        JournalCapture capture = paneJournal(widget);
+        if (capture != null) capture.detach(base);
+        cancelPastePacing(widget);
+        MultiExecCoordinator.shared().forget(widget);
+        setCursorVisible(widget, false);
+        writeLocalMessageToTerminal(widget, I18n.get("terminal.pane.reconnectLost"));
+        scheduleSplitReconnect(widget, reconnect);
+        return true;
+    }
+
+    private void scheduleSplitReconnect(SithTermFxWidget widget, SplitReconnect reconnect) {
+        GlobalSettings global = readOrNull(TerminalView::readGlobalSettings);
+        if (global == null || !global.isAutoReconnectEnabled() || paneJournal(widget) != null) return;
+        reconnect.timer.setDuration(javafx.util.Duration.seconds(TerminalTab.autoReconnectDelaySeconds(reconnect.attempts++)));
+        reconnect.timer.setOnFinished(event -> reconnectSplit(widget, reconnect));
+        reconnect.timer.playFromStart();
+    }
+
+    private void reconnectSplit(SithTermFxWidget widget, SplitReconnect reconnect) {
+        if (cleanedUp || splitReconnects.get(widget) != reconnect || reconnect.connecting) return;
+        PaneOrigin origin = paneOrigins.resolve(widget, tabOrigin());
+        if (SplitConnectionPolicy.blockedTarget(origin.connection()).isPresent()
+                || (origin.temporaryKey() != null && !origin.temporaryKey().isValid())) {
+            writeLocalMessageToTerminal(widget, I18n.get("terminal.pane.reconnectSignIn"));
+            return;
+        }
+        reconnect.connecting = true;
+        Thread.startVirtualThread(() -> {
+            TtyConnector replacement = null;
+            boolean connected = false;
+            boolean permanentFailure = false;
+            try {
+                replacement = createConnectorForConnection(origin.connection(), origin.password());
+                connected = connectConnector(replacement);
+            } catch (SshTtyConnector.AuthenticationException | de.kortty.policy.PolicyRestrictionException e) {
+                permanentFailure = true;
+            } catch (Exception e) {
+                logger.debug("Split reconnect failed", e);
+            }
+            TtyConnector newConnector = replacement;
+            boolean success = connected;
+            boolean permanent = permanentFailure;
+            Platform.runLater(() -> {
+                reconnect.connecting = false;
+                if (cleanedUp || splitReconnects.get(widget) != reconnect
+                        || !splitPane.getAllWidgets().contains(widget)) {
+                    closeSplitReplacement(newConnector);
+                    return;
+                }
+                if (!success) {
+                    closeSplitReplacement(newConnector);
+                    if (permanent) writeLocalMessageToTerminal(widget, I18n.get("terminal.pane.reconnectSignIn"));
+                    else scheduleSplitReconnect(widget, reconnect);
+                    return;
+                }
+                splitReconnects.remove(widget);
+                MultiExecCoordinator.shared().register(widget, () -> splitPane);
+                if (widget == terminalWidget) {
+                    ttyConnector = newConnector;
+                    monitorPrimaryConnector(newConnector);
+                    startLogger();
+                    startSessionJournal();
+                } else if (newConnector instanceof ObservableTtyConnector observable) {
+                    if (paneJournal(widget) != null) startAutomaticPaneJournal(widget, observable, false);
+                }
+                closeSplitReplacement(reconnect.lostConnector);
+                shellTitles.paneReset(widget);
+                widget.setTtyConnector(decorateTerminalConnector(widget, newConnector));
+                widget.start();
+                applyCursorShape(widget);
+                setCursorVisible(widget, true);
+                if (widget == terminalWidget) startTunnelsAfterConnect(newConnector);
+                firePaneSessionChanged();
+            });
+        });
+    }
+
+    private void closeSplitReplacement(TtyConnector connector) {
+        if (connector != null) {
+            reportTerminalDisconnected(connector);
+            Thread.startVirtualThread(connector::close);
+        }
+    }
+
+    private void monitorPrimaryConnector(TtyConnector monitoredConnector) {
+        setConnectorDisconnectListener(monitoredConnector, (reason, wasError) -> {
+            if (monitoredConnector != ttyConnector) return;
+            stopLogger();
+            JournalCapture capture = paneJournal(terminalWidget);
+            if (capture != null) capture.detach(monitoredConnector);
+            if (wasError && splitPane != null && splitPane.getWidgetCount() > 1
+                    && monitoredConnector instanceof SshTtyConnector ssh && ssh.wasConnectionLost()) {
+                return; // the split-specific session-ended callback retains and reconnects the pane
+            }
+            if (externalDisconnectListener != null) externalDisconnectListener.onDisconnect(reason, wasError);
+        });
     }
 
     /**
@@ -4762,18 +4890,9 @@ public class TerminalView extends BorderPane {
         }
     }
 
-    /**
-     * Shows or hides the cursor across all terminal widgets (primary + splits).
-     * Call from JavaFX Application Thread.
-     */
-    public void setAllCursorsVisible(boolean visible) {
-        if (splitPane != null) {
-            for (SithTermFxWidget w : splitPane.getAllWidgets()) {
-                setCursorVisible(w, visible);
-            }
-        } else {
-            setCursorVisible(terminalWidget, visible);
-        }
+    /** Changes the primary pane cursor without affecting independently connected split panes. FX thread. */
+    public void setPrimaryCursorVisible(boolean visible) {
+        setCursorVisible(terminalWidget, visible);
     }
 
     private void setupWidgetEventHandlers(SithTermFxWidget widget) {
@@ -8536,7 +8655,7 @@ public class TerminalView extends BorderPane {
             // Clear terminal before first attempt
             clearTerminal();
             if (retryCount == 1) {
-                showMessage(I18n.get("terminal.connecting"));
+                showPrimaryConnectionMessage(I18n.get("terminal.connecting"));
             }
 
             while (attempt < retryCount && !connected && !authenticationFailed && !configurationRefused) {
@@ -8562,7 +8681,7 @@ public class TerminalView extends BorderPane {
                     // Clear terminal before each retry attempt
                     if (attempt > 1) {
                         clearTerminal();
-                        showMessage(I18n.get("terminal.connectionAttempt", attempt, retryCount));
+                        showPrimaryConnectionMessage(I18n.get("terminal.connectionAttempt", attempt, retryCount));
                     }
                     
                     // Enterprise server policy, before anything is contacted. The tab passed the
@@ -8592,27 +8711,7 @@ public class TerminalView extends BorderPane {
                     // Register disconnect listener. It captures the connector it was registered
                     // for: a reconnect (or tab close) replaces/clears the connector, and the old
                     // session's teardown events must not repaint the tab as disconnected.
-                    setConnectorDisconnectListener(monitoredConnector, (reason, wasError) -> {
-                        if (monitoredConnector != ttyConnector) {
-                            logger.info("Ignoring disconnect from replaced session: {} (wasError={})",
-                                reason, wasError);
-                            return;
-                        }
-                        logger.info("Disconnect event: {} (wasError={})", reason, wasError);
-
-                        // Stop logger if running
-                        stopLogger();
-                        // The journal itself stays open across disconnect/reconnect; only the
-                        // listener on the dying connector is released.
-                        JournalCapture capture = paneJournal(terminalWidget);
-                        if (capture != null) {
-                            capture.detach(monitoredConnector);
-                        }
-
-                        if (externalDisconnectListener != null) {
-                            externalDisconnectListener.onDisconnect(reason, wasError);
-                        }
-                    });
+                    monitorPrimaryConnector(monitoredConnector);
                     
                     // Connect based on selected protocol
                     connected = connectConnector(monitoredConnector);
@@ -8689,9 +8788,9 @@ public class TerminalView extends BorderPane {
                                    attempt, retryCount, connection.getDisplayName());
 
                         // Show failure message
-                        showMessage(I18n.get("terminal.attemptFailed", attempt));
+                        showPrimaryConnectionMessage(I18n.get("terminal.attemptFailed", attempt));
                         if (reason != null) {
-                            showMessage(reason);
+                            showPrimaryConnectionMessage(reason);
                         }
                         
                         // Wait a bit before retry (except on last attempt)
@@ -8713,7 +8812,7 @@ public class TerminalView extends BorderPane {
                         connection.getDisplayName(), e.getMessage());
 
                     clearTerminal();
-                    showMessage(e.getMessage());
+                    showPrimaryConnectionMessage(e.getMessage());
                 } catch (SshTtyConnector.ConnectionConfigurationException e) {
                     // The connection's own setup cannot work (e.g. the jump server password needs
                     // the locked vault): retrying cannot change the outcome. Must precede the
@@ -8725,7 +8824,7 @@ public class TerminalView extends BorderPane {
                             connection.getHost(), connection.getPort(), e.getMessage());
 
                     clearTerminal();
-                    showMessage(e.getMessage());
+                    showPrimaryConnectionMessage(e.getMessage());
                 } catch (SshTtyConnector.AuthenticationException e) {
                     // Authentication failed - do NOT retry
                     authenticationFailed = true;
@@ -8735,16 +8834,16 @@ public class TerminalView extends BorderPane {
                     
                     // Show clear error message
                     clearTerminal();
-                    showMessage(I18n.get("terminal.authFailed"));
+                    showPrimaryConnectionMessage(I18n.get("terminal.authFailed"));
                     if (connection.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY) {
-                        showMessage("");
-                        showMessage(I18n.get("terminal.possibleCauses"));
-                        showMessage("  - " + I18n.get("terminal.noSSHKeySelected"));
-                        showMessage("  - " + I18n.get("terminal.sshKeyNotAuthorized"));
-                        showMessage("  - " + I18n.get("terminal.wrongUsername"));
+                        showPrimaryConnectionMessage("");
+                        showPrimaryConnectionMessage(I18n.get("terminal.possibleCauses"));
+                        showPrimaryConnectionMessage("  - " + I18n.get("terminal.noSSHKeySelected"));
+                        showPrimaryConnectionMessage("  - " + I18n.get("terminal.sshKeyNotAuthorized"));
+                        showPrimaryConnectionMessage("  - " + I18n.get("terminal.wrongUsername"));
                     }
-                    showMessage("");
-                    showMessage(I18n.get("error.title") + ": " + e.getMessage());
+                    showPrimaryConnectionMessage("");
+                    showPrimaryConnectionMessage(I18n.get("error.title") + ": " + e.getMessage());
 
                 } catch (IllegalStateException e) {
                     // Deterministic configuration/environment refusal (e.g. Mosh with a jump
@@ -8759,7 +8858,7 @@ public class TerminalView extends BorderPane {
                             connection.getHost(), connection.getPort(), e.getMessage());
 
                     clearTerminal();
-                    showMessage(e.getMessage());
+                    showPrimaryConnectionMessage(e.getMessage());
                 } catch (de.kortty.policy.PolicyRestrictionException e) {
                     // The organization's policy refuses this connection (e.g. its server or jump
                     // server is blocked): no retry or automatic reconnect can change that.
@@ -8770,15 +8869,15 @@ public class TerminalView extends BorderPane {
                             connection.getHost(), connection.getPort(), e.getMessage());
 
                     clearTerminal();
-                    showMessage(e.getMessage());
-                    showMessage(de.kortty.policy.PolicyUiSupport.managedByOrganizationText());
+                    showPrimaryConnectionMessage(e.getMessage());
+                    showPrimaryConnectionMessage(de.kortty.policy.PolicyUiSupport.managedByOrganizationText());
                 } catch (Exception e) {
                     lastError = I18n.get("terminal.connectionFailed") + ": " + e.getMessage();
                     logger.error("Failed to start terminal session (attempt {}/{}): {}", 
                                 attempt, retryCount, e.getMessage(), e);
                     
                     // Show failure message
-                    showMessage(I18n.get("terminal.attemptFailed", attempt) + ": " + e.getMessage());
+                    showPrimaryConnectionMessage(I18n.get("terminal.attemptFailed", attempt) + ": " + e.getMessage());
                     
                     // Wait before retry (except on last attempt)
                     if (attempt < retryCount && !authenticationFailed) {
@@ -8796,13 +8895,13 @@ public class TerminalView extends BorderPane {
             if (!authenticationFailed && !configurationRefused) {
                 clearTerminal();
                 if (retryCount > 1) {
-                    showMessage(I18n.get("terminal.allAttemptsFailed", attempt));
+                    showPrimaryConnectionMessage(I18n.get("terminal.allAttemptsFailed", attempt));
                 } else {
-                    showMessage(I18n.get("terminal.connectionFailed"));
+                    showPrimaryConnectionMessage(I18n.get("terminal.connectionFailed"));
                 }
-                showMessage(I18n.get("terminal.timeout", connection.getConnectionTimeoutSeconds()));
+                showPrimaryConnectionMessage(I18n.get("terminal.timeout", connection.getConnectionTimeoutSeconds()));
                 String finalError = lastError != null && !lastError.isEmpty() ? lastError : I18n.get("terminal.unknownError");
-                showMessage(finalError);
+                showPrimaryConnectionMessage(finalError);
             }
             logger.error("All connection attempts failed for {}", connection.getDisplayName());
             // Record permanence before notifying, so the listener's auto-reconnect check sees it.
@@ -9355,9 +9454,12 @@ public class TerminalView extends BorderPane {
         });
     }
     
-    /**
-     * Shows a message in the terminal (on new line).
-     */
+    /** Connection progress and errors belong to the primary pane even if a sibling has focus. */
+    private void showPrimaryConnectionMessage(String message) {
+        Platform.runLater(() -> showMessageInPane(terminalWidget, message));
+    }
+
+    /** Shows a message in the terminal (on new line). */
     public void showMessage(String message) {
         Platform.runLater(() -> {
             SithTermFxWidget targetWidget = splitPane != null ? splitPane.getFocusedWidget() : terminalWidget;
@@ -9552,6 +9654,8 @@ public class TerminalView extends BorderPane {
     public void cleanup() {
         // A split layout still being restored stops before its next pane and attaches nothing more.
         cleanedUp = true;
+        splitReconnects.values().forEach(reconnect -> reconnect.timer.stop());
+        splitReconnects.clear();
         disposeRemoteSidebar();
         onSessionStateChanged = null;
         paneWorkingDirectories.clear();
@@ -10905,6 +11009,72 @@ public class TerminalView extends BorderPane {
         worker.start();
     }
 
+    /** Opens the other members of a newly opened group tab independently, then lays out the successful panes. */
+    void openGroupSplitPanes(List<ConnectionAuthResolver.Resolution> members, MapGroupOpenRequest.Layout layout,
+                             Consumer<List<ServerConnection>> onOpened, Consumer<List<String>> onFailed) {
+        if (members.isEmpty() || splitPane == null || terminalWidget == null) return;
+        SithTermFxWidget first = terminalWidget;
+        List<ConnectionAuthResolver.Resolution> targets = List.copyOf(members);
+        Thread.startVirtualThread(() -> {
+            Map<Integer, PreparedSplitPane> prepared = new java.util.LinkedHashMap<>();
+            List<String> failed = new ArrayList<>();
+            List<ServerConnection> successful = new ArrayList<>();
+            try (var executor = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+                List<CompletableFuture<PreparedSplitPane>> futures = new ArrayList<>();
+                for (var auth : targets) {
+                    futures.add(CompletableFuture.supplyAsync(() -> {
+                        if (cleanedUp) return PreparedSplitPane.skipped(SplitLayoutRestorePlan.SkipReason.FAILED);
+                        PaneOrigin origin = new PaneOrigin(auth.connection(), auth.password(), auth.temporaryKey());
+                        return prepareSplitPane(origin, origin, null);
+                    }, executor));
+                }
+                List<String> ids = new ArrayList<>();
+                ids.add(connection.getId());
+                for (int i = 0; i < targets.size(); i++) {
+                    var auth = targets.get(i);
+                    PreparedSplitPane pane;
+                    try { pane = futures.get(i).join(); }
+                    catch (java.util.concurrent.CompletionException failure) {
+                        logger.warn("Group split connection could not be prepared", failure);
+                        pane = PreparedSplitPane.skipped(SplitLayoutRestorePlan.SkipReason.FAILED);
+                    }
+                    if (pane.connector() == null) {
+                        failed.add(auth.connection().getDisplayName());
+                    } else {
+                        prepared.put(ids.size(), pane);
+                        ids.add(auth.connection().getId());
+                    }
+                }
+                var plan = SplitLayoutRestorePlan.plan(MapGroupOpenRequest.splitState(ids, layout));
+                Map<Integer, SithTermFxWidget> opened = new java.util.HashMap<>();
+                opened.put(0, first);
+                for (var step : plan.steps()) {
+                    if (cleanedUp) break;
+                    SithTermFxWidget source = opened.get(step.sourceLeafId());
+                    if (source == null) continue;
+                    PreparedSplitPane candidate = prepared.remove(step.newLeafId());
+                    SithTermFxWidget pane = attachRestoredSplitPane(source, step.orientation(), candidate, null);
+                    if (pane != null) {
+                        opened.put(step.newLeafId(), pane);
+                        successful.add(candidate.ownOrigin().connection());
+                    } else failed.add(candidate.ownOrigin().connection().getDisplayName());
+                }
+                runOnFxThread(() -> finishSplitLayoutRestore(plan, opened, Map.of(), null));
+            } finally {
+                for (PreparedSplitPane remainder : prepared.values()) {
+                    failed.add(remainder.ownOrigin().connection().getDisplayName());
+                    discardRestoredSplitConnector(remainder.connector());
+                }
+                runOnFxThread(() -> {
+                    if (!cleanedUp) {
+                        onOpened.accept(List.copyOf(successful));
+                        onFailed.accept(List.copyOf(failed));
+                    }
+                });
+            }
+        });
+    }
+
     /**
      * A connected connector for one restored pane, or why there is none.
      *
@@ -10945,8 +11115,11 @@ public class TerminalView extends BorderPane {
             ownOrigin = new PaneOrigin(auth.connection(), auth.password(), auth.temporaryKey());
             origin = ownOrigin;
         }
-        // The policy again: the connection editor changes a saved connection in place, so the host or
-        // jump server may be a blocked one by now, and the tab's own passed it when the tab opened.
+        return prepareSplitPane(origin, ownOrigin, directory);
+    }
+
+    /** Prepares one independent pane using the same policy, isolation and connector path as a restore. */
+    private PreparedSplitPane prepareSplitPane(PaneOrigin origin, @Nullable PaneOrigin ownOrigin, @Nullable String directory) {
         if (SplitConnectionPolicy.blockedTarget(origin.connection()).isPresent()) {
             return PreparedSplitPane.skipped(SplitLayoutRestorePlan.SkipReason.BLOCKED);
         }

@@ -94,6 +94,7 @@ import de.kortty.persistence.importer.ConnectionImporter;
 import de.kortty.persistence.importer.MTPuTTYImporter;
 import de.kortty.persistence.importer.MobaXTermImporter;
 import de.kortty.persistence.importer.PuTTYCMImporter;
+import de.kortty.persistence.importer.OpenSshConfigImporter;
 import de.kortty.persistence.exporter.ConnectionExporter;
 import de.kortty.persistence.exporter.KorTTYExporter;
 import de.kortty.persistence.exporter.MTPuTTYExporter;
@@ -364,6 +365,7 @@ public class MainWindow {
     private IconToolbar iconToolbar;
     private final List<CheckMenuItem> iconToolbarMenuItems = new ArrayList<>();
     private final List<CheckMenuItem> connectionToolbarMenuItems = new ArrayList<>();
+    private final List<CheckMenuItem> beginnerToolbarMenuItems = new ArrayList<>();
     private static boolean iconToolbarSavePending;
     private static volatile Optional<String> gitBashCommand;
     private static final java.util.ArrayDeque<Runnable> iconToolbarSaveQueue = new java.util.ArrayDeque<>();
@@ -610,7 +612,7 @@ public class MainWindow {
         this.unifiedTitleBarEnabled = configureWindowChrome(stage, transparentWindowMode);
         
         // Initialize importers
-        this.importers = List.of(new MTPuTTYImporter(), new MobaXTermImporter(), new PuTTYCMImporter());
+        this.importers = List.of(new MTPuTTYImporter(), new MobaXTermImporter(), new PuTTYCMImporter(), new OpenSshConfigImporter());
         
         // Create UI components
         this.root = new BorderPane();
@@ -1375,6 +1377,7 @@ public class MainWindow {
             if (window.iconToolbar != null) window.iconToolbar.setDisable(saving);
             window.iconToolbarMenuItems.forEach(item -> item.setDisable(saving));
             window.connectionToolbarMenuItems.forEach(item -> item.setDisable(saving));
+            window.beginnerToolbarMenuItems.forEach(item -> item.setDisable(saving));
         }
     }
 
@@ -1384,6 +1387,7 @@ public class MainWindow {
             if (window.iconToolbar != null) window.iconToolbar.reload(value);
             window.iconToolbarMenuItems.forEach(item -> item.setSelected(value.isVisible()));
             window.connectionToolbarMenuItems.forEach(item -> item.setSelected(value.isConnectionsVisible()));
+            window.beginnerToolbarMenuItems.forEach(item -> item.setSelected(value.isBeginnerMode()));
         }
     }
 
@@ -2122,7 +2126,9 @@ public class MainWindow {
         MenuItem sessionProcesses = menuItem("menu.tools.sessionProcesses");
         sessionProcesses.setOnAction(e -> showSessionProcesses());
 
-        connectionsMenu.getItems().addAll(quickConnect, manageConnections, sessionProcesses,
+        MenuItem tunnelManager = menuItem("menu.connections.tunnelManager");
+        tunnelManager.setOnAction(event -> new TunnelManagerDialog(stage, app).show());
+        connectionsMenu.getItems().addAll(quickConnect, manageConnections, sessionProcesses, tunnelManager,
             new SeparatorMenuItem(), importConnections, exportConnections,
             new SeparatorMenuItem(), sftpClient, sftpHere,
             new SeparatorMenuItem(), sendBreak);
@@ -2501,6 +2507,12 @@ public class MainWindow {
             if (iconToolbar != null) iconToolbar.setConnectionsVisible(connectionToolbarItem.isSelected());
         });
         connectionToolbarMenuItems.add(connectionToolbarItem);
+        CheckMenuItem beginnerMode = checkMenuItem("menu.view.beginnerToolbar");
+        beginnerMode.setSelected(app.getGlobalSettingsManager().getSettings().getIconToolbar().isBeginnerMode());
+        beginnerMode.setOnAction(e -> {
+            if (iconToolbar != null) iconToolbar.setBeginnerMode(beginnerMode.isSelected());
+        });
+        beginnerToolbarMenuItems.add(beginnerMode);
 
         // File Browser submenu
         Menu fileBrowserMenu = new Menu(I18n.get("menu.view.fileBrowser"));
@@ -2705,7 +2717,7 @@ public class MainWindow {
         }
 
         viewMenu.getItems().addAll(commandPalette, snippetPalette, new SeparatorMenuItem(),
-            dashboardItem, timestampsItem, menuBarItem, toolbarItem, connectionToolbarItem, fileBrowserMenu, aiAgentPanelMenu,
+            dashboardItem, timestampsItem, menuBarItem, toolbarItem, connectionToolbarItem, beginnerMode, fileBrowserMenu, aiAgentPanelMenu,
             journalLivePanelMenu, codingAgentPanelMenu, remoteSidebarMenu,
             new SeparatorMenuItem(),
             zoomIn, zoomOut, resetZoom);
@@ -4380,9 +4392,64 @@ public class MainWindow {
         ConnectionManagerDialog dialog = new ConnectionManagerDialog(stage, app);
         dialog.setOnConnectionsSavedCallback(this::refreshAllTerminalTabsConnectionSettings);
         dialog.showAndWait().ifPresent(connection -> connectSavedConnection(connection, false, tab -> { }));
+        MapGroupOpenRequest group = dialog.getGroupOpenRequest();
+        if (group != null) openMapGroup(group);
         ServerConnection sftp = dialog.getSftpRequest();
         if (sftp != null) {
             openSFTPManagerForConnection(sftp, null);
+        }
+    }
+
+    /** Opens a selected map zone through the normal, interactive sign-in path. FX thread. */
+    void openMapGroup(MapGroupOpenRequest request) {
+        if (request.connections().isEmpty()) return;
+        if (request.layout() != MapGroupOpenRequest.Layout.TABS
+                && request.connections().size() > SplitLayoutRestorePlan.MAX_PANES) {
+            updateStatus(I18n.get("connectionManager.map.group.limit", SplitLayoutRestorePlan.MAX_PANES));
+            return;
+        }
+        if (request.layout() == MapGroupOpenRequest.Layout.TABS) {
+            List<String> skipped = new ArrayList<>();
+            for (ServerConnection member : request.connections()) {
+                if (connectSavedConnection(member, true, tab -> { }) != ConnectionAuthResolver.Status.READY)
+                    skipped.add(member.getDisplayName());
+            }
+            reportMapGroupFailures(request.title(), skipped);
+            return;
+        }
+        List<ConnectionAuthResolver.Resolution> ready = new ArrayList<>();
+        List<String> skipped = new ArrayList<>();
+        for (ServerConnection member : request.connections()) {
+            ConnectionAuthResolver.Resolution auth = resolveConnectionAuthInteractively(member);
+            if (auth.isReady()) ready.add(auth);
+            else skipped.add(member.getDisplayName());
+        }
+        while (!ready.isEmpty()) {
+            ConnectionAuthResolver.Resolution first = ready.removeFirst();
+            ServerConnection resolved = first.connection();
+            TerminalTab tab = openConnectionAndReturnTab(resolved, first.password(), null, null, first.temporaryKey(),
+                resolved.getTerminalEffectPluginId(), resolved.getTerminalEffectAnimationSpeed());
+            if (tab == null) {
+                skipped.add(resolved.getDisplayName());
+                continue;
+            }
+            recordConnectionUsage(resolved);
+            if (!ready.isEmpty()) {
+                tab.setCustomTitle(request.title());
+                tab.getTerminalView().openGroupSplitPanes(ready, request.layout(),
+                    opened -> opened.forEach(this::recordConnectionUsage), failed -> {
+                        skipped.addAll(failed);
+                        reportMapGroupFailures(request.title(), skipped);
+                    });
+            } else reportMapGroupFailures(request.title(), skipped);
+            return;
+        }
+        reportMapGroupFailures(request.title(), skipped);
+    }
+
+    private void reportMapGroupFailures(String title, List<String> skipped) {
+        if (!skipped.isEmpty()) {
+            updateStatus(I18n.get("connectionManager.map.group.skipped", title, String.join(", ", skipped)));
         }
     }
 
@@ -8917,9 +8984,22 @@ public class MainWindow {
      */
     private void restoreOrDeferSavedTab(SessionState sessionState, int index, Project project, WindowRestore restore) {
         if (!project.isAutoReconnect() && TabRestoreTriage.opensOverConnection(sessionState)) {
-            // TODO: Create read-only tab with history display only (no connection)
-            logger.info("Auto-reconnect disabled, skipping the {} tab at position {}",
-                    TabRestoreTriage.tabType(sessionState), index);
+            if (TabRestoreTriage.tabType(sessionState) == SessionState.TabType.TERMINAL) {
+                String title = sessionState.getTabTitle();
+                if (title == null || title.isBlank()) title = I18n.get("project.history.title");
+                var replay = new javafx.scene.control.TextArea(
+                    String.join("\n", RestoredHistoryReplay.sanitize(sessionState.getTerminalHistory())));
+                replay.setEditable(false);
+                replay.setWrapText(false);
+                replay.setStyle("-fx-font-family: monospace;");
+                javafx.scene.control.Label label = new javafx.scene.control.Label(I18n.get("project.history.readOnly"));
+                VBox content = new VBox(8, label, replay);
+                VBox.setVgrow(replay, javafx.scene.layout.Priority.ALWAYS);
+                Tab historyTab = new Tab(de.kortty.core.DisplayTextSanitizer.sanitize(title, 100)
+                    + " · " + I18n.get("project.history.title"), content);
+                tabPane.getTabs().add(historyTab);
+                restore.opened(historyTab, index);
+            }
             return;
         }
         TabRestoreTriage.Outcome outcome = classifySavedTab(sessionState);
@@ -9603,6 +9683,9 @@ public class MainWindow {
             List<String> extensions = new ArrayList<>();
             for (String ext : importer.getSupportedExtensions()) {
                 extensions.add("*." + ext);
+            }
+            if (importer instanceof OpenSshConfigImporter) {
+                extensions.add("config");
             }
             fileChooser.getExtensionFilters().add(
                     new FileChooser.ExtensionFilter(importer.getFileDescription(), extensions)

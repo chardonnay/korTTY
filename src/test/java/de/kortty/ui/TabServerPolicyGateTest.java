@@ -155,7 +155,9 @@ class TabServerPolicyGateTest {
             .that(connect.substring(generic)).contains("Thread.sleep(1000);");
         String refusal = connect.substring(handler, generic);
         assertThat(refusal).contains("configurationRefused = true;");
-        assertThat(refusal).contains("showMessage(e.getMessage());");
+        assertThat(refusal).contains("showPrimaryConnectionMessage(e.getMessage());");
+        assertThat(methodBody(source("TerminalView.java"), "private void showPrimaryConnectionMessage("))
+            .contains("showMessageInPane(terminalWidget, message)");
         assertThat(refusal).contains("PolicyUiSupport.managedByOrganizationText()");
         assertThat(connect).contains("while (attempt < retryCount && !connected && !authenticationFailed && !configurationRefused)");
         assertThat(connect).contains("lastConnectFailurePermanent = authenticationFailed || configurationRefused;");

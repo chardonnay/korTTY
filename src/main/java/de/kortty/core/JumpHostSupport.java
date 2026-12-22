@@ -83,7 +83,7 @@ public final class JumpHostSupport {
     public static boolean isActive(ServerConnection connection) {
         JumpServer jump = connection != null && !connection.isTelnet() ? connection.getJumpServer() : null;
         return jump != null && jump.isEnabled()
-            && jump.getHost() != null && !jump.getHost().isBlank();
+            && ((jump.getHost() != null && !jump.getHost().isBlank()) || !jump.getAdditionalHops().isEmpty());
     }
 
     /**
@@ -94,11 +94,13 @@ public final class JumpHostSupport {
         private final SshClient jumpClient;
         private final ClientSession jumpSession;
         private final SshdSocketAddress localEndpoint;
+        private final JumpTunnel previous;
 
-        private JumpTunnel(SshClient jumpClient, ClientSession jumpSession, SshdSocketAddress localEndpoint) {
+        private JumpTunnel(SshClient jumpClient, ClientSession jumpSession, SshdSocketAddress localEndpoint, JumpTunnel previous) {
             this.jumpClient = jumpClient;
             this.jumpSession = jumpSession;
             this.localEndpoint = localEndpoint;
+            this.previous = previous;
         }
 
         /** Loopback host the caller must connect to instead of the target host. */
@@ -127,6 +129,7 @@ public final class JumpHostSupport {
             } catch (Exception e) {
                 logger.debug("Stopping jump client failed", e);
             }
+            if (previous != null) previous.close();
         }
     }
 
@@ -167,43 +170,84 @@ public final class JumpHostSupport {
             Duration timeout,
             SshHostKeyTrustManager.ReplacePolicy replacePolicy) throws IOException {
 
-        JumpServer jump = connection.getJumpServer();
         if (!isActive(connection)) {
             throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION,
                 "Jump server is not configured for this connection.");
         }
-        String jumpUser = jump.getUsername();
-        if (jumpUser == null || jumpUser.isBlank()) {
-            throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION,
-                "Jump server username is missing.");
+        java.util.List<JumpServer> route = validatedRoute(connection);
+        java.util.List<HopAuth> auth = new java.util.ArrayList<>();
+        for (JumpServer hop : route) auth.add(prepareAuth(hop, masterPassword));
+        JumpTunnel previous = null;
+        try {
+            for (int i = 0; i < route.size(); i++) {
+                JumpServer hop = route.get(i);
+                String targetHost = i + 1 < route.size() ? route.get(i + 1).getHost() : connection.getHost();
+                int targetPort = i + 1 < route.size() ? route.get(i + 1).getPort() : connection.getPort();
+                previous = openHop(hop, auth.get(i), targetHost, targetPort, previous,
+                    trustManager, timeout, replacePolicy);
+            }
+            return previous;
+        } catch (IOException | RuntimeException failure) {
+            if (previous != null) previous.close();
+            throw failure;
         }
-        // Validate the credential configuration before opening any socket: an incomplete jump setup
-        // should fail fast, not after a connect attempt to the bastion.
-        boolean keyAuth = jump.getAuthMethod() == AuthMethod.PUBLIC_KEY;
-        if (keyAuth && (jump.getPrivateKeyPath() == null || jump.getPrivateKeyPath().isBlank())) {
-            throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION,
-                "Jump server is set to key authentication but no key file is configured.");
+    }
+
+    /** Validate every hop before any connection or worker is opened. */
+    static java.util.List<JumpServer> validatedRoute(ServerConnection connection) throws PermanentJumpFailure {
+        java.util.List<JumpServer> route = connection.getJumpServer().getRoute();
+        if (route.size() > JumpServer.MAX_HOPS) {
+            throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION, "Too many jump servers.");
         }
-        // The same goes for the password: it needs the vault, and a locked vault must not first
-        // contact the bastion (and show its host-key prompt) only to fail afterwards.
-        String jumpPassword = null;
-        if (!keyAuth) {
-            jumpPassword = decryptJumpPassword(jump, masterPassword);
-            if (jumpPassword == null || jumpPassword.isEmpty()) {
-                throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CREDENTIALS,
-                    "Jump server password is not available. Store it in the connection settings, "
-                        + "or unlock the master password vault.");
+        java.util.Set<String> endpoints = new java.util.HashSet<>();
+        if (connection.getHost() == null || connection.getHost().isBlank()) throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION, "Target host is missing.");
+        endpoints.add(connection.getHost().toLowerCase(java.util.Locale.ROOT) + ":" + connection.getPort());
+        for (int i = 0; i < route.size(); i++) {
+            JumpServer hop = route.get(i);
+            if (hop.getHost() == null || hop.getHost().isBlank() || hop.getUsername() == null
+                    || hop.getUsername().isBlank() || hop.getPort() < 1 || hop.getPort() > 65535
+                    || (i != 0 && !hop.getAdditionalHops().isEmpty())) {
+                throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION,
+                    "Jump server username, host or port is invalid, or the route is nested.");
+            }
+            if (!endpoints.add(hop.getHost().toLowerCase(java.util.Locale.ROOT) + ":" + hop.getPort())) {
+                throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION, "Jump route repeats an endpoint.");
             }
         }
+        return route;
+    }
 
+    record HopAuth(java.util.List<java.security.KeyPair> keys, String password, String agent) {}
+
+    static HopAuth prepareAuth(JumpServer jump, char[] masterPassword) throws PermanentJumpFailure {
+        if (jump.getAuthMethod() == AuthMethod.PUBLIC_KEY) {
+            if (SystemSshAgent.isAgent(jump.getPrivateKeyPath())) return new HopAuth(java.util.List.of(), null, jump.getPrivateKeyPath());
+            return new HopAuth(loadJumpKeyPairs(jump, masterPassword), null, null);
+        }
+        String password = decryptJumpPassword(jump, masterPassword);
+        if (password == null || password.isEmpty()) {
+            throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CREDENTIALS,
+                "Jump server password is not available. Store it in the connection settings, or unlock the master password vault.");
+        }
+        return new HopAuth(java.util.List.of(), password, null);
+    }
+
+    private static JumpTunnel openHop(JumpServer jump, HopAuth auth, String targetHost, int targetPort,
+            JumpTunnel previous, SshHostKeyTrustManager trustManager, Duration timeout,
+            SshHostKeyTrustManager.ReplacePolicy replacePolicy) throws IOException {
         // The bastion's key is pinned under its own endpoint, with the same TOFU prompt as any
         // other host. A synthetic ServerConnection carries just host+port to the shared verifier.
         ServerConnection jumpEndpoint = new ServerConnection();
         jumpEndpoint.setHost(jump.getHost());
         jumpEndpoint.setPort(jump.getPort());
 
-        SshClient jumpClient = SshClient.setUpDefaultClient();
+        SshClient jumpClient = SshTransport.newClient();
         jumpClient.setKeyIdentityProvider(null);
+        SystemSshAgent.configure(jumpClient, auth.agent());
+        jumpClient.setUserAuthFactories(java.util.List.of(jump.getAuthMethod() == AuthMethod.PUBLIC_KEY
+            ? new org.apache.sshd.client.auth.pubkey.UserAuthPublicKeyFactory()
+            : new org.apache.sshd.client.auth.password.UserAuthPasswordFactory()));
+        jumpClient.setHostConfigEntryResolver(org.apache.sshd.client.config.hosts.HostConfigEntryResolver.EMPTY);
         SshHostKeyTrustManager.ConnectionVerifier verifier =
             trustManager.verifierFor(jumpEndpoint, HostKeyCheckMode.STRICT, replacePolicy);
         jumpClient.setServerKeyVerifier(verifier);
@@ -212,27 +256,16 @@ public final class JumpHostSupport {
         ClientSession jumpSession = null;
         try {
             jumpSession = jumpClient
-                .connect(jumpUser, jump.getHost(), jump.getPort())
+                .connect(jump.getUsername(), previous == null ? jump.getHost() : previous.localHost(),
+                    previous == null ? jump.getPort() : previous.localPort())
                 .verify(timeout)
                 .getSession();
             jumpSession.setKeyIdentityProvider(null);
 
-            if (keyAuth) {
-                // Presence already validated before connect; re-read the path here.
-                String keyPath = jump.getPrivateKeyPath();
-                // Passphrase-protected keys are not supported for the hop: the jump model stores
-                // no passphrase, and prompting mid-connect would block the connection thread.
-                FileKeyPairProvider keyProvider = new FileKeyPairProvider(Path.of(keyPath));
-                try {
-                    keyProvider.loadKeys(jumpSession).forEach(jumpSession::addPublicKeyIdentity);
-                } catch (Exception e) {
-                    throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION,
-                        "Jump server key could not be loaded (passphrase-protected keys are not supported for the hop): "
-                            + e.getMessage(), e);
-                }
+            if (jump.getAuthMethod() == AuthMethod.PUBLIC_KEY) {
+                auth.keys().forEach(jumpSession::addPublicKeyIdentity);
             } else {
-                // Resolved and checked before connecting.
-                jumpSession.addPasswordIdentity(jumpPassword);
+                jumpSession.addPasswordIdentity(auth.password());
             }
 
             jumpSession.auth().verify(timeout);
@@ -241,10 +274,10 @@ public final class JumpHostSupport {
             // caller's own host-key verifier still pins the target under its real name.
             SshdSocketAddress local = jumpSession.startLocalPortForwarding(
                 new SshdSocketAddress("127.0.0.1", 0),
-                new SshdSocketAddress(connection.getHost(), connection.getPort()));
+                new SshdSocketAddress(targetHost, targetPort));
             logger.info("Jump tunnel established via {}:{} -> {}:{} (local {})",
-                jump.getHost(), jump.getPort(), connection.getHost(), connection.getPort(), local);
-            return new JumpTunnel(jumpClient, jumpSession, local);
+                jump.getHost(), jump.getPort(), targetHost, targetPort, local);
+            return new JumpTunnel(jumpClient, jumpSession, local, previous);
         } catch (IOException e) {
             closeQuietly(jumpClient, jumpSession);
             if (verifier.wasRejected()) {
@@ -266,21 +299,40 @@ public final class JumpHostSupport {
         return decryptJumpPassword(jump, masterPassword);
     }
 
-    /** The jump server's key pairs from its key file (no passphrase, as for a direct hop). */
-    static java.util.List<java.security.KeyPair> loadJumpKeyPairs(JumpServer jump) throws PermanentJumpFailure {
+    /** The jump server's key pairs are loaded in the vault-owning process. */
+    static java.util.List<java.security.KeyPair> loadJumpKeyPairs(JumpServer jump, char[] masterPassword)
+            throws PermanentJumpFailure {
         String keyPath = jump.getPrivateKeyPath();
         if (keyPath == null || keyPath.isBlank()) {
             throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION,
                 "Jump server is set to key authentication but no key file is configured.");
         }
+        String encrypted = jump.getEncryptedKeyPassphrase();
+        String passphrase = null;
+        if (encrypted != null && !encrypted.isBlank()) {
+            if (masterPassword == null) {
+                throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CREDENTIALS,
+                    "Master password vault is locked; the jump server key passphrase cannot be decrypted.");
+            }
+            try {
+                passphrase = new EncryptionService().decryptPassword(encrypted, masterPassword);
+            } catch (Exception e) {
+                throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CREDENTIALS,
+                    "Stored jump server key passphrase could not be decrypted.", e);
+            }
+        }
         try {
             java.util.List<java.security.KeyPair> keys = new java.util.ArrayList<>();
-            new FileKeyPairProvider(Path.of(keyPath)).loadKeys(null).forEach(keys::add);
+            FileKeyPairProvider provider = new FileKeyPairProvider(Path.of(keyPath));
+            if (passphrase != null) {
+                provider.setPasswordFinder(org.apache.sshd.common.config.keys.FilePasswordProvider.of(passphrase));
+            }
+            provider.loadKeys(null).forEach(keys::add);
+            if (keys.isEmpty()) throw new IOException("No keys found.");
             return keys;
         } catch (Exception e) {
             throw new PermanentJumpFailure(PermanentJumpFailure.Kind.CONFIGURATION,
-                "Jump server key could not be loaded (passphrase-protected keys are not supported for the hop): "
-                    + e.getMessage(), e);
+                "Jump server key could not be loaded. Check the key file and its passphrase.", e);
         }
     }
 

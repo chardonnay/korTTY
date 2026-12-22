@@ -141,6 +141,10 @@ Um einen anderen Tunnel zu verwenden, erstellen Sie Ihre eigene Verbindung zum s
 
 Ein Administrator kann alle Tunnel mit `allow-port-forwarding = false` in der [Unternehmensrichtlinie](../reference/enterprise-policy.md) verbieten. Die Statusleiste sagt dann, dass Tunnel von Ihrer Organisation deaktiviert sind.
 
+## Eigentlicher Tunnelverwalter
+
+Öffnen Sie **Verbindungen → SSH-Tunnelmanager…**, wählen Sie einen gespeicherten SSH-Verbindungskontext mit vordefinierten Tunnels und klicken Sie auf **Tunnel starten**. Überprüfen Sie die Höreradressen und bestätigen Sie die Einstellungen. Das modlose Fenster pflegt seine eigene SSH-Sitzung, zeigt jeden Vorwärtsstatus an und versucht, nach einem Transportverlust erneut zu verbinden. Klicken Sie auf **Tunnel stoppen** oder schließen Sie den Manager, um die Hörer freizugeben. Verbindungen, deren Route, Tunnelkonfiguration oder Richtlinie geändert wurde, müssen erneut genehmigt werden.
+
 ## Tunnel verwalten
 
 - **Aktivieren/Deaktivieren:** Schalten Sie **Tunnel aktivieren** an einem Tunnel oder **SSH-Tunnel aktivieren** für alle, um Tunnel zu aktivieren oder zu deaktivieren, ohne die Konfiguration zu entfernen.

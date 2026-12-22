@@ -130,7 +130,7 @@ When **Auto-Reconnect** is enabled, KorTTY automatically:
 - Reopens each SFTP Manager tab at the local and remote folders it showed when the project was saved
 - Selects the active tab of each window and shows or hides its dashboard as saved
 
-If **Auto-Reconnect** is disabled, terminal tabs are not restored: opening the project opens the saved windows at their position and size and reopens local file editor and image viewer tabs, while terminal, SFTP and remote file tabs are skipped. Open those connections again from the Connection Manager.
+If **Auto-Reconnect** is disabled, terminal tabs show their saved output in read-only tabs with no network connection. Opening the project also opens the saved windows at their position and size and reopens local file editor and image viewer tabs, while SFTP and remote file tabs are skipped. Open those connections again from the Connection Manager.
 
 ### Tabs that wait for you
 

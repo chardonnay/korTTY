@@ -90,16 +90,20 @@ class SplitLayoutRestoreWiringTest {
 
     @Test
     void aRestoredPaneNeverAsksAndPassesThePolicy() throws IOException {
-        String prepare = methodBody(read(TERMINAL_VIEW), "private PreparedSplitPane prepareRestoredSplitPane(");
+        String view = read(TERMINAL_VIEW);
+        String restore = methodBody(view, "private PreparedSplitPane prepareRestoredSplitPane(");
+        String prepare = methodBody(view, "private PreparedSplitPane prepareSplitPane(");
 
-        assertThat(prepare).contains("ConnectionAuthResolver.NO_PROMPTS");
-        assertThat(prepare).contains(".resolveById(connectionId, false)");
+        assertThat(restore).contains("ConnectionAuthResolver.NO_PROMPTS");
+        assertThat(restore).contains(".resolveById(connectionId, false)");
+        assertThat(restore).contains("return prepareSplitPane(origin, ownOrigin, directory);");
         assertThat(prepare).contains("SplitConnectionPolicy.blockedTarget(origin.connection())");
         assertThat(prepare).contains("!origin.temporaryKey().isValid()");
         assertWithMessage("the tab's access-reason memory is set by createConnectorForConnection")
             .that(prepare).contains("createConnectorForConnection(origin.connection(), origin.password())");
         assertThat(prepare).contains("connectConnector(connector)");
         for (String modal : new String[] {"connectingStage", "showAndWait", "Alert", "showBlockedServerDialog"}) {
+            assertWithMessage("a restore shows no dialog of its own: " + modal).that(restore).doesNotContain(modal);
             assertWithMessage("a restore shows no dialog of its own: " + modal).that(prepare).doesNotContain(modal);
         }
     }

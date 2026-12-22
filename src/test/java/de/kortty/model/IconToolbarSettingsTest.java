@@ -314,4 +314,17 @@ public class IconToolbarSettingsTest {
         context.createMarshaller().marshal(settings, output);
         return (GlobalSettings) context.createUnmarshaller().unmarshal(new StringReader(output.toString()));
     }
+    @Test
+    void beginnerModeKeepsTheCustomizedFullLayout() {
+        var toolbar = IconToolbarSettings.defaults(false);
+        var original = toolbar.entries().stream().map(Entry::target).toList();
+        toolbar.setBeginnerMode(true);
+        assertThat(toolbar.displayedEntries().stream().map(Entry::target).toList())
+            .containsAtLeast("menu.file.newTab", "menu.connections.manage", "menu.connections.sftpClient");
+        assertThat(toolbar.displayedEntries().stream().map(Entry::target).toList()).doesNotContain("menu.tools.aiManager");
+        var copy = new IconToolbarSettings(toolbar);
+        assertThat(copy.isBeginnerMode()).isTrue();
+        copy.setBeginnerMode(false);
+        assertThat(copy.displayedEntries().stream().map(Entry::target).toList()).containsExactlyElementsIn(original).inOrder();
+    }
 }

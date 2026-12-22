@@ -37,12 +37,25 @@ public final class SwarmTargetPickerDialog extends ThemeAwareDialog<SwarmTargetP
         CheckBox includeLocal = new CheckBox(I18n.get("ai.swarm.target.includeLocal"));
         includeLocal.setSelected(includeLocalDefault);
 
-        VBox box = new VBox(10, tree, includeLocal);
+        javafx.scene.control.TextField tags = new javafx.scene.control.TextField();
+        tags.setPromptText(I18n.get("connectionTagFilter.prompt"));
+        javafx.scene.control.Label error = new javafx.scene.control.Label();
+        VBox box = new VBox(10, tags, error, tree, includeLocal);
         VBox.setVgrow(tree, javafx.scene.layout.Priority.ALWAYS);
         getDialogPane().setContent(box);
         getDialogPane().getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
         getDialogPane().setPrefSize(480, 540);
 
+        tags.textProperty().addListener((observable, old, value) -> {
+            boolean valid = true;
+            try {
+                if (!value.isBlank()) de.kortty.model.ConnectionTagFilter.compile(value);
+            } catch (IllegalArgumentException invalid) {
+                valid = false;
+            }
+            error.setText(valid ? "" : I18n.get("connectionTagFilter.invalid"));
+            getDialogPane().lookupButton(ButtonType.OK).setDisable(!valid);
+        });
         setResultConverter(button -> {
             if (button != ButtonType.OK) {
                 return null;
@@ -64,6 +77,10 @@ public final class SwarmTargetPickerDialog extends ThemeAwareDialog<SwarmTargetP
                         byId.put(connection.getId(), connection);
                     }
                 }
+            }
+            if (!tags.getText().isBlank()) {
+                var matches = de.kortty.model.ConnectionTagFilter.compile(tags.getText());
+                allConnections.stream().filter(matches).forEach(connection -> byId.put(connection.getId(), connection));
             }
             return new Selection(new ArrayList<>(byId.values()), selectedGroups, includeLocal.isSelected());
         });

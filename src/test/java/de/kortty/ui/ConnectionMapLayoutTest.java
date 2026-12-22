@@ -80,6 +80,18 @@ class ConnectionMapLayoutTest {
     }
 
     @Test
+    void multiHopRouteIsDrawnInOrder() {
+        var result = ConnectionMapLayout.layout(List.of(
+            entry("gateway", "Infrastructure", "gate.example", 22),
+            new ConnectionMapLayout.Entry("db", "Production", "db.example", 22, "gate.example", 22, null,
+                List.of(new ConnectionMapLayout.Hop("internal-gate.example", 2222)))), 1400);
+        assertThat(result.edges()).containsExactly(
+            new ConnectionMapLayout.Edge(ConnectionMapLayout.ME, "gateway", ConnectionMapLayout.EdgeKind.JUMP, null),
+            new ConnectionMapLayout.Edge("gateway", "jump:internal-gate.example:2222", ConnectionMapLayout.EdgeKind.JUMP, null),
+            new ConnectionMapLayout.Edge("jump:internal-gate.example:2222", "db", ConnectionMapLayout.EdgeKind.JUMP, null));
+    }
+
+    @Test
     void aTunnelRunsFromThisComputerWithItsDescription() {
         var result = ConnectionMapLayout.layout(List.of(new ConnectionMapLayout.Entry(
             "db", "Production", "db-01.prod.example", 22, null, 0, "L 15432 → localhost:5432")), 1400);

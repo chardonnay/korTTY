@@ -76,6 +76,9 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
     /** The theme's text colour, which the toolbar's glyph contours follow. */
     private final Label themeText = new Label();
     private final ConnectionMapView mapView = new ConnectionMapView();
+    private MapGroupOpenRequest groupOpenRequest;
+
+    MapGroupOpenRequest getGroupOpenRequest() { return groupOpenRequest; }
     private final ConnectionInspectorPane inspector = new ConnectionInspectorPane();
     private HBox teamworkAuthBar;
     private ToggleButton listViewButton;
@@ -352,6 +355,11 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
         centerHeader.setAlignment(Pos.CENTER_LEFT);
         centerHeader.getStyleClass().add("cm-center-header");
         mapView.setOnSelect(this::selectFromMap);
+        mapView.setOnGroupSelect(members -> getActiveTreeView().selectConnections(members));
+        mapView.setOnGroupOpen(request -> {
+            groupOpenRequest = request;
+            close();
+        });
         mapView.setPdfScope(this::scopeTitle);
         mapView.setOnOpen(connection -> {
             setResult(connection);
@@ -385,6 +393,8 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
             setResult(null);
             close();
         });
+        inspector.setOnDiagnose(connection -> new SshDiagnosticsDialog(childOwner(), app, connection, false).show());
+        inspector.setOnMonitor(connection -> new SshDiagnosticsDialog(childOwner(), app, connection, true).show());
         inspector.setOnDuplicate(connection -> duplicateConnection());
         inspector.setOnToggleFavorite(connection -> toggleFavorites(List.of(connection)));
         inspector.setOnRename(this::renameConnection);
@@ -577,6 +587,13 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
             return null;
         }
         String searchText = text.trim();
+        if (searchText.regionMatches(true, 0, "tag:", 0, 4)) {
+            try {
+                return de.kortty.model.ConnectionTagFilter.compile(searchText.substring(4));
+            } catch (IllegalArgumentException invalid) {
+                return connection -> false;
+            }
+        }
         Pattern pattern = null;
         if (searchText.contains("*")) {
             StringBuilder regex = new StringBuilder();
@@ -619,7 +636,7 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
                 yield connection -> connection.getGroup() != null
                     && (new GroupPath(connection.getGroup()).equals(folder) || new GroupPath(connection.getGroup()).isChildOf(folder));
             }
-            case TAG -> connection -> value.equalsIgnoreCase(connection.getTag());
+            case TAG -> connection -> connection.getTags().stream().anyMatch(value::equalsIgnoreCase);
             default -> null;
         };
     }
@@ -782,6 +799,8 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
             return I18n.get("connectionManager.inspector.auth.team");
         }
         if (connection.getAuthMethod() == de.kortty.model.AuthMethod.PUBLIC_KEY) {
+            if (de.kortty.core.SystemSshAgent.isAgent(connection.getPrivateKeyPath()))
+                return I18n.get("connEdit.sshAgent") + " · " + (de.kortty.core.SystemSshAgent.PAGEANT.equals(connection.getPrivateKeyPath()) ? "Pageant" : "OpenSSH");
             return I18n.get("connEdit.authKey");
         }
         if (connection.getAuthMethod() == de.kortty.model.AuthMethod.KEYBOARD_INTERACTIVE) {
@@ -834,6 +853,7 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
         if (target == null) {
             return null;
         }
+        if (!connection.getJumpServer().getAdditionalHops().isEmpty()) return target;
         String host = connection.getJumpServer().getHost().trim();
         for (ServerConnection candidate : isLocalTabActive() ? connections : teamworkConnections) {
             if (candidate != connection && !candidate.isPlaceholder() && candidate.getHost() != null
@@ -879,12 +899,12 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
                 }
             }
             if (!connection.isPlaceholder() && connection.getTag() != null && !connection.getTag().isBlank()) {
-                tags.add(connection.getTag().trim());
+                tags.addAll(connection.getTags());
             }
         }
         for (ServerConnection connection : teamworkConnections) {
             if (connection.getTag() != null && !connection.getTag().isBlank()) {
-                tags.add(connection.getTag().trim());
+                tags.addAll(connection.getTags());
             }
         }
         if (!folders.isEmpty()) {
@@ -1163,7 +1183,7 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
         
         Button connectButton = connectButtonType != null ? (Button) getDialogPane().lookupButton(connectButtonType) : null;
         if (connectButton != null) {
-            connectButton.setDisable(selectedConnections.isEmpty());
+            connectButton.setDisable(selectedConnections.isEmpty() || (mapMode && selectedConnections.size() > 1));
         }
     }
     
@@ -2251,8 +2271,10 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
             SecretKey persistenceKey = app.getMasterPasswordManager() != null
                 ? app.getMasterPasswordManager().getDerivedKey()
                 : null;
-            List<ServerConnection> persistedConnections =
-                de.kortty.persistence.XMLConnectionRepository.readConnections(actualXmlFile.toPath(), persistenceKey);
+            var openSsh = new de.kortty.persistence.importer.OpenSshConfigImporter();
+            List<ServerConnection> persistedConnections = openSsh.canImport(actualXmlFile.toPath())
+                ? openSsh.importConnections(actualXmlFile.toPath())
+                : de.kortty.persistence.XMLConnectionRepository.readConnections(actualXmlFile.toPath(), persistenceKey);
         
             List<ServerConnection> importList = new ArrayList<>();
         
@@ -2265,7 +2287,7 @@ public class ConnectionManagerDialog extends ThemeAwareDialog<ServerConnection> 
                     // Check if connection matches selected groups
                     boolean matchesFilter = false;
                     for (String selectedGroup : result.selectedGroups) {
-                        if (selectedGroup.equals("(keine Gruppe)") && isNoGroup) {
+                        if (selectedGroup.equals(I18n.get("connImport.noGroup")) && isNoGroup) {
                             matchesFilter = true;
                             break;
                         } else if (!isNoGroup && selectedGroup.equals(connGroup)) {

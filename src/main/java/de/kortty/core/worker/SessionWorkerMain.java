@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import de.kortty.core.SshLivenessProbe;
+import de.kortty.core.SshTransport;
 import org.apache.sshd.client.SshClient;
 import org.apache.sshd.client.auth.keyboard.UserAuthKeyboardInteractiveFactory;
 import org.apache.sshd.client.auth.keyboard.UserInteraction;
@@ -187,7 +188,7 @@ public final class SessionWorkerMain {
             endpoint.close();
             return EXIT_BAD_INIT;
         }
-        SshServer server = SshServer.setUpDefaultServer();
+        SshServer server = SshTransport.newServer();
         configureEndpoint(server, init, done);
         server.setShellFactory(channel -> new MoshShellCommand(init, endpoint, network));
         server.setChannelFactories(List.of(ChannelSessionFactory.INSTANCE));
@@ -231,7 +232,7 @@ public final class SessionWorkerMain {
 
     /** The loopback endpoint korTTY logs in to with its token. */
     private static SshServer startEndpoint(WorkerInit init, Upstream upstream, CountDownLatch done) throws IOException {
-        SshServer server = SshServer.setUpDefaultServer();
+        SshServer server = SshTransport.newServer();
         configureEndpoint(server, init, done);
         server.setShellFactory(channel -> new RelayCommand(upstream.session, RelayCommand.Kind.SHELL, null));
         server.setCommandFactory((channel, command) -> new RelayCommand(upstream.session, RelayCommand.Kind.EXEC, command));
@@ -321,8 +322,8 @@ public final class SessionWorkerMain {
         private final AtomicLong inboundBytes = new AtomicLong();
         private final AtomicBoolean hostKeyRejected = new AtomicBoolean();
         private SshClient client;
-        private SshClient jumpClient;
-        private ClientSession jumpSession;
+        private final java.util.List<SshClient> jumpClients = new java.util.ArrayList<>();
+        private final java.util.List<ClientSession> jumpSessions = new java.util.ArrayList<>();
         volatile ClientSession session;
         /** korTTY's remote tunnels on this server connection. */
         final RemoteForwards remoteForwards = new RemoteForwards(() -> session);
@@ -375,50 +376,66 @@ public final class SessionWorkerMain {
         }
 
         private SshdSocketAddress openJump(Duration timeout) throws Exception {
-            WorkerInit.Jump jump = init.jump;
-            jumpClient = newClient("jump", jump.host, jump.port, "key".equals(jump.auth), false);
-            jumpClient.start();
-            String jumpHost = jump.host;
-            int jumpPort = jump.port;
-            if (network != null) {
-                java.net.InetSocketAddress via = network.tcpVia(jump.host, jump.port);
-                jumpHost = via.getHostString();
-                jumpPort = via.getPort();
-            }
-            try {
-                jumpSession = jumpClient.connect(jump.username, jumpHost, jumpPort).verify(timeout).getSession();
-                jumpSession.setKeyIdentityProvider(null);
-                if (!"key".equals(jump.auth)) {
-                    if (jump.password == null || jump.password.isEmpty()) {
-                        throw new ConnectFailure("config", "Jump server password is not available.", null);
+            List<WorkerInit.Jump> route = init.jumpRoute();
+            SshdSocketAddress local = null;
+            for (int i = 0; i < route.size(); i++) {
+                WorkerInit.Jump jump = route.get(i);
+                SshClient jumpClient = newClient(WorkerInit.jumpRole(i), jump.host, jump.port,
+                    "key".equals(jump.auth), "key".equals(jump.auth));
+                jumpClients.add(jumpClient);
+                jumpClient.start();
+                String jumpHost = local == null ? jump.host : local.getHostName();
+                int jumpPort = local == null ? jump.port : local.getPort();
+                if (i == 0 && network != null) {
+                    java.net.InetSocketAddress via = network.tcpVia(jump.host, jump.port);
+                    jumpHost = via.getHostString();
+                    jumpPort = via.getPort();
+                }
+                try {
+                    ClientSession jumpSession = jumpClient.connect(jump.username, jumpHost, jumpPort)
+                        .verify(timeout).getSession();
+                    jumpSessions.add(jumpSession);
+                    jumpSession.setKeyIdentityProvider(null);
+                    if (!"key".equals(jump.auth)) {
+                        if (jump.password == null || jump.password.isEmpty()) {
+                            throw new ConnectFailure("config", "Jump server password is not available.", null);
+                        }
+                        jumpSession.addPasswordIdentity(jump.password);
                     }
-                    jumpSession.addPasswordIdentity(jump.password);
+                    jumpSession.auth().verify(timeout);
+                    String targetHost = i + 1 < route.size() ? route.get(i + 1).host : init.host;
+                    int targetPort = i + 1 < route.size() ? route.get(i + 1).port : init.port;
+                    local = jumpSession.startLocalPortForwarding(new SshdSocketAddress("127.0.0.1", 0),
+                        new SshdSocketAddress(targetHost, targetPort));
+                } catch (ConnectFailure failure) {
+                    throw failure;
+                } catch (Exception e) {
+                    if (hostKeyRejected.get()) {
+                        throw new ConnectFailure("hostkey", "Jump server host key was not accepted.", e);
+                    }
+                    throw new ConnectFailure("network", "Jump server connection failed: " + e.getMessage(), e);
                 }
-                jumpSession.auth().verify(timeout);
-            } catch (ConnectFailure failure) {
-                throw failure;
-            } catch (Exception e) {
-                if (hostKeyRejected.get()) {
-                    throw new ConnectFailure("hostkey", "Jump server host key was not accepted.", e);
-                }
-                throw new ConnectFailure("network", "Jump server connection failed: " + e.getMessage(), e);
             }
-            return jumpSession.startLocalPortForwarding(new SshdSocketAddress("127.0.0.1", 0),
-                new SshdSocketAddress(init.host, init.port));
+            return local;
         }
 
         /** A client that asks korTTY about host keys, prompts and (with {@code keyAuth}) signatures. */
         private SshClient newClient(String role, String host, int port, boolean keyAuth, boolean keyOnly) {
-            SshClient c = SshClient.setUpDefaultClient();
+            SshClient c = SshTransport.newClient();
             // korTTY supplies the endpoint and signs through RPC. SSHD's defaults probe ~/.ssh.
             c.setHostConfigEntryResolver(HostConfigEntryResolver.EMPTY);
             c.setKeyIdentityProvider(KeyIdentityProvider.EMPTY_KEYS_PROVIDER);
             configureKeepAlive(c);
-            c.setUserAuthFactories(keyAuth
-                ? List.of(new UserAuthPublicKeyFactory(), new UserAuthKeyboardInteractiveFactory(),
-                    new UserAuthPasswordFactory())
-                : List.of(new UserAuthPasswordFactory(), new UserAuthKeyboardInteractiveFactory(),
-                    new UserAuthPublicKeyFactory()));
+            if (!"target".equals(role)) {
+                c.setUserAuthFactories(keyAuth ? List.of(new UserAuthPublicKeyFactory())
+                    : List.of(new UserAuthPasswordFactory()));
+            } else {
+                c.setUserAuthFactories(keyAuth
+                    ? List.of(new UserAuthPublicKeyFactory(), new UserAuthKeyboardInteractiveFactory(),
+                        new UserAuthPasswordFactory())
+                    : List.of(new UserAuthPasswordFactory(), new UserAuthKeyboardInteractiveFactory(),
+                        new UserAuthPublicKeyFactory()));
+            }
             if (keyAuth) {
                 c.setAgentFactory(RpcSshAgent.factory(endpoint, role));
             }
@@ -549,9 +566,9 @@ public final class SessionWorkerMain {
 
         void close() {
             closeQuietly(session);
-            closeQuietly(jumpSession);
             stopQuietly(client);
-            stopQuietly(jumpClient);
+            for (ClientSession hop : jumpSessions.reversed()) closeQuietly(hop);
+            for (SshClient hop : jumpClients.reversed()) stopQuietly(hop);
         }
 
         private static void closeQuietly(ClientSession s) {

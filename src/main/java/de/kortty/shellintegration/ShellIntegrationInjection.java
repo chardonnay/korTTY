@@ -111,7 +111,7 @@ public final class ShellIntegrationInjection {
         }
         String program = command.get(0).strip();
         ShellIntegrationSnippet shell = ShellIntegrationSnippet.forShell(program);
-        if (shell == null || program.startsWith("-") || (windows && !isWindowsShellPath(program))) {
+        if (shell == null || shell == ShellIntegrationSnippet.POWERSHELL || program.startsWith("-") || (windows && !isWindowsShellPath(program))) {
             return Support.OTHER_SHELL;
         }
         for (String argument : command.subList(1, command.size())) {
@@ -143,6 +143,7 @@ public final class ShellIntegrationInjection {
             case BASH -> bashPlan(program, arguments, env, directory);
             case ZSH -> zshPlan(command, environment, env, directory);
             case FISH -> fishPlan(program, arguments, env, directory);
+            case POWERSHELL -> throw new IllegalStateException("PowerShell uses manual profile setup.");
         });
     }
 
