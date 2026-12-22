@@ -65,8 +65,8 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
     private volatile Thread monitorThread;
 
     // Last OS- or prompt-confirmed local path. It deliberately does not expire: on platforms where
-    // no live OS query is available (notably Windows), an absolute prompt path remains useful until
-    // submitted input indicates that the shell may have changed directory.
+    // no live OS query is available (notably Windows), a native directory report or absolute prompt
+    // path remains useful until submitted input indicates that the shell may have changed directory.
     private volatile String cachedWorkingDirectory;
     private final AtomicBoolean unresolvedWorkingDirectoryChange = new AtomicBoolean(false);
     private final LocalShellDirectoryChangeTracker directoryChangeTracker =
@@ -78,6 +78,8 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
     // PowerShell or cmd.exe on Windows: their line editors clear the input line on Escape and
     // know nothing of readline's Ctrl+U, which PSReadLine echoes as a literal "^U".
     private volatile boolean windowsConsoleShell;
+    private volatile boolean windowsDirectoryReportEnabled;
+    private final WindowsShellDirectoryReport windowsDirectoryReport = new WindowsShellDirectoryReport();
     // The directory a restored session saved for this pane (SessionWorkingDirectory): used by the
     // next connect() instead of the connection's start directory while it still exists.
     private volatile String restoredStartDirectory;
@@ -143,6 +145,8 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
 
             Map<String, String> env = shellEnvironment(
                 System.getenv(), TerminalEmulationSupport.termName(connection), charset);
+            windowsDirectoryReportEnabled = configureWindowsDirectoryReport(shellCommand, env);
+            windowsDirectoryReport.reset();
 
             String workingDirectory = restoredOrConfiguredDirectory();
             List<String> launchCommand = shellCommand;
@@ -253,6 +257,30 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
             env.put("LANG", "en_US.UTF-8");
         }
         return env;
+    }
+
+    static boolean configureWindowsDirectoryReport(List<String> command, Map<String, String> env) {
+        if (!isWindows() || command.isEmpty()) return false;
+        boolean cmd = "cmd".equals(programName(command));
+        boolean gitBash = gitBashRuntimeOfLauncher(command.getFirst()) != null
+            || isDirectGitBashRuntime(command.getFirst());
+        WindowsShellDirectoryReport.configure(env, cmd, gitBash);
+        return cmd || gitBash;
+    }
+
+    private static boolean isDirectGitBashRuntime(String executable) {
+        try {
+            Path runtime = Path.of(executable).toAbsolutePath().normalize();
+            Path bin = runtime.getParent();
+            Path usr = bin != null ? bin.getParent() : null;
+            Path root = usr != null ? usr.getParent() : null;
+            return root != null && "bash.exe".equalsIgnoreCase(runtime.getFileName().toString())
+                && "bin".equalsIgnoreCase(bin.getFileName().toString())
+                && "usr".equalsIgnoreCase(usr.getFileName().toString())
+                && Files.isRegularFile(root.resolve("cmd").resolve("git.exe"));
+        } catch (InvalidPathException | SecurityException e) {
+            return false;
+        }
     }
 
     /**
@@ -702,10 +730,13 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
      * directory's basename (the macOS zsh default).
      *
      * <p>BLOCKING — on macOS this forks {@code lsof}; call it OFF the JavaFX thread (e.g. from a
-     * background load task). Returns {@code null} when unavailable (Windows, or the query failing),
-     * leaving callers to fall back to the prompt-derived path.</p>
+     * background load task). CMD and Git Bash on Windows use their last confirmed native prompt
+     * report. Returns {@code null} when no current directory is available.</p>
      */
     public String readLiveWorkingDirectory() {
+        if (windowsDirectoryReportEnabled) {
+            return isForeignSessionSuspected() ? null : getCurrentWorkingDirectory();
+        }
         // pty4j owns the sandbox-side flatpak-spawn process; its PID is not the host shell PID.
         // Prompt-derived absolute paths remain available through updateCurrentWorkingDirectoryHint.
         if (FlatpakSupport.isRunningInFlatpak()) {
@@ -755,6 +786,11 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
      */
     public boolean hasUnresolvedWorkingDirectoryChange() {
         return unresolvedWorkingDirectoryChange.get();
+    }
+
+    /** True for the Windows shells that report a native directory with every prompt. */
+    public boolean reportsNativeWorkingDirectory() {
+        return windowsDirectoryReportEnabled;
     }
 
     /** Shared by local agent execution so every local feature applies the same path trust policy. */
@@ -1106,6 +1142,17 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
     }
 
     private void notifyDataRead(String data) {
+        if (windowsDirectoryReportEnabled && !isForeignSessionSuspected()) {
+            windowsDirectoryReport.accept(data, directory -> {
+                String trusted = normalizeTrustedLocalDirectory(directory);
+                if (trusted != null) {
+                    boolean changed = !trusted.equals(cachedWorkingDirectory) || unresolvedWorkingDirectoryChange.get();
+                    cachedWorkingDirectory = trusted;
+                    unresolvedWorkingDirectoryChange.set(false);
+                    if (changed) notifyWorkingDirectoryMayHaveChanged();
+                }
+            });
+        }
         for (DataListener dataListener : dataListeners) {
             try {
                 dataListener.onData(data);

@@ -18,6 +18,8 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.Array;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -32,6 +34,76 @@ import static org.testng.Assert.fail;
  * other applications while korTTY was running.
  */
 class LocalShellTtyConnectorWindowsPtyTest {
+
+    @Test(timeOut = 60_000)
+    void cmdReportsNativeDirectoryAndResolvesSelectedFile() throws Exception {
+        verifyDirectoryReport("cmd.exe", false, false);
+    }
+
+    @Test(timeOut = 60_000)
+    void gitBashReportsNativeDirectoryAndResolvesSelectedFile() throws Exception {
+        String gitBash = LocalShellTtyConnector.findWindowsGitBashCommand();
+        if (gitBash == null) throw new SkipException("Git Bash is unavailable");
+        verifyDirectoryReport(gitBash, true, false);
+    }
+
+    @Test(timeOut = 60_000)
+    void gitBashDirectoryReportsCoexistWithShellIntegration() throws Exception {
+        String gitBash = LocalShellTtyConnector.findWindowsGitBashCommand();
+        if (gitBash == null) throw new SkipException("Git Bash is unavailable");
+        verifyDirectoryReport(gitBash, true, true);
+    }
+
+    private static void verifyDirectoryReport(String shell, boolean bash, boolean integration) throws Exception {
+        if (!LocalShellTtyConnector.isWindows()) throw new SkipException("Windows-only directory reports");
+        Path root = Files.createTempDirectory("kortty cwd ");
+        Path other = Files.createDirectory(root.resolve("another folder"));
+        Path file = Files.writeString(other.resolve("selected.txt"), "selected file content");
+        ServerConnection connection = new ServerConnection();
+        connection.setProtocol(ConnectionProtocol.LOCAL_SHELL);
+        connection.setLocalShellCommand(shell);
+        connection.setLocalShellWorkingDirectory(root.toString());
+        connection.setShellIntegrationAutoInject(integration);
+        LocalShellTtyConnector connector = new LocalShellTtyConnector(connection);
+        Path wrapperRoot = root.resolve("integration");
+        connector.setShellIntegrationRoot(wrapperRoot);
+        Thread reader = null;
+        try {
+            assertThat(connector.connect()).isTrue();
+            reader = Thread.ofVirtual().start(() -> {
+                char[] buffer = new char[2048];
+                try {
+                    while (connector.read(buffer, 0, buffer.length) >= 0) {}
+                } catch (IOException ended) {
+                    // Closing the connector ends the reader.
+                }
+            });
+            awaitDirectory(connector, root);
+            String target = other.toString().replace('\\', '/');
+            connector.write((bash ? "cd \"" + target + "\"" : "cd /d \"" + other + "\"") + "\r");
+            awaitDirectory(connector, other);
+            Path selected = RemoteTextFileSelectionSupport.resolveLocalFilePath(
+                connector.refreshCurrentWorkingDirectory(), "selected.txt", root.toString(), null);
+            assertThat(selected).isEqualTo(file);
+            assertThat(Files.readString(selected)).isEqualTo("selected file content");
+            connector.write((bash ? "cd -" : "cd /d \"" + root + "\"") + "\r");
+            awaitDirectory(connector, root);
+        } finally {
+            connector.close();
+            if (reader != null) reader.join(5000);
+            Files.deleteIfExists(file);
+            Files.deleteIfExists(other);
+            Files.deleteIfExists(wrapperRoot);
+            Files.deleteIfExists(root);
+        }
+    }
+
+    private static void awaitDirectory(LocalShellTtyConnector connector, Path expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+        while (!expected.toString().equalsIgnoreCase(connector.getCurrentWorkingDirectory())
+                && System.nanoTime() < deadline) Thread.sleep(25);
+        assertThat(connector.getCurrentWorkingDirectory()).isEqualTo(expected.toString());
+    }
 
     @DataProvider
     Object[][] shells() {

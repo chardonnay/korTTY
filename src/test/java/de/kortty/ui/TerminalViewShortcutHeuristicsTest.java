@@ -174,6 +174,9 @@ class TerminalViewShortcutHeuristicsTest {
         assertThat(TerminalView.extractWorkingDirectoryFromPromptLine(
             "C:\\Users\\Daniel\\Projekt mit Leerzeichen> agent prüfe datei.txt",
             null)).isEqualTo("C:\\Users\\Daniel\\Projekt mit Leerzeichen");
+        assertThat(TerminalView.extractWorkingDirectoryFromPromptLine(
+            "C:\\Users\\Daniel\\Projekt mit Leerzeichen>dir",
+            null)).isEqualTo("C:\\Users\\Daniel\\Projekt mit Leerzeichen");
     }
 
     @Test

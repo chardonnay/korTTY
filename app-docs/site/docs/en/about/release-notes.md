@@ -10,6 +10,8 @@ What changed in the current release. The version this guide was built for is sho
 - Windows terminal input sends Ctrl+D and Ctrl+L as control bytes, allowing Git Bash to handle EOF and clear-screen shortcuts.
 - Idle Git Bash tabs close immediately on Windows, while tabs with running commands still ask for confirmation.
 - Terminal-only Fullscreen now surrounds the korTTY window with pure black.
+- Command Prompt and Git Bash now report their current Windows directory so selected local files can be opened in the Snippet Editor after changing directories.
+- Concurrent SSH terminals use fewer Windows network handles and less memory, with virtual threads for session monitoring and terminal controls created on demand.
 
 ### Mosh
 

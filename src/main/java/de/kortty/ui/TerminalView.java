@@ -1254,6 +1254,12 @@ public class TerminalView extends BorderPane {
 
         String promptDirectory = resolveWorkingDirectoryFromPrompt(widget, connector);
         String cachedDirectory = connector.getCurrentWorkingDirectory();
+        if (connector instanceof LocalShellTtyConnector local
+            && local.reportsNativeWorkingDirectory() && cachedDirectory != null) {
+            // Git Bash's prompt renders a POSIX path, while the shell report names the same
+            // directory in the Windows filesystem namespace used by the snippet editor.
+            promptDirectory = cachedDirectory;
+        }
         if (connector instanceof LocalShellTtyConnector localConnector
             && localConnector.hasUnresolvedWorkingDirectoryChange()
             && workingDirectory == null
@@ -7612,6 +7618,10 @@ public class TerminalView extends BorderPane {
     private static String extractPromptPrefixFromVisibleLine(String normalizedLine) {
         if (normalizedLine == null || normalizedLine.isBlank()) {
             return "";
+        }
+        // cmd.exe's default prompt has no space between '>' and the typed command.
+        if (normalizedLine.matches("^[A-Za-z]:[\\\\/].*") && normalizedLine.indexOf('>') >= 0) {
+            return normalizedLine.substring(0, normalizedLine.indexOf('>') + 1);
         }
         if (looksLikeShellPrompt(normalizedLine)) {
             return normalizedLine;

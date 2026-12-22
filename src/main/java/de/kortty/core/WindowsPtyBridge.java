@@ -150,8 +150,10 @@ public final class WindowsPtyBridge extends PtyProcess {
                 int rows = in.readInt();
                 if (columns <= 0 || rows <= 0) throw new IOException("Invalid terminal size");
                 directory = effectiveDirectory(requestedDirectory);
+                var environment = LocalShellTtyConnector.shellEnvironment(System.getenv(), term, charset);
+                LocalShellTtyConnector.configureWindowsDirectoryReport(argv, environment);
                 PtyProcessBuilder builder = new PtyProcessBuilder(argv.toArray(String[]::new))
-                    .setEnvironment(LocalShellTtyConnector.shellEnvironment(System.getenv(), term, charset))
+                    .setEnvironment(environment)
                     .setDirectory(directory).setInitialColumns(columns).setInitialRows(rows)
                     .setConsole(false).setUseWinConPty(true);
                 shell = builder.start();
