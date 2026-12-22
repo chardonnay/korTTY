@@ -839,19 +839,13 @@
     <article>
         <p><h1 id="release-notes">Release notes<a class="headerlink" href="#release-notes" title="Permanent link">&para;</a></h1>
 <p>What changed in the current release. The version this guide was built for is shown in the footer.</p>
-<h2 id="v2282">v2.28.2<a class="headerlink" href="#v2282" title="Permanent link">&para;</a></h2>
+<h2 id="v2290">v2.29.0<a class="headerlink" href="#v2290" title="Permanent link">&para;</a></h2>
 <h3 id="terminal">Terminal<a class="headerlink" href="#terminal" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Windows local shells can be started as administrator from the icon toolbar, or as administrator or a different Windows account from Quick Connect, directly in a korTTY terminal tab.</li>
-<li>Windows terminal input sends Ctrl+D and Ctrl+L as control bytes, allowing Git Bash to handle EOF and clear-screen shortcuts.</li>
-<li>Idle Git Bash tabs close immediately on Windows, while tabs with running commands still ask for confirmation.</li>
 <li>Terminal-only Fullscreen now surrounds the korTTY window with pure black.</li>
 <li>Command Prompt and Git Bash now report their current Windows directory so selected local files can be opened in the Snippet Editor after changing directories.</li>
 <li>Concurrent SSH terminals use fewer Windows network handles and less memory, with virtual threads for session monitoring and terminal controls created on demand.</li>
-</ul>
-<h3 id="mosh">Mosh<a class="headerlink" href="#mosh" title="Permanent link">&para;</a></h3>
-<ul>
-<li>Mosh sessions close cleanly when the remote shell ends (for example via <code>exit</code> or Ctrl+D), including delivery of the final terminal output.</li>
+<li>Added shell integration for interactive PowerShell with PSReadLine, including command boundaries, exit status and working-directory reporting.</li>
 </ul>
 <h3 id="ssh-administration-and-workspace">SSH administration and workspace<a class="headerlink" href="#ssh-administration-and-workspace" title="Permanent link">&para;</a></h3>
 <ul>
@@ -861,14 +855,8 @@
 <li>Diagnose SSH connections, monitor basic Linux metrics and operate dedicated SSH tunnels.</li>
 <li>Open a whole Connection Manager map zone in separate tabs or in one tab with horizontal, vertical or grid split panes.</li>
 <li>Fixed a Windows-specific asynchronous socket shutdown error when closing SSH sessions, including multiple split terminals.</li>
-<li>Match multiple tags and execute command or snippet jobs and Swarm scripts with a canary, health checks and rolling batches.</li>
+<li>Filter and select SSH connections using Boolean tag expressions. Run scheduled commands, snippets and Swarm scripts in rolling batches with a canary and health checks.</li>
 <li>Retain disconnected SSH split panes, reopen saved project output read-only and choose a beginner toolbar.</li>
-</ul>
-<h3 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h3>
-<ul>
-<li>Updated Mosh4J to 2.0.5 and its protobuf runtime to 4.37.1.</li>
-<li>Updated Mermaid to 13.0.0 and fixed its registration in the bundled diagram renderer.</li>
-<li>Updated Apache MINA SSHD to 2.21.0, Logback to 1.6.10, XZ to 1.13, zstd-jni to 1.6.0-2, and the llama.cpp runtime source pin to b13566.</li>
 </ul>
 <div class="admonition info">
 <p class="admonition-title">Earlier releases</p>
@@ -881,7 +869,7 @@
             <!-- block footer -->
 <footer class="kt-footer">
   <div class="kt-footer__line">MIT-licensed &middot; Developed by Daniel Mengel</div>
-  <div class="kt-footer__line">korTTY <strong>v2.28.2</strong></div>
+  <div class="kt-footer__line">korTTY <strong>v2.29.0</strong></div>
 </footer>
 
             <!-- endblock -->

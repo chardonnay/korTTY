@@ -839,19 +839,13 @@
     <article>
         <p><h1 id="versionshinweise">Versionshinweise<a class="headerlink" href="#versionshinweise" title="Permanent link">&para;</a></h1>
 <p>Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anleitung erstellt wurde, steht in der Fußzeile.</p>
-<h2 id="v2282">v2.28.2<a class="headerlink" href="#v2282" title="Permanent link">&para;</a></h2>
+<h2 id="v2290">v2.29.0<a class="headerlink" href="#v2290" title="Permanent link">&para;</a></h2>
 <h3 id="terminal">Terminal<a class="headerlink" href="#terminal" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Lokale Windows-Shells lassen sich über die Icon-Leiste als Administrator und über die Schnellverbindung als Administrator oder unter einem anderen Windows-Konto direkt in einem korTTY-Tab starten.</li>
-<li>Die Terminaleingabe unter Windows sendet Strg+D und Strg+L als Steuerzeichen, sodass Git Bash das Dateiende (EOF) und das Löschen der Bildschirmanzeige verarbeiten kann.</li>
-<li>Inaktive Git-Bash-Tabs schließen sich unter Windows sofort. Bei laufenden Befehlen wird weiterhin nachgefragt.</li>
 <li>Das Terminal-only Fullscreen umhüllt nun das korTTY-Fenster mit reinem Schwarz.</li>
 <li>Der <strong>Befehlszeilen-Interpreter</strong> und <strong>Git Bash</strong> melden jetzt ihr aktuelles Windows-Verzeichnis, sodass ausgewählte lokale Dateien nach dem Wechsel des Verzeichnisses im <strong>Snippet-Editor</strong> geöffnet werden können.</li>
 <li>Parallel laufende SSH-Terminals verwenden weniger Windows-Netzwerk-Handles und weniger Speicher, mit virtuellen Threads für die Sitzungsüberwachung und Terminalsteuerungen, die bei Bedarf erstellt werden.</li>
-</ul>
-<h3 id="mosh">Mosh<a class="headerlink" href="#mosh" title="Permanent link">&para;</a></h3>
-<ul>
-<li>Mosh-Sitzungen werden beim Beenden der Remote-Shell (zum Beispiel mit <code>exit</code> oder Strg+D) sauber geschlossen. Die letzte Terminalausgabe wird vollständig übertragen.</li>
+<li>Hinzugefügt wurde die Shell-Integration für interaktive PowerShell mit PSReadLine, einschließlich Befehlsbegrenzung, Ausgabestatus und Berichterstattung über Arbeitsverzeichnis.</li>
 </ul>
 <h3 id="bewirtschaftung-von-ssh-und-arbeitsumgebung">Bewirtschaftung von SSH und Arbeitsumgebung<a class="headerlink" href="#bewirtschaftung-von-ssh-und-arbeitsumgebung" title="Permanent link">&para;</a></h3>
 <ul>
@@ -861,14 +855,8 @@
 <li>Überprüfen Sie SSH-Verbindungen, überwachen Sie grundlegende Linux-Metriken und betreiben Sie dedizierte SSH-Tunnelverbindungen.</li>
 <li>Öffnen Sie eine gesamte Zone der Connection-Manager-Karte in separaten Tabs oder in einem Tab mit horizontalen, vertikalen oder rasterförmigen geteilten Bereichen.</li>
 <li>Behoben wurde ein Windows-spezifischer asynchroner Socket-Shutdown-Fehler beim Schließen von SSH-Sitzungen, einschließlich mehrerer geteilter Terminals.</li>
-<li>Machen Sie mehrere Tags aus und führen Sie Befehl oder Snippet-Aufgaben sowie Swarm-Scripts mit Canarys, Gesundheitsprüfungen und rollenden Batchs aus.</li>
+<li>Filtern und auswählen Sie SSH-Verbindungen mithilfe von Boolean-Tagschreibexpressionen. Führen Sie geplante Befehle, Snippets und Swarm-Skripte in rollierenden Gruppen mit Kanäranalyse und Gesundheitsprüfungen durch.</li>
 <li>Behalten Sie getrennte SSH-Panels, öffnen Sie gesparte Projekt-Eingabemengen im Lesebereich und wählen Sie den Anfänger-Toolbar.</li>
-</ul>
-<h3 id="abhangigkeiten">Abhängigkeiten<a class="headerlink" href="#abhangigkeiten" title="Permanent link">&para;</a></h3>
-<ul>
-<li>Mosh4J wurde auf 2.0.5 und die zugehörige Protobuf-Laufzeit auf 4.37.1 aktualisiert.</li>
-<li>Mermaid wurde auf 13.0.0 aktualisiert und die Registrierung im integrierten Diagramm-Renderer korrigiert.</li>
-<li>Aktualisiert wurden Apache MINA SSHD auf 2.21.0, Logback auf 1.6.10, XZ auf 1.13, zstd-jni auf 1.6.0-2 und die festgelegte llama.cpp-Quellversion auf b13566.</li>
 </ul>
 <div class="admonition info">
 <p class="admonition-title">Frühere Versionen</p>
@@ -881,7 +869,7 @@
             <!-- block footer -->
 <footer class="kt-footer">
   <div class="kt-footer__line">MIT-lizenziert &middot; Entwickelt von Daniel Mengel</div>
-  <div class="kt-footer__line">korTTY <strong>v2.28.2</strong></div>
+  <div class="kt-footer__line">korTTY <strong>v2.29.0</strong></div>
 </footer>
 
             <!-- endblock -->
