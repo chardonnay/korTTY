@@ -9,6 +9,18 @@ class NativeVaultStoreTest {
     @Test
     void windowsCredentialManagerRoundTripAndRestart() throws Exception {
         if (!com.sun.jna.Platform.isWindows()) throw new SkipException("Windows Credential Manager required");
+        nativeCredentialRoundTripAndRestart();
+    }
+
+    @Test
+    void macKeychainRoundTripAndRestart() throws Exception {
+        if (!com.sun.jna.Platform.isMac() || !"1".equals(System.getenv("KORTTY_KEYCHAIN_TEST"))) {
+            throw new SkipException("Unlocked macOS login Keychain and KORTTY_KEYCHAIN_TEST=1 required");
+        }
+        nativeCredentialRoundTripAndRestart();
+    }
+
+    private void nativeCredentialRoundTripAndRestart() throws Exception {
         var profile = Files.createTempDirectory("kortty-native-vault-test");
         var manager = new MasterPasswordManager(profile);
         var nativeStore = new NativeVaultStore(profile);
@@ -16,6 +28,10 @@ class NativeVaultStoreTest {
         try {
             assertThat(manager.tryAutoUnlock()).isFalse();
             manager.setupPassword("demo-native-password".toCharArray());
+            manager.saveAutoUnlockPassword("stale-native-password".toCharArray());
+            var stale = new MasterPasswordManager(profile);
+            stale.setNativeAutoUnlock(true);
+            assertThat(stale.tryAutoUnlock()).isFalse();
             manager.saveAutoUnlockPassword("demo-native-password".toCharArray());
             assertThat(Files.readString(profile.resolve("master.autounlock"))).isEqualTo("native-vault-v1");
             var restarted = new MasterPasswordManager(profile);
@@ -28,6 +44,11 @@ class NativeVaultStoreTest {
         } finally {
             nativeStore.delete();
             manager.clear();
+            try (var files = Files.walk(profile)) {
+                for (var file : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                    Files.deleteIfExists(file);
+                }
+            }
         }
     }
 }

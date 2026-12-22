@@ -17,7 +17,8 @@ class SystemSshAgentTest {
         var trust = TemporaryKeyTestFixtures.acceptingTrustManager(dir.resolve("hostkeys.properties"));
         var hostKeys = OpenSshKnownHostsParser.read(java.nio.file.Path.of(knownHosts));
         trust.importKnownHosts(hostKeys, false);
-        var connection = new de.kortty.model.ServerConnection("test agent", "127.0.0.1", Integer.parseInt(port), "root");
+        String username = System.getenv().getOrDefault("KORTTY_AGENT_TEST_USER", "root");
+        var connection = new de.kortty.model.ServerConnection("test agent", "127.0.0.1", Integer.parseInt(port), username);
         connection.setPrivateKeyPath(kind);
         connection.setAuthMethod(de.kortty.model.AuthMethod.PUBLIC_KEY);
         var terminal = new SshTtyConnector(connection, null, trust);
