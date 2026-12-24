@@ -11,6 +11,7 @@ import de.kortty.jobscheduler.JobJournalEntry;
 import de.kortty.jobscheduler.JobNotificationFormModel;
 import de.kortty.jobscheduler.JobNotificationTrigger;
 import de.kortty.jobscheduler.JobSchedule;
+import de.kortty.jobscheduler.JobScheduleCalculator;
 import de.kortty.jobscheduler.JobSchedulerConnectionResolver;
 import de.kortty.jobscheduler.JobSchedulerRemoteSession;
 import de.kortty.jobscheduler.JobSchedulerService;
@@ -25,62 +26,6 @@ import de.kortty.model.ServerConnection;
 import de.kortty.model.Snippet;
 import de.kortty.security.EncryptionService;
 import de.kortty.security.MasterPasswordManager;
-import javafx.animation.PauseTransition;
-import javafx.application.Platform;
-import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
-import javafx.collections.transformation.SortedList;
-import javafx.concurrent.Task;
-import javafx.geometry.Insets;
-import javafx.geometry.Orientation;
-import javafx.geometry.Pos;
-import javafx.geometry.VPos;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.CheckMenuItem;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.ContextMenu;
-import javafx.scene.control.DatePicker;
-import javafx.scene.control.Dialog;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.control.MenuButton;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.PasswordField;
-import javafx.scene.control.ProgressIndicator;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.SelectionMode;
-import javafx.scene.control.Spinner;
-import javafx.scene.control.SplitPane;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputDialog;
-import javafx.scene.control.Tooltip;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
-import javafx.stage.DirectoryChooser;
-import javafx.stage.Modality;
-import javafx.stage.Window;
-import javafx.util.Duration;
-import javafx.util.StringConverter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.File;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -102,6 +47,68 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
+import javafx.concurrent.Task;
+import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
+import javafx.geometry.VPos;
+import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.stage.DirectoryChooser;
+import javafx.stage.Modality;
+import javafx.stage.Window;
+import javafx.util.Duration;
+import javafx.util.StringConverter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
 
@@ -123,10 +130,35 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private final ObservableList<ServerConnection> connections = FXCollections.observableArrayList();
     private final ObservableList<SnippetChoice> snippetChoices = FXCollections.observableArrayList();
     private final FilteredList<SnippetChoice> filteredSnippetChoices = new FilteredList<>(snippetChoices, choice -> true);
-    private final TableView<ScheduledJob> jobsTable = new TableView<>();
+    private final ListView<ScheduledJob> jobsList = new ListView<>();
+    private final TextField search = new TextField();
+    private final TabPane tabs = new TabPane();
+    private final SplitPane workspace = new SplitPane();
+    private final VBox sidebar = new VBox(10, search, jobsList);
+    private final BorderPane editor = new BorderPane();
+    private final Label preview = new Label();
+    private final Label quickPreview = new Label();
+    private final FlowPane actionTiles = new FlowPane(8, 8);
+    private final Button save = new Button();
+    private final Runnable schedulerListener = this::refreshLater;
+    private final Set<String> running = new java.util.HashSet<>();
+    private final Map<String, JobJournalEntry> latest = new java.util.HashMap<>();
+    private final ToggleGroup views = new ToggleGroup();
+    private final ToggleButton listView = new ToggleButton(text("view.list"));
+    private final ToggleButton weekView = new ToggleButton(text("view.week"));
+    private final ToggleButton graphView = new ToggleButton(text("dependencies.title"));
+    private final JobSchedulerViews visual = new JobSchedulerViews();
+    private final PauseTransition redraw = new PauseTransition(Duration.millis(120));
+    private boolean loading;
+    private boolean draft;
+    private Tab scheduleTab;
+    private Tab actionTab;
+    private Tab targetsTab;
+    private Tab securityTab;
+    private Tab overviewTab;
     private final TableView<JobJournalEntry> journalTable = new TableView<>();
     private final Label statusLabel = new Label();
-    private final CheckBox menuBarStatusCheck = new CheckBox(I18n.get("jobscheduler.menu.statusVisible"));
+    private final CheckMenuItem menuBarStatusCheck = new CheckMenuItem(I18n.get("jobscheduler.menu.statusVisible"));
     private final Label hostKeyLabel = new Label();
     private final Label hostKeyVerificationWarningLabel = new Label(
         text("hostKey.warningUnsafe"));
@@ -149,15 +181,16 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private final TextField workingDirectoryField = new TextField();
     private final ComboBox<JobActionType> actionTypeCombo = new ComboBox<>();
     private final ComboBox<JournalDetailMode> journalModeCombo = new ComboBox<>();
+    private final CheckBox intervalEnabled = new CheckBox(text("job.intervalMinutes"));
+    private final CheckBox fromEnabled = new CheckBox(text("job.activeFrom"));
+    private final CheckBox untilEnabled = new CheckBox(text("job.activeUntil"));
     private final DatePicker activeFromPicker = new DatePicker();
     private final DatePicker activeUntilPicker = new DatePicker();
     private final ComboBox<String> windowStartCombo = new ComboBox<>();
     private final ComboBox<String> windowEndCombo = new ComboBox<>();
     private final ComboBox<String> fixedTimeCombo = new ComboBox<>();
     private final ObservableList<String> fixedTimes = FXCollections.observableArrayList();
-    private final ListView<String> fixedTimesList = new ListView<>(fixedTimes);
     private final Spinner<Integer> intervalSpinner = new Spinner<>(0, 10080, 0, 5);
-    private final CheckBox allWeekdaysCheck = new CheckBox(text("weekday.all"));
     private final CheckBox[] weekdayChecks = Arrays.stream(DayOfWeek.values())
         .map(day -> new CheckBox(text("weekday." + day.name().toLowerCase(Locale.ROOT))))
         .toArray(CheckBox[]::new);
@@ -236,7 +269,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private TextArea journalDetailArea;
     private Button openSessionJournalButton;
     private String loadedEncryptedArchivePassword;
-    private boolean updatingWeekdaySelection;
     private boolean suppressJobSelectionLoad;
 
     private enum ActionField {
@@ -328,39 +360,166 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         initOwner(owner);
         initModality(Modality.NONE);
         setTitle(text("title"));
-        setHeaderText(text("header"));
         setResizable(true);
         getDialogPane().setPrefSize(DEFAULT_DIALOG_WIDTH, DEFAULT_DIALOG_HEIGHT);
         getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         buildUi();
         DialogGeometrySupport.restoreWithSettledTracking(this, GlobalSettings::getJobSchedulerDialogGeometry,
             this::saveGeometry);
-        schedulerService.addListener(this::refreshLater);
-        setOnCloseRequest(event -> {
-            saveGeometry();
-            schedulerService.removeListener(this::refreshLater);
-        });
+        schedulerService.addListener(schedulerListener);
         setOnHidden(event -> {
+            redraw.stop();
             saveGeometry();
-            schedulerService.removeListener(this::refreshLater);
+            schedulerService.removeListener(schedulerListener);
         });
         refresh();
     }
 
-    private void buildUi() {
-        SplitPane splitPane = new SplitPane();
-        splitPane.getItems().addAll(buildJobList(), buildDetails());
-        splitPane.setDividerPositions(0.27);
-        getDialogPane().setContent(splitPane);
+    private Button button(String key, Runnable action) {
+        Button button = new Button(text(key));
+        button.setOnAction(e -> action.run());
+        return button;
     }
 
-    private VBox buildJobList() {
-        jobsTable.setItems(jobs);
+    // Give toggles the same skin colors as normal and primary buttons in each app design.
+    private void styleToggle(ToggleButton toggle) {
+        toggle.getStyleClass().add("button");
+        toggle.selectedProperty().addListener((o, old, selected) ->
+            toggle.pseudoClassStateChanged(PseudoClass.getPseudoClass("default"), selected));
+    }
+
+    private void buildUi() {
+        redraw.setOnFinished(e -> updateWorkspace());
+        listView.setGraphic(ToolbarIcons.create("viewList", listView.textFillProperty(), 17));
+        weekView.setGraphic(ToolbarIcons.create("jobs", weekView.textFillProperty(), 17));
+        graphView.setGraphic(ToolbarIcons.create("viewMap", graphView.textFillProperty(), 17));
+        for (ToggleButton toggle : List.of(listView, weekView, graphView)) {
+            styleToggle(toggle);
+            toggle.setToggleGroup(views);
+            toggle.setOnAction(e -> toggle.setSelected(true));
+        }
+        listView.setSelected(true);
+        views.selectedToggleProperty().addListener((o, old, current) -> {
+            if (current != null) updateWorkspace();
+        });
+        Button add = button("view.new", this::createNewJob);
+        add.disableProperty().bind(actionTiles.visibleProperty());
+        add.setGraphic(ToolbarIcons.create("add", add.textFillProperty(), 16));
+        MenuButton settings = new MenuButton("⚙");
+        settings.setAccessibleText(text("view.settings"));
+        settings.setTooltip(new Tooltip(text("view.settings")));
+        MenuItem hooks = new MenuItem(text("button.webhookTargets"));
+        hooks.setOnAction(e -> openWebhookTargets());
+        menuBarStatusCheck.setOnAction(e -> saveJobSchedulerMenuStatusPreference());
+        MenuItem diagram = new MenuItem(text("button.dependencyDiagram"));
+        diagram.setOnAction(e -> openDependencyDiagram());
+        settings.getItems().addAll(hooks, menuBarStatusCheck, diagram);
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox toolbar = new HBox(6, listView, weekView, graphView, gap, add, settings);
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+        toolbar.setPadding(new Insets(8));
+
+        Button table = button("view.table", this::openJobTable);
+        table.setGraphic(ToolbarIcons.create("viewList", table.textFillProperty(), 16));
+        table.setMaxWidth(Double.MAX_VALUE);
+        sidebar.getChildren().add(table);
+        FilteredList<ScheduledJob> filtered = new FilteredList<>(jobs);
+        jobsList.setItems(filtered);
+        search.setPromptText(text("view.search"));
+        search.textProperty().addListener((o, old, value) -> {
+            String query = value.strip().toLowerCase(Locale.ROOT);
+            suppressJobSelectionLoad = true;
+            try {
+                filtered.setPredicate(job -> job.getName().toLowerCase(Locale.ROOT).contains(query));
+                jobsList.getSelectionModel().clearSelection();
+                if (filtered.contains(selectedJob)) jobsList.getSelectionModel().select(selectedJob);
+            } finally {
+                suppressJobSelectionLoad = false;
+            }
+        });
+        jobsList.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(ScheduledJob job, boolean empty) {
+                super.updateItem(job, empty);
+                setGraphic(null);
+                setTooltip(null);
+                if (empty || job == null) return;
+                Label state = new Label(stateText(job));
+                var dot = new javafx.scene.shape.Circle(4, stateColor(job));
+                state.setGraphic(dot);
+                Label next = new Label(nextRun(job));
+                Region space = new Region();
+                HBox.setHgrow(space, Priority.ALWAYS);
+                VBox row = new VBox(5, heading(job.getName()), new HBox(6, state, space, next));
+                row.setPadding(new Insets(6));
+                setGraphic(row);
+                setTooltip(new Tooltip(job.getName() + "\n" + text("job.column.dependsOn") + "  "
+                    + dependencySummary(job) + "\n" + text("job.column.journalTokens") + "  " + jobJournalTokens(job)));
+            }
+        });
+        jobsList.getSelectionModel().selectedItemProperty().addListener((obs, old, job) -> {
+            if (!suppressJobSelectionLoad && job != null && job != selectedJob) loadJob(job);
+        });
+        VBox.setVgrow(jobsList, Priority.ALWAYS);
+        sidebar.setPadding(new Insets(10));
+        sidebar.setMinWidth(165);
+        editor.setMinWidth(340);
+        editor.setCenter(buildDetails());
+        Label title = heading("");
+        title.textProperty().bind(nameField.textProperty());
+        title.setStyle("-fx-font-size: 1.4em; -fx-font-weight: bold;");
+        Button delete = button("button.delete", this::deleteSelectedJob);
+        for (Button control : List.of(delete, chainToggleButton)) {
+            control.visibleProperty().bind(actionTiles.visibleProperty().not());
+            control.managedProperty().bind(control.visibleProperty());
+        }
+        chainToggleButton.setOnAction(event -> toggleSelectedChain());
+        chainToggleButton.setTooltip(new Tooltip(text("button.chain.tooltip")));
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox header = new HBox(12, title, enabledCheck, spacer, chainToggleButton, delete);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setPadding(new Insets(10));
+        editor.setTop(header);
+        MenuItem successors = new MenuItem(text("button.runWithSuccessors"));
+        successors.setOnAction(event -> runSelectedJobWithSuccessors());
+        MenuButton more = new MenuButton("", null, successors);
+        more.setAccessibleText(successors.getText());
+        more.setTooltip(new Tooltip(text("button.runWithSuccessors.tooltip")));
+        Button runNow = button("button.runNow", this::runSelectedJob);
+        HBox run = new HBox(2, runNow, more);
+        run.setAlignment(Pos.CENTER);
+        save.pseudoClassStateChanged(PseudoClass.getPseudoClass("default"), true);
+        save.getStyleClass().add("accent");
+        save.setGraphic(ToolbarIcons.create("check", save.textFillProperty(), 16));
+        save.setOnAction(event -> saveSelectedJob());
+        Button cancel = button("view.cancel", this::discardChanges);
+        statusLabel.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(statusLabel, Priority.ALWAYS);
+        HBox footer = new HBox(10, statusLabel, run, cancel, save);
+        footer.setAlignment(Pos.CENTER_RIGHT);
+        footer.setPadding(new Insets(10));
+        BorderPane root = new BorderPane(workspace, toolbar, null, footer, null);
+        root.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+            if (event.isShortcutDown() && event.getCode() == javafx.scene.input.KeyCode.F
+                    && sidebar.getParent() != null && listView.isSelected()) {
+                search.requestFocus();
+                search.selectAll();
+                event.consume();
+            }
+        });
+        getDialogPane().setContent(root);
+    }
+
+    /** Keep the sortable, five-column comparison view available without widening the sidebar. */
+    private void openJobTable() {
+        TableView<ScheduledJob> jobsTable = new TableView<>(FXCollections.observableArrayList(jobsList.getItems()));
         jobsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         TableColumn<ScheduledJob, String> nameColumn = new TableColumn<>(text("job.column.job"));
         nameColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(cell.getValue().getName()));
         TableColumn<ScheduledJob, Boolean> enabledColumn = new TableColumn<>(text("job.column.enabled"));
-        enabledColumn.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue().isEnabled()));
+        enabledColumn.setCellValueFactory(cell -> new javafx.beans.property.ReadOnlyObjectWrapper<>(cell.getValue().isEnabled()));
         TableColumn<ScheduledJob, String> nextRunColumn = new TableColumn<>(text("job.column.nextRun"));
         nextRunColumn.setCellValueFactory(cell -> new ReadOnlyStringWrapper(nonBlank(cell.getValue().getNextRunAt(), "")));
         TableColumn<ScheduledJob, String> dependsOnColumn = new TableColumn<>(text("job.column.dependsOn"));
@@ -380,49 +539,100 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         jobsTable.getColumns().add(nextRunColumn);
         jobsTable.getColumns().add(dependsOnColumn);
         jobsTable.getColumns().add(journalTokensColumn);
-        jobsTable.getSelectionModel().selectedItemProperty().addListener((obs, oldJob, newJob) -> {
-            if (!suppressJobSelectionLoad) {
-                loadJob(newJob);
-            }
-        });
-
-        Button newButton = new Button(text("button.new"));
-        newButton.setGraphic(iconLabel("\u2795", 18));
-        newButton.setOnAction(event -> createNewJob());
-        Button saveButton = new Button(text("button.save"));
-        saveButton.setGraphic(iconLabel("\u2713", 18));
-        saveButton.setOnAction(event -> saveSelectedJob());
-        Button deleteButton = new Button(text("button.delete"));
-        deleteButton.setGraphic(iconLabel("\u2715", 18));
-        deleteButton.setOnAction(event -> deleteSelectedJob());
-        Button runButton = new Button(text("button.runNow"));
-        runButton.setGraphic(iconLabel("\u25B6", 18));
-        runButton.setOnAction(event -> runSelectedJob());
-        Button runWithSuccessorsButton = new Button(text("button.runWithSuccessors"));
-        runWithSuccessorsButton.setGraphic(iconLabel("\u23E9", 18));
-        runWithSuccessorsButton.setTooltip(new Tooltip(text("button.runWithSuccessors.tooltip")));
-        runWithSuccessorsButton.setOnAction(event -> runSelectedJobWithSuccessors());
-        chainToggleButton.setGraphic(iconLabel("\u23FB", 18));
-        chainToggleButton.setTooltip(new Tooltip(text("button.chain.tooltip")));
-        chainToggleButton.setOnAction(event -> toggleSelectedChain());
-        updateChainToggleButton();
-        Button diagramButton = new Button(text("button.dependencyDiagram"));
-        diagramButton.setGraphic(iconLabel("\uD83D\uDD00", 18));
-        diagramButton.setTooltip(new Tooltip(text("button.dependencyDiagram.tooltip")));
-        diagramButton.setOnAction(event -> openDependencyDiagram());
-        Button webhooksButton = new Button(text("button.webhookTargets"));
-        webhooksButton.setGraphic(iconLabel("\uD83D\uDD14", 18));
-        webhooksButton.setOnAction(event -> openWebhookTargets());
-        javafx.scene.layout.FlowPane buttons = new javafx.scene.layout.FlowPane(8, 8, newButton, saveButton, deleteButton,
-            runButton, runWithSuccessorsButton, chainToggleButton, diagramButton, webhooksButton);
-        menuBarStatusCheck.setSelected(isJobSchedulerMenuStatusEnabled());
-        menuBarStatusCheck.setOnAction(event -> saveJobSchedulerMenuStatusPreference());
-
-        VBox box = new VBox(10, jobsTable, buttons, menuBarStatusCheck, statusLabel);
-        box.setPadding(new Insets(12));
-        VBox.setVgrow(jobsTable, Priority.ALWAYS);
-        return box;
+        if (jobsTable.getItems().contains(selectedJob)) jobsTable.getSelectionModel().select(selectedJob);
+        ThemeAwareDialog<ScheduledJob> picker = new ThemeAwareDialog<>();
+        picker.initOwner(dialogWindow());
+        picker.setTitle(text("view.table"));
+        picker.getDialogPane().setPrefSize(920, 480);
+        picker.getDialogPane().setContent(jobsTable);
+        picker.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        picker.setResultConverter(type -> type == ButtonType.OK ? jobsTable.getSelectionModel().getSelectedItem() : null);
+        picker.showAndWait().ifPresent(job -> selectJob(job.getId()));
     }
+
+    private String nextRun(ScheduledJob job) {
+        if (job.getNextRunAt() == null) return "";
+        try {
+            return ZonedDateTime.parse(job.getNextRunAt()).format(DateTimeFormatter.ofPattern("dd.MM. HH:mm"));
+        } catch (java.time.DateTimeException ignored) {
+            return job.getNextRunAt();
+        }
+    }
+
+    private String stateText(ScheduledJob job) {
+        if (running.contains(job.getId())) return text("status.running");
+        if (!job.isEnabled()) return text("view.inactive");
+        var entry = latest.get(job.getId());
+        if (entry != null && entry.getStatus() != null) {
+            switch (entry.getStatus()) {
+                case FAILED, BLOCKED, CANCELLED -> {
+                    return text("status." + entry.getStatus().name().toLowerCase(Locale.ROOT));
+                }
+                default -> { }
+            }
+        }
+        return text("enabled");
+    }
+
+    private javafx.scene.paint.Color stateColor(ScheduledJob job) {
+        if (running.contains(job.getId())) return javafx.scene.paint.Color.DODGERBLUE;
+        if (!job.isEnabled()) return javafx.scene.paint.Color.GRAY;
+        var entry = latest.get(job.getId());
+        return entry == null || entry.getStatus() == null || entry.getStatus() == de.kortty.jobscheduler.JobRunStatus.SUCCESS
+            ? javafx.scene.paint.Color.MEDIUMSEAGREEN : javafx.scene.paint.Color.CORAL;
+    }
+
+    private void discardChanges() {
+        if (!draft) {
+            loadJob(selectedJob);
+        } else if (schedulerService.getJobs().isEmpty()) {
+            closeDialogOrHostTab();
+        } else {
+            jobs.remove(selectedJob);
+            selectedJob = null;
+            refresh();
+        }
+    }
+
+    private void updateWorkspace() {
+        redraw.stop();
+        if (selectedJob == null || loading) return;
+        draft = schedulerService.findJob(selectedJob.getId()).isEmpty();
+        actionTiles.setVisible(draft);
+        actionTiles.setManaged(draft);
+        save.setText(text(draft ? "view.create" : "button.save"));
+        updatePreview();
+        Node left = listView.isSelected() ? sidebar : visual;
+        if (left == visual) {
+            if (weekView.isSelected()) {
+                JobSchedule schedule = readSchedule();
+                schedule.setEnabled(enabledCheck.isSelected());
+                visual.week(jobs, selectedJob, schedule, this::selectJob, this::moveTime);
+            } else {
+                visual.graph(jobs, selectedJob, readSchedule(), dependencyIds, this::selectJob, this::stateText,
+                    this::openDependencyDiagram);
+            }
+        }
+        boolean first = draft && jobs.size() == 1 && left == sidebar;
+        if (first) {
+            workspace.getItems().setAll(editor);
+        } else if (workspace.getItems().size() != 2 || workspace.getItems().getFirst() != left) {
+            workspace.getItems().setAll(left, editor);
+            workspace.setDividerPositions(left == sidebar ? 0.24 : 0.56);
+        }
+    }
+
+    private void moveTime(String from, String to) {
+        if (!JobSchedulerViews.canMove(readSchedule(), from, to)) return;
+        if (fixedTimes.isEmpty()) {
+            selectTime(windowStartCombo, to, "00:00");
+        } else {
+            fixedTimes.set(fixedTimes.indexOf(from), to);
+            FXCollections.sort(fixedTimes);
+        }
+        updateWorkspace();
+    }
+
 
     /** Journal AI tokens (and cost) of all kept runs of the job; empty when it has none. */
     private String jobJournalTokens(ScheduledJob job) {
@@ -441,17 +651,250 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     }
 
     private TabPane buildDetails() {
-        TabPane tabs = new TabPane();
-        ScrollPane jobScroll = new ScrollPane(buildJobEditor());
-        jobScroll.setFitToWidth(true);
-        tabs.getTabs().add(new Tab(text("tab.job"), jobScroll));
-        tabs.getTabs().add(new Tab(text("tab.action"), buildActionEditor()));
-        tabs.getTabs().add(new Tab(text("tab.journal"), buildJournalView()));
-        for (Tab tab : tabs.getTabs()) {
-            tab.setClosable(false);
-        }
+        actionTab = new Tab(text("tab.action"), buildActionEditor());
+        overviewTab = page("view.overview", buildJobEditor());
+        Tab journalTab = new Tab(text("tab.journal"), new BorderPane(buildJournalView(),
+            new FlowPane(10, 8, new Label(text("job.journal")), journalModeCombo), null, null, null));
+        tabs.getTabs().setAll(overviewTab, targetsTab, actionTab, scheduleTab, securityTab, journalTab);
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         return tabs;
     }
+
+    private Tab page(String key, Node content) {
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        return new Tab(text(key), scroll);
+    }
+
+    private Label heading(String title) {
+        Label label = new Label(title);
+        label.setStyle("-fx-font-weight: bold; -fx-font-size: 1.08em;");
+        return label;
+    }
+
+    /** Measure and position both columns in the same pass, including during live divider drags. */
+    private Region columns(VBox left, VBox right) {
+        return new javafx.scene.layout.Pane(left, right) {
+            private static final double BREAKPOINT = 710;
+            private static final double GAP = 18;
+            private static final double PAD = 12;
+
+            @Override
+            public javafx.geometry.Orientation getContentBias() {
+                return Orientation.HORIZONTAL;
+            }
+
+            @Override
+            protected double computePrefHeight(double width) {
+                double inner = Math.max(240, width - 2 * PAD);
+                if (width < BREAKPOINT) {
+                    return 2 * PAD + left.prefHeight(inner) + GAP + right.prefHeight(inner);
+                }
+                double half = (inner - GAP) / 2;
+                return 2 * PAD + Math.max(left.prefHeight(half), right.prefHeight(half));
+            }
+
+            @Override
+            protected double computeMinHeight(double width) {
+                return computePrefHeight(width);
+            }
+
+            @Override
+            protected double computeMinWidth(double height) {
+                return 264;
+            }
+
+            @Override
+            protected void layoutChildren() {
+                boolean stacked = getWidth() < BREAKPOINT;
+                double inner = getWidth() - 2 * PAD;
+                double width = stacked ? inner : (inner - GAP) / 2;
+                double height = left.prefHeight(width);
+                left.resizeRelocate(PAD, PAD, width, height);
+                right.resizeRelocate(stacked ? PAD : PAD + width + GAP, stacked ? PAD + height + GAP : PAD,
+                    width, right.prefHeight(width));
+            }
+        };
+    }
+
+    private TextField mirror(TextField original) {
+        TextField field = new TextField();
+        field.setEditable(original.isEditable());
+        field.promptTextProperty().bind(original.promptTextProperty());
+        field.textProperty().bindBidirectional(original.textProperty());
+        return field;
+    }
+
+    private ComboBox<JobActionType> quickAction() {
+        ComboBox<JobActionType> type = mirror(actionTypeCombo);
+        ToggleGroup group = new ToggleGroup();
+        for (JobActionType family : List.of(JobActionType.COMMAND, JobActionType.SNIPPET_SCRIPT,
+                JobActionType.AI_AGENT, JobActionType.AI_SWARM, JobActionType.SFTP_DOWNLOAD, JobActionType.RSYNC_SYNC)) {
+            String title = switch (family) {
+                case SFTP_DOWNLOAD -> "SFTP";
+                case RSYNC_SYNC -> "Rsync";
+                default -> type.getConverter().toString(family);
+            };
+            ToggleButton tile = new ToggleButton(title);
+            styleToggle(tile);
+            String icon = switch (family) {
+                case COMMAND -> "terminal";
+                case SNIPPET_SCRIPT -> "snippetEditor";
+                case AI_AGENT -> "ai";
+                case AI_SWARM -> "teamwork";
+                case SFTP_DOWNLOAD -> "sftp";
+                default -> "sync";
+            };
+            tile.setGraphic(ToolbarIcons.create(icon, tile.textFillProperty(), 24));
+            tile.setContentDisplay(javafx.scene.control.ContentDisplay.TOP);
+            tile.setGraphicTextGap(8);
+            tile.setMinWidth(105);
+            tile.setPadding(new Insets(10, 12, 10, 12));
+            tile.setToggleGroup(group);
+            tile.setOnAction(e -> {
+                tile.setSelected(true);
+                if (family != JobActionType.SFTP_DOWNLOAD || !type.getValue().name().startsWith("SFTP_")) {
+                    type.setValue(family);
+                }
+            });
+            type.valueProperty().addListener((o, old, value) -> {
+                if (value == family || (family == JobActionType.SFTP_DOWNLOAD && value != null
+                        && value.name().startsWith("SFTP_"))) tile.setSelected(true);
+            });
+            tile.setSelected(type.getValue() == family);
+            actionTiles.getChildren().add(tile);
+        }
+        actionTiles.setPadding(new Insets(12, 12, 0, 12));
+        actionTiles.setVisible(false);
+        actionTiles.setManaged(false);
+        return type;
+    }
+
+    private TextArea mirror(TextArea original) {
+        TextArea field = new TextArea();
+        field.setPrefRowCount(2);
+        field.textProperty().bindBidirectional(original.textProperty());
+        return field;
+    }
+
+    private CheckBox mirror(CheckBox original) {
+        CheckBox field = new CheckBox(original.getText());
+        field.setWrapText(true);
+        field.selectedProperty().bindBidirectional(original.selectedProperty());
+        return field;
+    }
+
+    private <T> ComboBox<T> mirror(ComboBox<T> original) {
+        ComboBox<T> field = new ComboBox<>();
+        field.itemsProperty().bind(original.itemsProperty());
+        field.converterProperty().bind(original.converterProperty());
+        field.promptTextProperty().bind(original.promptTextProperty());
+        field.valueProperty().bindBidirectional(original.valueProperty());
+        field.setMaxWidth(Double.MAX_VALUE);
+        return field;
+    }
+
+    private VBox quickFields() {
+        VBox fields = new VBox(6);
+        for (ActionField field : ActionField.values()) {
+            Node input = switch (field) {
+                case COMMAND -> mirror(commandArea);
+                case SNIPPET_SCRIPT -> mirror(snippetCombo);
+                case AI_PROFILE -> mirror(aiProfileCombo);
+                case AI_PROMPT -> mirror(aiPromptArea);
+                case AI_AUTO_APPROVE -> mirror(aiAutoApproveCheck);
+                case AI_SWARM_READ_ONLY -> mirror(swarmReadOnlyCheck);
+                case REMOTE_PATH -> mirror(remotePathField);
+                case LOCAL_PATH -> mirror(localPathField);
+                case REMOTE_SOURCE -> mirror(remoteSourceField);
+                case REMOTE_DESTINATION -> mirror(remoteDestinationField);
+                case SYNC_DIRECTION -> mirror(syncDirectionCombo);
+                case RSYNC_DIRECTION -> mirror(rsyncDirectionCombo);
+                case RSYNC_SOURCES -> mirror(rsyncSourcesArea);
+                case RSYNC_TARGET_ROOT -> mirror(rsyncTargetRootField);
+                case RSYNC_DELETE -> mirror(rsyncDeleteCheck);
+                case ARCHIVE_SOURCES -> mirror(archiveSourcesArea);
+                case ARCHIVE_PATH -> mirror(archivePathField);
+                case OWNER -> mirror(ownerField);
+                case GROUP -> mirror(groupField);
+                case PERMISSIONS -> mirror(permissionsField);
+                default -> null;
+            };
+            if (input == null) continue;
+            var row = actionFieldRows.get(field);
+            Label label = new Label();
+            label.textProperty().bind(((Label) row.getFirst()).textProperty());
+            label.setLabelFor(input);
+            VBox pair = new VBox(4, label, input);
+            pair.visibleProperty().bind(row.getFirst().visibleProperty());
+            pair.managedProperty().bind(pair.visibleProperty());
+            fields.getChildren().add(pair);
+        }
+        return fields;
+    }
+
+    private FlowPane weekdays() {
+        FlowPane days = new FlowPane(4, 4);
+        for (CheckBox check : weekdayChecks) {
+            ToggleButton day = new ToggleButton(check.getText());
+            styleToggle(day);
+            day.selectedProperty().bindBidirectional(check.selectedProperty());
+            days.getChildren().add(day);
+        }
+        CheckBox all = new CheckBox(text("weekday.all"));
+        all.setOnAction(e -> {
+            boolean selected = all.isSelected();
+            for (CheckBox day : weekdayChecks) day.setSelected(selected);
+        });
+        for (CheckBox day : weekdayChecks) {
+            day.selectedProperty().addListener((o, old, selected) ->
+                all.setSelected(Arrays.stream(weekdayChecks).allMatch(CheckBox::isSelected)));
+        }
+        days.getChildren().add(all);
+        return days;
+    }
+
+    private FlowPane quickTime() {
+        ComboBox<String> time = new ComboBox<>(windowStartCombo.getItems());
+        InvalidationListener sync = change -> {
+            time.setDisable(fixedTimes.size() > 1 || intervalEnabled.isSelected());
+            time.setValue(fixedTimes.isEmpty() ? windowStartCombo.getValue() : fixedTimes.getFirst());
+        };
+        windowStartCombo.valueProperty().addListener(sync);
+        fixedTimes.addListener(sync);
+        intervalEnabled.selectedProperty().addListener(sync);
+        sync.invalidated(null);
+        time.setOnAction(e -> {
+            if (loading || time.isDisabled() || time.getValue() == null) return;
+            if (fixedTimes.isEmpty()) windowStartCombo.setValue(time.getValue());
+            else if (!time.getValue().equals(fixedTimes.getFirst())) fixedTimes.set(0, time.getValue());
+        });
+        Label summary = new Label();
+        summary.setWrapText(true);
+        InvalidationListener showTimes = change -> summary.setText(fixedTimes.size() > 1
+            ? String.join(", ", fixedTimes) : "");
+        fixedTimes.addListener(showTimes);
+        return new FlowPane(8, 6, new Label(text("view.time")), time, summary);
+    }
+
+    private void updatePreview() {
+        if (loading) return;
+        JobSchedule schedule = readSchedule();
+        schedule.setEnabled(enabledCheck.isSelected());
+        JobScheduleCalculator calculator = new JobScheduleCalculator();
+        ZonedDateTime cursor = ZonedDateTime.now();
+        List<String> times = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            var next = calculator.nextRunAfter(schedule, cursor);
+            if (next.isEmpty()) break;
+            cursor = next.get();
+            times.add(text("weekday." + cursor.getDayOfWeek().name().toLowerCase(Locale.ROOT))
+                + "   " + cursor.format(DateTimeFormatter.ofPattern("dd.MM.yyyy   HH:mm")));
+        }
+        preview.setText(times.isEmpty() ? text("view.none") : String.join("\n\n", times));
+        quickPreview.setText(preview.getText());
+    }
+
 
     private VBox buildJobEditor() {
         intervalSpinner.setEditable(true);
@@ -464,9 +907,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         windowStartCombo.getSelectionModel().select("00:00");
         windowEndCombo.getSelectionModel().select("23:59");
         fixedTimeCombo.getSelectionModel().select("00:00");
-        fixedTimesList.setPrefHeight(96);
-        fixedTimesList.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
-        configureWeekdaySelectionControls();
         connectionSummaryField.setEditable(false);
         connectionSummaryField.setPromptText(text("target.noneSelected"));
         journalModeCombo.getItems().setAll(JournalDetailMode.values());
@@ -488,33 +928,49 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         Button addFixedTimeButton = new Button(text("button.add"));
         addFixedTimeButton.setGraphic(iconLabel("\u2795", 16));
         addFixedTimeButton.setOnAction(event -> addFixedTime());
-        Button removeFixedTimeButton = new Button(text("button.remove"));
-        removeFixedTimeButton.setGraphic(iconLabel("\u2715", 16));
-        removeFixedTimeButton.setOnAction(event -> removeFixedTime());
-        HBox fixedTimeControls = new HBox(8, fixedTimeCombo, addFixedTimeButton, removeFixedTimeButton);
-        fixedTimeControls.setAlignment(Pos.CENTER_LEFT);
-        VBox fixedTimesBox = new VBox(8, fixedTimeControls, fixedTimesList);
-
-        GridPane grid = formGrid();
-        int row = 0;
-        addRow(grid, row++, text("job.name"), nameField);
-        addRow(grid, row++, text("job.connection"), connectionBox);
+        FlowPane chips = new FlowPane(6, 6);
+        fixedTimes.addListener((InvalidationListener) change -> {
+            chips.getChildren().clear();
+            for (String time : fixedTimes) {
+                Button chip = new Button(time + "  ×");
+                chip.setAccessibleText(text("button.remove") + " " + time);
+                chip.setOnAction(e -> fixedTimes.remove(time));
+                chips.getChildren().add(chip);
+            }
+        });
         targetTagExpression.setPromptText("production AND NOT maintenance");
         targetTagExpression.textProperty().addListener((observable, old, value) -> updateHostKeyLabel());
-        addRow(grid, row++, text("job.tagExpression"), targetTagExpression);
-        addRow(grid, row++, text("job.workingDirectory"), workingDirectoryBox);
-        addRow(grid, row++, text("job.journal"), journalModeCombo);
-        addRow(grid, row++, text("job.activeFrom"), activeFromPicker);
-        addRow(grid, row++, text("job.activeUntil"), activeUntilPicker);
-        addRow(grid, row++, text("job.windowStart"), windowStartCombo);
-        addRow(grid, row++, text("job.windowEnd"), windowEndCombo);
-        addRow(grid, row++, text("job.intervalMinutes"), intervalSpinner);
-        addRow(grid, row++, text("job.fixedTimes"), fixedTimesBox);
+        targetsTab = page("view.targets", padded(new VBox(10, heading(text("job.connection")), connectionBox,
+            new Label(text("job.tagExpression")), targetTagExpression, new Label(text("job.workingDirectory")),
+            workingDirectoryBox, hostKeyLabel)));
 
-        HBox weekdays = new HBox(6, allWeekdaysCheck);
-        weekdays.getChildren().addAll(weekdayChecks);
-        weekdays.setAlignment(Pos.CENTER_LEFT);
-        addRow(grid, row++, text("job.weekdays"), weekdays);
+        intervalSpinner.disableProperty().bind(intervalEnabled.selectedProperty().not());
+        activeFromPicker.disableProperty().bind(fromEnabled.selectedProperty().not());
+        activeUntilPicker.disableProperty().bind(untilEnabled.selectedProperty().not());
+        intervalEnabled.setOnAction(e -> {
+            if (intervalEnabled.isSelected() && intervalSpinner.getValue() == 0) {
+                intervalSpinner.getValueFactory().setValue(30);
+            }
+        });
+        VBox timing = new VBox(12, heading(text("view.schedule")), weekdays(),
+            new Label(text("job.fixedTimes")), new HBox(8, fixedTimeCombo, addFixedTimeButton), chips,
+            new FlowPane(10, 8, new Label(text("job.windowStart")), windowStartCombo,
+                new Label(text("job.windowEnd")), windowEndCombo),
+            new FlowPane(10, 8, intervalEnabled, intervalSpinner),
+            new FlowPane(10, 8, fromEnabled, activeFromPicker),
+            new FlowPane(10, 8, untilEnabled, activeUntilPicker));
+        scheduleTab = page("view.schedule", columns(timing, new VBox(12, heading(text("view.preview")), preview)));
+        InvalidationListener listener = change -> {
+            updatePreview();
+            if (!loading && !listView.isSelected()) redraw.playFromStart();
+        };
+        for (var check : weekdayChecks) check.selectedProperty().addListener(listener);
+        for (javafx.beans.Observable source : List.<javafx.beans.Observable>of(fixedTimes, activeFromPicker.valueProperty(),
+                activeUntilPicker.valueProperty(), windowStartCombo.valueProperty(), windowEndCombo.valueProperty(),
+                intervalEnabled.selectedProperty(), fromEnabled.selectedProperty(), untilEnabled.selectedProperty(),
+                intervalSpinner.valueProperty(), enabledCheck.selectedProperty())) {
+            source.addListener(listener);
+        }
 
         Button pinButton = new Button(text("hostKey.confirm"));
         pinButton.setGraphic(iconLabel("\uD83D\uDD12", 16));
@@ -525,7 +981,7 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         Button groupSudoButton = new Button(text("sudo.setGroup"));
         groupSudoButton.setGraphic(iconLabel("\uD83D\uDD11", 16));
         groupSudoButton.setOnAction(event -> setGroupSudoPassword());
-        HBox securityButtons = new HBox(8, pinButton, serverSudoButton, groupSudoButton);
+        FlowPane securityButtons = new FlowPane(8, 8, pinButton, serverSudoButton, groupSudoButton);
 
         sessionJournalPane = new AutomationJournalConfigPane(this::dialogWindow, this::estimateJournalCost);
         sessionJournalPane.setOnChange(this::updateSessionJournalSectionTitle);
@@ -536,18 +992,27 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         sessionJournalSection.setGraphicTextGap(10);
         updateSessionJournalSectionTitle();
 
-        return padded(new VBox(
-            12,
-            enabledCheck,
-            grid,
-            hostKeyLabel,
-            hostKeyVerificationDisabledCheck,
-            hostKeyVerificationWarningLabel,
-            securityButtons,
-            buildDependenciesSection(),
-            buildRollingSection(),
-            buildNotificationsSection(),
-            sessionJournalSection));
+        Label keyStatus = new Label();
+        keyStatus.textProperty().bind(hostKeyLabel.textProperty());
+        keyStatus.setWrapText(true);
+        hostKeyVerificationDisabledCheck.setWrapText(true);
+        securityTab = page("view.security", padded(new VBox(12, heading(text("view.security")), keyStatus,
+            securityButtons, hostKeyVerificationDisabledCheck, hostKeyVerificationWarningLabel)));
+        VBox general = new VBox(7, new Label(text("job.name")), nameField, new Label(text("job.connection")),
+            fieldButtonBox(mirror(connectionSummaryField), button("button.select", this::selectTargets)),
+            new Label(text("action.type")), quickAction());
+        general.getChildren().addAll(quickFields(), button("view.editAction", () -> tabs.getSelectionModel().select(actionTab)));
+        VBox times = new VBox(10, heading(text("view.schedule")), weekdays(), quickTime(),
+            button("view.editSchedule", () -> tabs.getSelectionModel().select(scheduleTab)),
+            heading(text("view.preview")), quickPreview);
+        VBox advanced = new VBox(6, buildDependenciesSection(), buildRollingSection(),
+            buildNotificationsSection(), sessionJournalSection);
+        advanced.setPadding(new Insets(0, 12, 12, 12));
+        var options = new javafx.scene.control.TitledPane(I18n.get("ai.rag.advanced"), advanced);
+        options.setAnimated(false);
+        options.setExpanded(true);
+        actionTiles.visibleProperty().addListener((o, old, creating) -> options.setExpanded(!creating));
+        return new VBox(6, actionTiles, columns(general, times), options);
     }
 
     private javafx.scene.control.TitledPane buildRollingSection() {
@@ -576,7 +1041,10 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
                 setText(empty || jobId == null ? null : jobNameFor(jobId));
             }
         });
-        dependencyIds.addListener((javafx.collections.ListChangeListener<String>) change -> updateDependenciesSectionTitle());
+        dependencyIds.addListener((javafx.collections.ListChangeListener<String>) change -> {
+            updateDependenciesSectionTitle();
+            if (!loading && graphView.isSelected()) redraw.playFromStart();
+        });
         Button addButton = new Button(text("button.addEllipsis"));
         addButton.setGraphic(iconLabel("\u2795", 16));
         addButton.setOnAction(event -> addDependencies());
@@ -684,7 +1152,7 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
 
     /** Enables or disables the selected job together with every job that depends on it. */
     private void toggleSelectedChain() {
-        saveSelectedJob();
+        if (!saveSelectedJob()) return;
         if (selectedJob == null || schedulerService.findJob(selectedJob.getId()).isEmpty()) {
             return;
         }
@@ -961,7 +1429,7 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         }).whenComplete((metas, error) -> Platform.runLater(() -> {
             journalMetaRefreshRunning.set(false);
             jobJournals = metas != null ? metas : List.of();
-            jobsTable.refresh();
+            jobsList.refresh();
             journalTable.refresh();
             updateSessionJournalStats();
             showJournalEntryDetails(journalTable.getSelectionModel().getSelectedItem());
@@ -1472,6 +1940,11 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
             int deleted = schedulerService.deleteJournalEntriesOlderThanDays(retentionDays);
             if (deleted > 0) {
                 journal.setAll(schedulerService.getJournal());
+        latest.clear();
+        for (JobJournalEntry entry : journal) {
+            latest.merge(entry.getJobId(), entry, (a, b) ->
+                String.valueOf(a.getStartedAt()).compareTo(String.valueOf(b.getStartedAt())) >= 0 ? a : b);
+        }
             }
         } catch (Exception e) {
             showError(text("error.saveJournalRetention"), e.getMessage());
@@ -1492,8 +1965,8 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     private void refresh() {
         String selectedJobId = selectedJob != null
             ? selectedJob.getId()
-            : jobsTable.getSelectionModel().getSelectedItem() != null
-                ? jobsTable.getSelectionModel().getSelectedItem().getId()
+            : jobsList.getSelectionModel().getSelectedItem() != null
+                ? jobsList.getSelectionModel().getSelectedItem().getId()
                 : null;
         List<ScheduledJob> refreshedJobs = new ArrayList<>(schedulerService.getJobs());
         boolean keepLocalDraft = selectedJob != null
@@ -1506,7 +1979,7 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         try {
             jobs.setAll(refreshedJobs);
             restoreJobSelection(selectedJobId);
-            jobsTable.refresh();
+            jobsList.refresh();
         } finally {
             suppressJobSelectionLoad = false;
         }
@@ -1514,20 +1987,36 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         menuBarStatusCheck.setSelected(isJobSchedulerMenuStatusEnabled());
         updateConnectionSummary();
         journal.setAll(schedulerService.getJournal());
+        latest.clear();
+        for (JobJournalEntry entry : journal) {
+            latest.merge(entry.getJobId(), entry, (a, b) ->
+                String.valueOf(a.getStartedAt()).compareTo(String.valueOf(b.getStartedAt())) >= 0 ? a : b);
+        }
         refreshJobJournals();
         notificationModel.setAvailableTargets(schedulerService.getWebhookTargets());
         syncNotificationControls();
         List<ActiveJobSummary> active = schedulerService.getActiveJobSummaries();
+        running.clear();
+        active.forEach(run -> running.add(run.jobId()));
         statusLabel.setText(active.isEmpty()
             ? text("status.noJobsRunning")
             : text("status.jobsRunning", active.size(), active.stream().map(ActiveJobSummary::jobName).toList()));
         updateHostKeyLabel();
         updateChainToggleButton();
+        if (selectedJob == null) {
+            if (jobs.isEmpty()) createNewJob();
+            else {
+                search.clear();
+                jobsList.getSelectionModel().selectFirst();
+                if (selectedJob == null) loadJob(jobs.getFirst());
+            }
+        }
+        updateWorkspace();
     }
 
     private void restoreJobSelection(String selectedJobId) {
         if (selectedJobId == null || selectedJobId.isBlank()) {
-            jobsTable.getSelectionModel().clearSelection();
+            jobsList.getSelectionModel().clearSelection();
             return;
         }
         Optional<ScheduledJob> refreshedSelection = jobs.stream()
@@ -1537,10 +2026,14 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
             selectedJob = selectedJob != null && selectedJobId.equals(selectedJob.getId())
                 ? selectedJob
                 : refreshedSelection.get();
-            jobsTable.getSelectionModel().select(refreshedSelection.get());
+            if (jobsList.getItems().contains(refreshedSelection.get())) {
+                jobsList.getSelectionModel().select(refreshedSelection.get());
+            } else {
+                jobsList.getSelectionModel().clearSelection();
+            }
         } else {
             selectedJob = null;
-            jobsTable.getSelectionModel().clearSelection();
+            jobsList.getSelectionModel().clearSelection();
         }
     }
 
@@ -1562,30 +2055,53 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
 
     private void createNewJob() {
         ScheduledJob job = new ScheduledJob();
-        jobs.add(job);
-        jobsTable.getSelectionModel().select(job);
+        job.setName(text("view.new"));
+        job.getSchedule().setWeekdaysFromDays(Arrays.asList(DayOfWeek.values()));
+        prefillNewJob(job);
     }
 
-    /** Adds a pre-populated draft (e.g. from the AI-swarm window) — persisted only on Save. */
     /** Selects the job with {@code jobId} in the list (no-op when it no longer exists). */
     public void selectJob(String jobId) {
         if (jobId == null) {
             return;
         }
+        search.clear();
         jobs.stream().filter(job -> jobId.equals(job.getId())).findFirst()
-            .ifPresent(job -> jobsTable.getSelectionModel().select(job));
+            .ifPresent(job -> jobsList.getSelectionModel().select(job));
     }
 
+    /** Adds a pre-populated draft, persisted only on Save. */
     public void prefillNewJob(ScheduledJob draft) {
         if (draft == null) {
             createNewJob();
             return;
         }
+        search.clear();
+        listView.setSelected(true);
+        if (this.draft && selectedJob != null) {
+            suppressJobSelectionLoad = true;
+            try {
+                jobs.remove(selectedJob);
+            } finally {
+                suppressJobSelectionLoad = false;
+            }
+        }
+        tabs.getSelectionModel().select(overviewTab);
         jobs.add(draft);
-        jobsTable.getSelectionModel().select(draft);
+        jobsList.getSelectionModel().select(draft);
     }
 
     private void loadJob(ScheduledJob job) {
+        loading = true;
+        try {
+            populate(job);
+        } finally {
+            loading = false;
+        }
+        updateWorkspace();
+    }
+
+    private void populate(ScheduledJob job) {
         selectedJob = job;
         updateChainToggleButton();
         if (job == null) {
@@ -1624,6 +2140,9 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         workingDirectoryField.setText(nonBlank(job.getWorkingDirectory(), ""));
         journalModeCombo.getSelectionModel().select(job.getJournalDetailMode());
         JobSchedule schedule = job.getSchedule();
+        intervalEnabled.setSelected(schedule.getIntervalMinutes() != null);
+        fromEnabled.setSelected(schedule.getActiveFromDate() != null);
+        untilEnabled.setSelected(schedule.getActiveUntilDate() != null);
         activeFromPicker.setValue(parseDate(schedule.getActiveFromDate()));
         activeUntilPicker.setValue(parseDate(schedule.getActiveUntilDate()));
         selectTime(windowStartCombo, schedule.getWindowStartTime(), "00:00");
@@ -1636,7 +2155,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         for (int i = 0; i < weekdayChecks.length; i++) {
             weekdayChecks[i].setSelected(schedule.getWeekdays().contains(DayOfWeek.values()[i].name()));
         }
-        syncAllWeekdaysCheck();
         loadAction(job.getAction());
         notificationModel = JobNotificationFormModel.load(job.getNotificationConfig(), schedulerService.getWebhookTargets());
         syncNotificationControls();
@@ -1689,16 +2207,16 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         updateActionFieldVisibility();
     }
 
-    private void saveSelectedJob() {
+    private boolean saveSelectedJob() {
         if (selectedJob == null) {
-            selectedJob = jobsTable.getSelectionModel().getSelectedItem();
+            selectedJob = jobsList.getSelectionModel().getSelectedItem();
         }
         if (selectedJob == null) {
             selectedJob = new ScheduledJob();
             jobs.add(selectedJob);
             suppressJobSelectionLoad = true;
             try {
-                jobsTable.getSelectionModel().select(selectedJob);
+                jobsList.getSelectionModel().select(selectedJob);
             } finally {
                 suppressJobSelectionLoad = false;
             }
@@ -1707,7 +2225,7 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
             List<String> dependencies = new ArrayList<>(dependencyIds);
             if (schedulerService.getDependencyGraph().wouldCreateCycle(selectedJob.getId(), dependencies)) {
                 showError(text("error.saveJob"), text("dependencies.error.cycle"));
-                return;
+                return false;
             }
             if (!targetTagExpression.getText().isBlank()) {
                 de.kortty.model.ConnectionTagFilter.compile(targetTagExpression.getText());
@@ -1716,8 +2234,9 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
                     || (actionTypeCombo.getValue() != JobActionType.COMMAND
                         && actionTypeCombo.getValue() != JobActionType.SNIPPET_SCRIPT))) {
                 showError(text("error.saveJob"), text("rolling.help"));
-                return;
+                return false;
             }
+            JobAction action = readAction(true);
             selectedJob.setTargetTagExpression(targetTagExpression.getText());
             selectedJob.setName(nameField.getText());
             selectedJob.setDependsOnJobIds(dependencies);
@@ -1737,27 +2256,30 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
             selectedJob.setConnectionDisplayName(targetSummary());
             selectedJob.setWorkingDirectory(workingDirectoryField.getText());
             selectedJob.setJournalDetailMode(journalModeCombo.getSelectionModel().getSelectedItem());
+            if (intervalEnabled.isSelected()) committedValue(intervalSpinner);
             selectedJob.setSchedule(readSchedule());
-            selectedJob.setAction(readAction(true));
+            selectedJob.setAction(action);
             selectedJob.setSessionJournal(sessionJournalPane.read());
             selectedJob.setNotificationConfig(notificationModel.toConfig());
             schedulerService.saveJob(selectedJob);
             refresh();
+            return true;
         } catch (VaultUnlockSupport.UnlockDeclinedException declined) {
             // The vault stayed locked; the user has seen why and the job stays unsaved.
         } catch (Exception e) {
             showError(text("error.saveJob"), e.getMessage());
         }
+        return false;
     }
 
     private JobSchedule readSchedule() {
         JobSchedule schedule = new JobSchedule();
         schedule.setEnabled(true);
-        schedule.setActiveFromDate(activeFromPicker.getValue() != null ? activeFromPicker.getValue().toString() : null);
-        schedule.setActiveUntilDate(activeUntilPicker.getValue() != null ? activeUntilPicker.getValue().toString() : null);
+        schedule.setActiveFromDate(fromEnabled.isSelected() && activeFromPicker.getValue() != null ? activeFromPicker.getValue().toString() : null);
+        schedule.setActiveUntilDate(untilEnabled.isSelected() && activeUntilPicker.getValue() != null ? activeUntilPicker.getValue().toString() : null);
         schedule.setWindowStartTime(windowStartCombo.getValue());
         schedule.setWindowEndTime(windowEndCombo.getValue());
-        schedule.setIntervalMinutes(intervalSpinner.getValue() != null && intervalSpinner.getValue() > 0 ? intervalSpinner.getValue() : null);
+        schedule.setIntervalMinutes(intervalEnabled.isSelected() ? intervalSpinner.getValue() : null);
         schedule.setFixedTimes(fixedTimes.stream().filter(this::isValidTime).toList());
         schedule.setWeekdays(Arrays.stream(weekdayChecks)
             .filter(CheckBox::isSelected)
@@ -1885,7 +2407,7 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
     }
 
     private void runSelectedJob() {
-        saveSelectedJob();
+        if (!saveSelectedJob()) return;
         if (selectedJob != null && schedulerService.findJob(selectedJob.getId()).isPresent()
             && confirmUnsatisfiedDependencies(selectedJob)) {
             schedulerService.runJobNow(selectedJob.getId());
@@ -1895,7 +2417,7 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
 
     /** Runs the job, then every job depending on it once its predecessors have succeeded. */
     private void runSelectedJobWithSuccessors() {
-        saveSelectedJob();
+        if (!saveSelectedJob()) return;
         if (selectedJob == null || schedulerService.findJob(selectedJob.getId()).isEmpty()
             || !confirmUnsatisfiedDependencies(selectedJob)) {
             return;
@@ -2439,13 +2961,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         FXCollections.sort(fixedTimes, Comparator.comparing(LocalTime::parse));
     }
 
-    private void removeFixedTime() {
-        String selected = fixedTimesList.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            fixedTimes.remove(selected);
-        }
-    }
-
     private void selectTime(ComboBox<String> combo, String value, String fallback) {
         String selected = isValidTime(value) ? value : fallback;
         if (selected != null && !combo.getItems().contains(selected)) {
@@ -2513,38 +3028,6 @@ public class JobSchedulerDialog extends ThemeAwareDialog<Void> {
         archivePasswordStatusLabel.setText(loadedEncryptedArchivePassword != null && !loadedEncryptedArchivePassword.isBlank()
             ? text("archive.passwordStored")
             : text("archive.passwordNeeded"));
-    }
-
-    private void configureWeekdaySelectionControls() {
-        allWeekdaysCheck.setOnAction(event -> setAllWeekdaysSelected(allWeekdaysCheck.isSelected()));
-        for (CheckBox weekdayCheck : weekdayChecks) {
-            weekdayCheck.selectedProperty().addListener((observable, oldValue, newValue) -> syncAllWeekdaysCheck());
-        }
-        syncAllWeekdaysCheck();
-    }
-
-    private void setAllWeekdaysSelected(boolean selected) {
-        updatingWeekdaySelection = true;
-        try {
-            for (CheckBox weekdayCheck : weekdayChecks) {
-                weekdayCheck.setSelected(selected);
-            }
-        } finally {
-            updatingWeekdaySelection = false;
-        }
-        syncAllWeekdaysCheck();
-    }
-
-    private void syncAllWeekdaysCheck() {
-        if (updatingWeekdaySelection) {
-            return;
-        }
-        updatingWeekdaySelection = true;
-        try {
-            allWeekdaysCheck.setSelected(Arrays.stream(weekdayChecks).allMatch(CheckBox::isSelected));
-        } finally {
-            updatingWeekdaySelection = false;
-        }
     }
 
     private String shellQuote(String value) {

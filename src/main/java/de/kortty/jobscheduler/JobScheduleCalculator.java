@@ -55,6 +55,31 @@ public class JobScheduleCalculator {
         return Optional.empty();
     }
 
+    /** Calendar projection in local time. Reuse the runner's candidate rules, including overnight windows. */
+    public List<ZonedDateTime> weekRuns(JobSchedule schedule, ZonedDateTime monday) {
+        if (!schedule.isEnabled()) return List.of();
+        LocalDate start = monday.toLocalDate();
+        ZonedDateTime after = start.atStartOfDay(monday.getZone()).minusNanos(1);
+        ZonedDateTime end = start.plusWeeks(1).atStartOfDay(monday.getZone());
+        var days = parseWeekdays(schedule.getWeekdays());
+        var times = parseTimes(schedule.getFixedTimes());
+        var from = parseDate(schedule.getActiveFromDate()).orElse(null);
+        var until = parseDate(schedule.getActiveUntilDate()).orElse(null);
+        var first = parseTime(schedule.getWindowStartTime()).orElse(LocalTime.MIN);
+        var last = parseTime(schedule.getWindowEndTime()).orElse(LocalTime.of(23, 59));
+        List<ZonedDateTime> runs = new ArrayList<>();
+        for (int offset = -1; offset < 7; offset++) {
+            LocalDate day = start.plusDays(offset);
+            if (!isAllowedDate(day, from, until, days)) continue;
+            collectFixedTimeCandidates(runs, after, day, times, first, last);
+            collectIntervalCandidates(runs, after, day, schedule.getIntervalMinutes(), first, last);
+            if (offset >= 0 && times.isEmpty() && schedule.getIntervalMinutes() == null) {
+                runs.add(day.atTime(first).atZone(monday.getZone()));
+            }
+        }
+        return runs.stream().filter(run -> run.isBefore(end)).distinct().sorted().toList();
+    }
+
     private void collectFixedTimeCandidates(
         List<ZonedDateTime> candidates,
         ZonedDateTime after,

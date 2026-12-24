@@ -4,6 +4,10 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.29.0
 
+### JobScheduler
+
+- Sie können Jobs nach Namen suchen, die nächsten Läufe prüfen, Startzeiten im Wochenkalender verschieben und Abhängigkeiten direkt im Editor einsehen.
+
 ### Terminal
 
 - Das Terminal-only Fullscreen umhüllt nun das korTTY-Fenster mit reinem Schwarz.

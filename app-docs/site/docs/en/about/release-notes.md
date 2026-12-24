@@ -4,6 +4,10 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.29.0
 
+### JobScheduler
+
+- Find jobs by name, preview upcoming runs, move start times in the weekly calendar and inspect dependencies without leaving the editor.
+
 ### Terminal
 
 - Terminal-only Fullscreen now surrounds the korTTY window with pure black.

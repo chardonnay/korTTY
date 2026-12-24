@@ -8,8 +8,15 @@ The JobScheduler runs unattended background jobs while KorTTY is open. It does n
 
 On macOS and Windows, an enabled job with a future run keeps the computer from entering system sleep while korTTY is running when **Configuration > Prevent System Sleep** is enabled, so the scheduled time remains reachable. The Scheduler uses a single wake-up for the next due run and owns no polling timer when no enabled future job exists. With no terminal connection, future or running Scheduler job, or active AI request, system sleep remains available even while the setting is checked. While a job is running, macOS does not put korTTY into App Nap. Display sleep is not blocked. Linux power inhibition is not yet supported.
 
-Open it with **Tools > JobScheduler...**. The dialog remembers its window position and size. Its job list has **New**, **Save**, **Delete**, **Run now**, **Run with successors**, **Disable chain**, **Dependency diagram** and **Webhook targets...** buttons and the **Show Jobs status in menu bar** check box; **Run now** saves the selected job and starts it at once. The **Depends on** column lists the jobs each job depends on (see [Job Dependencies](#job-dependencies)). **Delete** asks for confirmation first. The German interface now translates all labels, action names, status values, validation messages, target selectors and supporting prompts; technical protocol and format names such as SFTP, Rsync, ZIP, TAR, stdout and stderr remain unchanged.
+Open **Tools > JobScheduler...**. The window remembers its size and position. With no saved jobs, choose an action, a connection and a time, then click **Create job**. Use **New job** to add another. The settings menu contains **Webhook targets...**, **Show Jobs status in menu bar** and **Dependency diagram**.
 
+Switch between these views without losing the selected job or its edits.
+
+- **List** shows status and the next run. Search by job name with ++ctrl+f++. Hover over a job to see its dependencies and journal token total. Open **Job table** to compare and sort the matching jobs.
+- **Week** shows planned starts in local time. Use the arrows to change weeks. Select a job, then drag a start vertically to a half-hour slot to change the time on every scheduled day. Use **Schedule** for exact minutes or intervals. Multiple starts of the same job in a slot show a count. Hover for the times.
+- **Dependencies** shows the selected job with its immediate predecessors and successors. Click a job to inspect it. Open **Dependency diagram** for the full graph and export options.
+
+Click **Save** before selecting a different job. **Cancel** discards your edits. **Run now** saves and starts the job. Its menu includes **Run with successors**. **Delete** asks for confirmation.
 
 ![JobScheduler execution](../assets/diagrams/jobscheduler-execution.svg)
 
@@ -26,11 +33,11 @@ JobScheduler supports six types of actions:
 
 ## Job Configuration
 
-The JobScheduler dialog has three tabs: **Job**, **Action**, and **Journal**.
+Use **Overview** for common changes. Expand **Advanced** for dependencies, rolling execution, notifications and session journals. Open **SSH targets** for groups, tags and the working directory, **Action** for all action options, **Schedule** for timing, **Security** for host keys and sudo, and **Journal** for logging and run history.
 
 ### Job Tab: Targets and Schedules
 
-Use the **Job** tab to define where and when a job runs.
+Check **Next runs (local time)** as you edit the schedule. These times show when the schedule is due. Dependencies may still block execution.
 
 | Field | Description |
 |-------|-------------|
@@ -60,7 +67,7 @@ For connections behind a bastion, first trust the bastion host key in the intera
 
 ### Job Dependencies
 
-A job can depend on other jobs, for example *job3* may only run when *job1* and *job2* finished without errors. Open the collapsible **Dependencies** section on the **Job** tab, click **Add...** and select the predecessor jobs; **Remove** drops the selected ones. Jobs that would create a cycle (the job itself, or a job that already depends on it directly or indirectly) are not offered, and saving a cycle is refused. Click **Save** to keep the changes.
+A job can depend on other jobs, for example *job3* may only run when *job1* and *job2* finished without errors. Open the collapsible **Dependencies** section on the **Overview** tab, click **Add...** and select the predecessor jobs; **Remove** drops the selected ones. Jobs that would create a cycle (the job itself, or a job that already depends on it directly or indirectly) are not offered, and saving a cycle is refused. Click **Save** to keep the changes.
 
 | Setting | Description |
 |---------|-------------|
@@ -91,7 +98,7 @@ Deleting a job that other jobs depend on shows a warning listing those jobs. Whe
 
 ### Session Journal per Run
 
-The collapsible **Session journal per run** section at the bottom of the **Job** tab records a full [session journal](session-journal.md) for every run of the job — one journal per target server, with every command the job sent, its output, the job's summary and the outcome on that server. Unlike the short run history in the **Journal** tab, it keeps the complete output, can be summarized by the AI, searched, exported and [asked questions](session-journal.md#asking-the-ai-about-a-journal) like any interactive journal, and it is deleted automatically when its retention ends. SFTP and rsync actions send no shell command; their journal records the action and its result instead.
+The collapsible **Session journal per run** section at the bottom of the **Overview** tab records a full [session journal](session-journal.md) for every run of the job — one journal per target server, with every command the job sent, its output, the job's summary and the outcome on that server. Unlike the short run history in the **Journal** tab, it keeps the complete output, can be summarized by the AI, searched, exported and [asked questions](session-journal.md#asking-the-ai-about-a-journal) like any interactive journal, and it is deleted automatically when its retention ends. SFTP and rsync actions send no shell command; their journal records the action and its result instead.
 
 | Setting | Description |
 |---------|-------------|
@@ -104,7 +111,7 @@ The collapsible **Session journal per run** section at the bottom of the **Job**
 | **Discard a run identical to the previous one (keep a reference)** | When a run records exactly the same commands, output and outcome on a server as the previous kept run of that server, its journal is deleted and the run history points to the earlier journal instead ("= identical to an earlier run"). The earlier journal is then kept at least as long as the new run would have been. On by default. |
 | **Record the commands sent** | Records the commands in addition to their output. |
 
-Below the settings a status line shows the tokens and cost of the last run and of all kept runs, and the disk space the job's journals use. The job list has a **Journal tokens** column with the total per job.
+Below the settings a status line shows the tokens and cost of the last run and of all kept runs, and the disk space the job's journals use. Hover over the job in **List** to see its journal token total.
 
 !!! warning "Session journals of automations can become very expensive"
     Switching the journal on — and switching its AI summaries on — first shows a warning: the journal is written on every run and for every server without anyone watching, and with AI summaries every kept journal makes at least two AI calls. The warning estimates the tokens per run (from the job's earlier runs, or a rough upper bound when there are none), per day and per month from the schedule and the number of targets, the cost in money when the AI profile has a [price per 1M tokens](../reference/settings/ai.md#token-quota-management), and what is left of the profile's quota. Cheaper options: a local AI profile, **Only for failed runs**, **Only when the run fails**, and discarding identical runs. Cancel keeps the journal (or its AI summaries) off.
@@ -254,11 +261,11 @@ Successful runs and recoveries (a successful run right after a failed or blocked
 
 ### Choosing When a Job Notifies
 
-Each job has a **Notifications** section on its **Job** tab, just above the session journal section. Under **Notify when a run:**, tick the run results that notify: **Fails** and **Is blocked** are on for every job, **Recovers (succeeds after a failure)** and **Succeeds** are off until you tick them. **Show a desktop notification** switches the desktop notification off for this job, for example for a job that only reports to a team channel. Below, under **Send to these webhook targets:**, tick the webhook targets this job sends to; no job sends to a webhook until you tick one. The section warns when nothing is ticked or when the enterprise policy blocks the ticked webhooks. Click **Save** to keep the changes.
+Each job has a **Notifications** section on its **Overview** tab, just above the session journal section. Under **Notify when a run:**, tick the run results that notify: **Fails** and **Is blocked** are on for every job, **Recovers (succeeds after a failure)** and **Succeeds** are off until you tick them. **Show a desktop notification** switches the desktop notification off for this job, for example for a job that only reports to a team channel. Below, under **Send to these webhook targets:**, tick the webhook targets this job sends to; no job sends to a webhook until you tick one. The section warns when nothing is ticked or when the enterprise policy blocks the ticked webhooks. Click **Save** to keep the changes.
 
 ### Webhook Targets
 
-A webhook target is a receiver that gets a message for every matching run, also when korTTY is in the background: a Slack channel, a Microsoft Teams channel, or any service that accepts JSON over HTTPS. Click **Webhook targets...** in the job list or in the **Notifications** section to add, edit or delete targets. Each target has a **Name**, a **Format** and a **URL**:
+A webhook target is a receiver that gets a message for every matching run, also when korTTY is in the background: a Slack channel, a Microsoft Teams channel, or any service that accepts JSON over HTTPS. Click **Webhook targets...** in the settings menu or in the **Notifications** section to add, edit or delete targets. Each target has a **Name**, a **Format** and a **URL**:
 
 | Format | Sends | URL to paste |
 | --- | --- | --- |
