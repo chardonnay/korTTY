@@ -198,6 +198,14 @@ public final class SnippetAnalysisPanelSizingSmoke {
                 sceneRoot.applyCss();
                 sceneRoot.layout();
             });
+            // Window managers apply Stage.setHeight asynchronously. Allow a pulse before measuring.
+            CountDownLatch resized = new CountDownLatch(1);
+            onFxRun(() -> {
+                var settle = new javafx.animation.PauseTransition(javafx.util.Duration.millis(120));
+                settle.setOnFinished(event -> resized.countDown());
+                settle.play();
+            });
+            require(resized.await(5, TimeUnit.SECONDS), "window did not settle");
             double sceneHeight = onFx(() -> editor.getDialogPane().getScene().getHeight());
             Bounds applyBounds = onFx(() -> apply.localToScene(apply.getBoundsInLocal()));
             Bounds exportBounds = onFx(() -> export.localToScene(export.getBoundsInLocal()));

@@ -10,6 +10,22 @@ import static com.google.common.truth.Truth.assertThat;
 public class RemoteTextFileSelectionSupportTest {
 
     @Test
+    void windowsListingDropsOnlyAnAttachedExecutableMarker() {
+        assertThat(RemoteTextFileSelectionSupport.normalizeWindowsListingFileName(" generate_app_icon.py* "))
+            .isEqualTo("generate_app_icon.py");
+        assertThat(RemoteTextFileSelectionSupport.normalizeWindowsListingFileName("'my script.sh'*"))
+            .isEqualTo("my script.sh");
+        assertThat(RemoteTextFileSelectionSupport.normalizeWindowsListingFileName("start.sh"))
+            .isEqualTo("start.sh");
+        assertThat(RemoteTextFileSelectionSupport.resolveRemoteFilePath("/tmp", "script*", null))
+            .isEqualTo("/tmp/script*");
+        for (String invalid : new String[] {"*", "**", "*.py", "file**", "..*", "../run*", "file *", "a\nb*"}) {
+            org.testng.Assert.expectThrows(IllegalArgumentException.class,
+                () -> RemoteTextFileSelectionSupport.normalizeWindowsListingFileName(invalid));
+        }
+    }
+
+    @Test
     void normalizesSingleSelectedFileName() {
         assertThat(RemoteTextFileSelectionSupport.normalizeSelectedFileName("  notes.txt  "))
             .isEqualTo("notes.txt");

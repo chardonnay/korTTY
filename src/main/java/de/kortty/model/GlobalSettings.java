@@ -5445,6 +5445,10 @@ public class GlobalSettings {
         this.snippetAnalysisPanelVisible = snippetAnalysisPanelVisible;
     }
 
+    public boolean hasSnippetStructurePanelPreference() {
+        return snippetStructurePanelVisible != null;
+    }
+
     public boolean isSnippetStructurePanelVisible() {
         return Boolean.TRUE.equals(snippetStructurePanelVisible);
     }

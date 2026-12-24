@@ -99,6 +99,9 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
     private final Button saveAsNewButton;
     private final Button closeTabButton;
     private final SplitPane splitPane;
+    private final StackPane viewSlot = new StackPane();
+    private SnippetEditDialog activeView;
+    private boolean foldedForView;
     /** Action bar + (banners) + inner tabs; banners are inserted below the action bar. */
     private final VBox editorArea;
     /** The "unsaved new snippets" banner, while shown. */
@@ -120,6 +123,9 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
     private double libraryDividerPosition;
     private final Consumer<SnippetManager.Change> changeListener = this::onSnippetsChanged;
     private final SnippetEditorEmbedding embedding = new SnippetEditorEmbedding() {
+        @Override
+        public MainWindow mainWindow() { return resolveMainWindow(); }
+
         @Override
         public SnippetManager snippetManager() {
             return snippetManager;
@@ -184,7 +190,7 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
         StackPane.setAlignment(emptyLabel, Pos.CENTER);
         VBox.setVgrow(editorStack, Priority.ALWAYS);
 
-        saveButton = new Button("💾 " + I18n.get("dialog.save"));
+        saveButton = new Button(I18n.get("dialog.save"));
         saveButton.setTooltip(new Tooltip(I18n.get("snippets.workspace.save.tooltip")));
         saveButton.setOnAction(e -> saveActiveEditor());
         saveAsNewButton = new Button(I18n.get("snippets.saveAsNew"));
@@ -194,13 +200,20 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
         closeTabButton.setOnAction(e -> closeActiveTab());
         statusLabel.setStyle("-fx-opacity: 0.8;");
         statusLabel.setMinWidth(0);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+        libraryToggle.setText("");
+        libraryToggle.setGraphic(ToolbarIcons.create("connectionManager", libraryToggle.textFillProperty(), 17));
+        libraryToggle.getStyleClass().add("button");
+        libraryToggle.setMinWidth(Region.USE_PREF_SIZE);
+        quickOpenButton.setText("");
+        quickOpenButton.setGraphic(ToolbarIcons.create("search", quickOpenButton.textFillProperty(), 16));
+        quickOpenButton.setMinWidth(Region.USE_PREF_SIZE);
+        saveButton.setMinWidth(126);
         libraryToggle.setSelected(true);
         libraryToggle.setTooltip(new Tooltip(I18n.get("snippets.workspace.toggleLibrary.tooltip")));
         libraryToggle.selectedProperty().addListener((obs, was, visible) -> {
             if (!autoTogglingLibrary) {
                 autoCollapsedLibrary = false;
+                foldedForView = false;
                 libraryChosenManually = true;
             }
             setLibraryVisible(visible);
@@ -208,13 +221,26 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
         quickOpenButton.setId("snippet-workspace-quick-open");
         quickOpenButton.setTooltip(new Tooltip(I18n.get("snippets.workspace.quickOpen.tooltip")));
         quickOpenButton.setOnAction(e -> showQuickOpen());
-        HBox actionBar = new HBox(8, libraryToggle, quickOpenButton, saveButton, saveAsNewButton, closeTabButton,
-            spacer, statusLabel);
+        viewSlot.setMinWidth(0);
+        viewSlot.setPrefWidth(0);
+        HBox.setHgrow(viewSlot, Priority.ALWAYS);
+        saveButton.getStyleClass().add("accent");
+        saveButton.setGraphic(ToolbarIcons.create("check", saveButton.textFillProperty(), 16));
+        javafx.scene.control.MenuButton more = new javafx.scene.control.MenuButton("…");
+        for (Button button : List.of(saveAsNewButton, closeTabButton)) {
+            MenuItem item = new MenuItem(button.getText());
+            item.disableProperty().bind(button.disabledProperty());
+            item.setOnAction(e -> button.fire());
+            more.getItems().add(item);
+        }
+        HBox actionBar = new HBox(8, libraryToggle, quickOpenButton, viewSlot, saveButton, more);
         actionBar.setAlignment(Pos.CENTER_LEFT);
         actionBar.setPadding(new Insets(8, 10, 6, 10));
         actionBar.getStyleClass().add("snippet-workspace-action-bar");
 
-        editorArea = new VBox(0, actionBar, editorStack);
+        statusLabel.managedProperty().bind(statusLabel.textProperty().isNotEmpty());
+        statusLabel.visibleProperty().bind(statusLabel.managedProperty());
+        editorArea = new VBox(0, editorStack, statusLabel);
         editorArea.setMinWidth(0);
 
         splitPane = new SplitPane(library, editorArea);
@@ -228,7 +254,8 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
         splitPane.setDividerPositions(divider);
         Platform.runLater(() -> splitPane.setDividerPositions(divider));
 
-        getDialogPane().setContent(splitPane);
+        VBox.setVgrow(splitPane, Priority.ALWAYS);
+        getDialogPane().setContent(new VBox(actionBar, splitPane));
         getDialogPane().setPrefWidth(1280);
         getDialogPane().setPrefHeight(820);
         installGeometryPersistence();
@@ -650,7 +677,32 @@ public final class SnippetWorkspaceDialog extends ThemeAwareDialog<Void> impleme
         }
     }
 
+    private void syncViewLibrary() {
+        boolean wide = activeView != null && activeView.views.wantsWidth();
+        if (wide == foldedForView || (wide && !isLibraryVisible())) return;
+        foldedForView = wide;
+        autoTogglingLibrary = true;
+        try {
+            setLibraryVisible(!wide);
+        } finally {
+            autoTogglingLibrary = false;
+        }
+    }
+
     private void onTabSelected(Tab tab) {
+        if (activeView != null) {
+            activeView.views.onChange(() -> {});
+            library.setBottom(null);
+            activeView.dockStructure(null);
+        }
+        activeView = tab instanceof SnippetEditorTab pinned ? pinned.editor() : null;
+        viewSlot.getChildren().clear();
+        if (activeView != null) {
+            activeView.dockStructure(library);
+            viewSlot.getChildren().add(activeView.views.navigation);
+            activeView.views.onChange(this::syncViewLibrary);
+        }
+        syncViewLibrary();
         updateActionBar();
         if (tab instanceof SnippetEditorTab) {
             Platform.runLater(this::refoldLibraryForAnalysisPanel);

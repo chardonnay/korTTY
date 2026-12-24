@@ -29,8 +29,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Stages the Snippet Manager workspace for the guide screenshot — the library with a small demo
- * snippet collection on the left, one snippet open in an editor tab and its Full-code-analysis panel
- * open beside the code — prints {@code READY x y w h} for the region to capture, and holds it until
+ * snippet collection on the left, one snippet open in an editor tab and its properties
+ * beside the code — prints {@code READY x y w h} for the region to capture, and holds it until
  * the capture-done flag appears. The sibling of {@link CodeAnalysisScreenshotStage}.
  *
  * <p>Everything shown is a throwaway demo dataset in an isolated, empty home: invented script names,
@@ -125,8 +125,7 @@ public final class SnippetManagerScreenshotStage {
             workspaceStage.toFront();
         }
 
-        // Let the editor tab lay out at the final width before the panel opens, so the library is not
-        // folded away for room it would actually have.
+        // Let the editor tab lay out before setting the library width.
         PauseTransition openPanel = new PauseTransition(Duration.millis(2500));
         openPanel.setOnFinished(e -> {
             try {
@@ -138,12 +137,7 @@ public final class SnippetManagerScreenshotStage {
             }
             List<SnippetEditorTab> tabs = workspace.editorTabs();
             if (!tabs.isEmpty()) {
-                // The panel opens by itself for a stored analysis while the window is still being
-                // laid out; reopen it at the demo width now that the window has its final size.
-                SnippetAnalysisController controller = tabs.getFirst().editor().analysisController();
-                controller.hidePanel();
-                settings.setSnippetAnalysisPanelWidth(740.0);
-                controller.showPanel();
+                tabs.getFirst().editor().analysisController().hidePanel();
             }
         });
         openPanel.play();
@@ -171,9 +165,9 @@ public final class SnippetManagerScreenshotStage {
     }
 
     private static SnippetWorkspaceDialog workspaceOf(MainWindow window) throws Exception {
-        java.lang.reflect.Field field = MainWindow.class.getDeclaredField("snippetWorkspace");
+        java.lang.reflect.Field field = MainWindow.class.getDeclaredField("snippetWorkspaces");
         field.setAccessible(true);
-        return (SnippetWorkspaceDialog) field.get(window);
+        return (SnippetWorkspaceDialog) ((List<?>) field.get(window)).getLast();
     }
 
     /**

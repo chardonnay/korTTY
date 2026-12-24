@@ -71,7 +71,7 @@ final class SnippetTerminalSend {
         this.afterUsage = afterUsage != null ? afterUsage : () -> { };
     }
 
-    private static SnippetVariableManager variableManager() {
+    static SnippetVariableManager variableManager() {
         KorTTYApplication app = KorTTYApplication.getInstance();
         return app != null ? app.getSnippetVariableManager() : null;
     }
@@ -481,9 +481,20 @@ final class SnippetTerminalSend {
 
     /** The stderr banner announcing {@code snippet} in the terminal ("unnamed" without a name). */
     private static String bannerText(Snippet snippet) {
-        String rawName = snippet.getName();
+        return bannerForName(snippet.getName());
+    }
+
+    static String bannerForName(String rawName) {
         String displayName = (rawName != null && !rawName.isBlank()) ? rawName.trim() : I18n.get("snippets.insertTerminal.unnamed");
         return I18n.get("snippets.insertTerminal.banner", displayName);
+    }
+
+    /** Deliver only to the exact tab chosen in the preview, even if focus has changed. */
+    static boolean deliverPreview(MainWindow window, TerminalTab tab, String payload, String language) {
+        if (window == null || tab == null || !window.getOpenTerminalTabs().contains(tab)) return false;
+        sendPayload(tab, payload, SnippetOneLiner.isEmbeddedSupported(language));
+        window.revealSnippetInsertTarget(tab);
+        return true;
     }
 
     /**

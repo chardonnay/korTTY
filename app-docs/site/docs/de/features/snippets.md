@@ -6,7 +6,7 @@ title: Snippet-Manager
 
 Der Snippet-Manager ermöglicht es Ihnen, wiederverwendbare Code-Snippets, Skripte und Konfigurationsvorlagen zu speichern, zu organisieren und schnell einzufügen. Es ist ein Arbeitsbereich: die Snippet-Bibliothek links, die von Ihnen bearbeiteten Snippets als Editor-Tabs rechts und – innerhalb jedes Editors – ein KI-Analyse-Panel, dessen Ergebnisse zusammen mit dem Snippet gespeichert werden. Verwalten Sie Snippets in mehreren Sprachen mit Syntax-Hervorhebung, erweiterter Suche, KI-unterstütztem Bearbeiten, Platzhaltervariablen und flexiblen Exportoptionen.
 
-![Snippet-Manager workspace with the library, an editor tab and its analysis panel](../assets/screenshots/tools/snippet-manager.png)
+![Snippet-Manager workspace with the library, structure, code and properties](../assets/screenshots/tools/snippet-manager.png)
 
 ## Übersicht
 
@@ -38,7 +38,7 @@ Die Bibliothek listet jedes Snippet in einer Tabelle auf:
 
 - **Systemspalte (Betriebssystem)** – Eine sortierbare Betriebssystemspalte für jedes Snippet (Beliebig, Linux, macOS, Windows). Wird automatisch festgelegt, wenn ein Snippet über *Workflow-Skript generieren* erstellt wird.
 - **Sortierbare Spalten** — Alle Spalten (Name, Analyse, Sprache, Exec, Kategorie, System, Tags, Zeilen, Letzte Änderung, Benutzt) sind sortierbar.
-- **Favoriten** — **★ Favorit umschalten**, in der Schaltflächenreihe unterhalb der Tabelle und im Rechtsklickmenü, markiert die ausgewählten Snippets mit einem ★ in der ersten Spalte. Die Standardreihenfolge listet zuerst Favoriten, dann die am häufigsten verwendeten Snippets.
+- **Favoriten** — Über **★ Favorit umschalten** im Aktionsmenü der Bibliothek oder im Kontextmenü markieren Sie ausgewählte Snippets in der ersten Spalte mit einem ★. Standardmäßig erscheinen Favoriten zuerst, gefolgt von den am häufigsten verwendeten Snippets.
 - **Ausführs-Spalte** — Ob das Snippet als ausführbare Datei exportiert oder auf einen Server kopiert wird. Eine dunkle Kontrollkästchen ist der automatische Wert; ein Klick darauf setzt das Flag explizit, ein Klick darauf zurück auf den automatischen Wert führt zu **Automatisch**. Siehe [Ausführbar-Flag](#ausfuhrbar-flag).
 - **Analyse-Spalte** — Zeigt den Status jedes Snippets' gespeicherter [Vollständige Code-Analyse](#vollstandige-code-analyse) auf einen Blick: **⚠ 3** — drei Ergebnisse der neuesten Analyse wurden noch nicht auf das gespeicherte Snippet übertragen; **◷** — ein Ergebnis wartet auf Ihre Prüfung ("Später prüfen"); **✓** — alle Ergebnisse wurden angewendet oder die Analyse fand nichts zu beheben; **✎** — ein KI-Ergebnis wurde im Editor angewendet, aber das Snippet wurde nie mit diesem gespeichert, korTTY erinnert sich an diesen Zustand (siehe [Angewendet, aber nicht gespeichert](#angewendet-aber-nicht-gespeichert)); **↻** nach dem Symbol — das Snippet hat sich seit der Analyse geändert. Hover über eine Zelle für Details und den Datum der Analyse. Die Spalte wird im Hintergrund ausgefüllt, sobald der Snippet-Manager geöffnet wird und folgt jeder neuen Analyse, Anwendung, Ablehnung und Speicherung, sodass selbst eine Bibliothek mit hunderten Snippets sofort geöffnet werden kann, ohne zu warten. Die Sortierung nach dieser Spalte zeigt zuerst die offen zu prüfenden Ergebnisse, dann die Snippets mit einem erinnerten, nicht gespeicherten Ergebnis und schließlich die Snippets mit den meisten offenen Ergebnissen.
 - **Analyse-Filter** — Das Dropdown neben dem Kategorie-Filter reduziert die Liste auf die Snippets, die Aufmerksamkeit erfordern: **Offene Findings**, **Veraltete Analyse** oder **Prüfung ausstehend** — ein Postfach für Entscheidungen, die Sie noch offen haben: Ergebnisse, die Sie für später beibehalten haben, und Ergebnisse, die Sie noch nicht gespeichert haben. **Alle Snippets** zeigt alles erneut. Der Filter kombiniert sich mit der Suche und dem Kategorie-Filter.
@@ -47,7 +47,7 @@ Die Bibliothek listet jedes Snippet in einer Tabelle auf:
 - **Skript-Header-Kategorie** – Eine feste, nicht löschbare Kategorie, die wiederverwendbare Header-Vorlagen für die Workflow-Skript-Generierung enthält.
 - **Löschen** — Ein Snippet mit nicht gespeicherten Änderungen in einem offenen Editor kann nicht gelöscht werden; korTTY zeigt stattdessen diesen Editor an. Der Editor-Tab eines gelöschten Snippets ohne nicht gespeicherte Änderungen schließt sich.
 
-Die untenliegenden Buttons und das rechte Klick-Menü fügen, kopieren und senden das ausgewählte Snippet (siehe [Snippets an den Terminal senden](#snippets-an-das-terminal-senden)), importieren und exportieren Snippets (siehe [Import und Export](#import-und-export)), den [Variablen-Manager](#variablen-manager) öffnen und für mehrere ausgewählte Snippets die gespeicherten Analysen exportieren (siehe [Berichte mehrerer Snippets exportieren](#exportieren-der-berichte-mehrerer-snippets)).
+Über das Aktionsmenü der Bibliothek und das Kontextmenü können Sie das ausgewählte Snippet einfügen, kopieren und senden (siehe [Snippets an das Terminal senden](#snippets-an-das-terminal-senden)), Snippets importieren und exportieren (siehe [Import und Export](#import-und-export)), den [Variablenmanager](#variablen-manager) öffnen und gespeicherte Analysen mehrerer Snippets exportieren (siehe [Berichte mehrerer Snippets exportieren](#exportieren-der-berichte-mehrerer-snippets)).
 
 !!! note "Eine nicht lesbare Snippet-Datei wird zur Seite verschoben, nicht gelöscht"
     Wenn `snippets.xml` beim Start von korTTY nicht gelesen werden kann, benennt korTTY es neben der Originaldatei in `snippets.xml.corrupt-<date>-<time>` um, fährt mit einer leeren Liste fort und informiert Sie beim ersten Öffnen des Snippet-Managers. Stellen Sie die verschobene Datei oder ein korTTY [Backup](backup.md) wieder her, um die Snippets zurückzubekommen. Snippets werden immer atomar geschrieben, sodass ein unterbrochener Speichervorgang keine halbgeschriebene Datei hinterlässt.
@@ -105,6 +105,16 @@ Jedes Snippet hat ein Ausführbar-Flag, das den Dateimodus bestimmt, wenn es exp
    - **Inhalt** – Der Snippet-Code. Der Editor bietet Live-Syntaxhervorhebung basierend auf der ausgewählten Sprache.
 3. Klicken Sie auf **Speichern** (oder drücken Sie ++ctrl+s++, ++cmd+s++ unter macOS). Der Tab bleibt geöffnet, und die Bibliothekszeile wird an Ort und Stelle aktualisiert und bleibt ausgewählt. Beim Bearbeiten eines vorhandenen Eintrags speichert **Als neues Snippet speichern** den aktuellen Inhalt als neues Snippet mit einer neuen ID und lässt das Original unverändert; das neue Snippet ersetzt das Original im Tab. Wenn das Original Codeanalysen gespeichert hat, fragt korTTY, ob diese mitgenommen werden sollen: **Mitnehmen** gibt dem neuen Snippet eine Kopie davon, das Original behält seine eigene.
 
+### Ansichten wechseln
+
+Jeder Editor-Tab behält seine eigene Ansicht. Für breitere Ansichten klappt die Bibliothek ein. Wenn Sie zum **Editor** zurückkehren, erscheint sie wieder. Sie können sie jederzeit öffnen.
+
+- **Editor** — Links finden Sie Ordner und Favoriten, in der Mitte bearbeiten Sie Code und rechts blenden Sie die **Eigenschaften** ein oder aus. **Tabelle und Ordnerwerkzeuge** bietet Sortierung, Mehrfachauswahl und Ordnerverwaltung. Das Menü neben **Speichern** enthält **Als neues Snippet speichern** und **Tab schließen**.
+- **Analyse** — Unter dem Code sehen Sie gespeicherte Befunde. Wählen Sie einen aktuellen Befund aus, um zur entsprechenden Zeile zu springen, oder öffnen Sie die vollständige Analyse für weitere Optionen.
+- **Vergleich** — Vergleichen Sie den letzten Speicherstand mit Ihren aktuellen Änderungen. Bei einer KI-Prüfung sehen Sie hier die vorgeschlagenen Änderungen.
+- **Senden** — Wählen Sie ein Terminal, passen Sie deklarierte Variablen und Skriptargumente an und prüfen Sie den aufgelösten Text vor dem Senden. Das Senden kann das aktuelle Skript auf dem gewählten Ziel ausführen. Öffnen Sie diese Ansicht nach Codeänderungen erneut.
+- **Ablauf** — Erkunden Sie das passende gespeicherte oder ein lokal erzeugtes Diagramm. Wählen Sie einen verknüpften Knoten aus, um zum Code zu springen.
+
 ### Editor-Symbolleiste und Funktionen
 
 Die Symbolleiste des Snippet-Editors bietet:
@@ -125,9 +135,9 @@ Wenn der Editor über den SFTP-Manager für eine lokale oder Remote-Datei geöff
 
 ### Struktur-Panel
 
-**Struktur** in der Symbolleiste des Editors zeigt ein Panel links neben dem Code mit drei Listen: die Klassen und Funktionen des Codes, seine Variablen und seine Platzhalter. korTTY merkt sich, ob das Panel angezeigt wird und die Breite, auf die Sie es ziehen, und verwendet beides für jeden Snippet-Editor, den Sie öffnen. Während die Markdown-**Vorschau** den Code abdeckt, ist das Panel ausgeblendet.
+**Struktur** blendet unter der Bibliothek die Listen der Klassen und Funktionen, Variablen und Platzhalter ein oder aus. Im separaten Editor steht der Bereich neben dem Code. korTTY merkt sich Ihre Einstellung. Die Markdown-Vorschau blendet den Bereich aus.
 
-![Structure panel beside a Bash snippet: functions, variables and placeholders](../assets/screenshots/tools/snippet-structure-panel.png)
+![Structure panel with variables from a Bash snippet](../assets/screenshots/tools/snippet-structure-panel.png)
 
 - **Klassen und Funktionen** — Ein Baum der Klassen, Module und Pakete mit ihren Methoden sowie der Funktionen außerhalb davon, jeweils mit ihrer Zeilennummer und, sofern die Sprache eine besitzt, ihrer Parameterliste. Für Markdown und AsciiDoc zeigt der Baum die **Überschriften**, für SQL die erstellten Tabellen, Ansichten, Funktionen, Prozeduren und Trigger (**Datenbankobjekte**), für eine Dockerfile die `FROM` Stufen (**Build-Stufen**).
 - **Variablen** — Jede Variable, die der Code definiert, einmal pro Bereich: ihre **Art** (Variable, Array, Hash, Konstante, Parameter, Exportiert oder Feld), ihr **Bereich** (die Funktion, Methode oder Klasse, der sie zugeordnet ist, oder *global*), die **Zeile**, in der sie erstmals definiert wird, und ihre **Verwendungen** abgesehen von der Definition. Klicken Sie auf eine Spaltenüberschrift, um danach zu sortieren.

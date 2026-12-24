@@ -13,6 +13,8 @@ interface SnippetEditorEmbedding {
     /** The manager the editor persists to (injected for correctness and test isolation). */
     SnippetManager snippetManager();
 
+    default MainWindow mainWindow() { return MainWindow.getInstance(); }
+
     /**
      * Called on the FX thread after the editor saved {@code saved} successfully.
      *

@@ -35,14 +35,28 @@ final class SnippetStructureRow extends Pane {
     /** Shows or hides the panel and its divider beside the code. */
     void setPanelShown(boolean shown) {
         for (Region region : new Region[] {panel, divider}) {
-            region.setVisible(shown);
-            region.setManaged(shown);
+            boolean visible = shown && (region == panel || panel.getParent() == this);
+            region.setVisible(visible);
+            region.setManaged(visible);
         }
         requestLayout();
     }
 
+    void dockIn(javafx.scene.layout.BorderPane library) {
+        if (library != null) {
+            getChildren().remove(panel);
+            library.setBottom(panel);
+            panel.prefHeightProperty().bind(library.heightProperty().multiply(0.44));
+        } else {
+            panel.prefHeightProperty().unbind();
+            panel.setPrefHeight(USE_COMPUTED_SIZE);
+            getChildren().add(0, panel);
+        }
+        setPanelShown(panel.isVisible());
+    }
+
     boolean isPanelShown() {
-        return panel.isVisible();
+        return panel.getParent() == this && panel.isVisible();
     }
 
     /** The widest the panel may be dragged to at the current width. */

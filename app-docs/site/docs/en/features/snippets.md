@@ -6,7 +6,7 @@ title: Snippet manager
 
 The Snippet Manager lets you store, organize, and quickly insert reusable code snippets, scripts, and configuration templates. It is one workspace: the snippet library on the left, the snippets you work on as editor tabs on the right, and — inside each editor — an AI analysis panel whose results are stored with the snippet. Manage snippets across multiple languages with syntax highlighting, advanced search, AI-assisted editing, placeholder variables, and flexible export options.
 
-![Snippet Manager workspace with the library, an editor tab and its analysis panel](../assets/screenshots/tools/snippet-manager.png)
+![Snippet Manager workspace with the library, structure, code and properties](../assets/screenshots/tools/snippet-manager.png)
 
 ## Overview
 
@@ -38,7 +38,7 @@ The library lists every snippet in a table:
 
 - **System (OS) column** — A sortable operating-system column for each snippet (Any, Linux, macOS, Windows). Auto-set when a snippet is created via *Generate Workflow Script*.
 - **Sortable columns** — All columns (Name, Analysis, Language, Exec, Category, System, Tags, Lines, Last modified, Used) are sortable.
-- **Favorites** — **★ Toggle Favorite**, in the row of buttons below the table and in its right-click menu, marks the selected snippets with a ★ in the first column. The default order lists favorites first, then the snippets you use most.
+- **Favorites** — **★ Toggle Favorite**, in the library actions menu and in its right-click menu, marks the selected snippets with a ★ in the first column. The default order lists favorites first, then the snippets you use most.
 - **Exec column** — Whether the snippet is written as an executable file when it is exported or copied to a server. A dimmed checkbox is the automatic value; clicking it sets the flag explicitly, and clicking back to the automatic value returns to **Automatic**. See [Executable flag](#executable-flag).
 - **Analysis column** — Shows the state of each snippet's stored [Full code analysis](#full-code-analysis) at a glance: **⚠ 3** — three findings of the newest analysis are not applied to the saved snippet yet; **◷** — a result waits for your review ("Review later"); **✓** — every finding was applied, or the analysis found nothing to fix; **✎** — an AI result was applied in the editor but the snippet was never saved with it, and korTTY remembers that state (see [Applied but not saved](#applied-but-not-saved)); **↻** after the symbol — the snippet changed since that analysis. Hover a cell for the details and the date of the analysis. The column is filled in the background when the Snippet Manager opens and follows every new analysis, apply, discard and save, so even a library with hundreds of snippets opens without waiting. Sorting by it puts pending reviews first, then the snippets with a remembered unsaved result, then the snippets with the most open findings.
 - **Analysis filter** — The drop-down next to the category filter narrows the list to the snippets that need attention: **Open findings**, **Stale analysis** or **Review pending** — an inbox for the decisions you still owe: results you kept for later and applied results you have not saved. **All snippets** shows everything again. It combines with the search and the category filter.
@@ -47,7 +47,7 @@ The library lists every snippet in a table:
 - **Script-Header category** — A fixed, non-deletable category containing reusable header templates for workflow-script generation.
 - **Deleting** — A snippet with unsaved changes in an open editor cannot be deleted; korTTY shows that editor instead. The editor tab of a deleted snippet without unsaved changes closes.
 
-The buttons below the table and its right-click menu insert, copy and send the selected snippet (see [Sending snippets to the terminal](#sending-snippets-to-the-terminal)), import and export snippets (see [Import and export](#import-and-export)), open the [Variable Manager](#variable-manager) and, for several selected snippets, export their stored analyses (see [Exporting the reports of several snippets](#exporting-the-reports-of-several-snippets)).
+The library actions menu and its right-click menu insert, copy and send the selected snippet (see [Sending snippets to the terminal](#sending-snippets-to-the-terminal)), import and export snippets (see [Import and export](#import-and-export)), open the [Variable Manager](#variable-manager) and, for several selected snippets, export their stored analyses (see [Exporting the reports of several snippets](#exporting-the-reports-of-several-snippets)).
 
 !!! note "An unreadable snippet file is moved aside, not deleted"
     If `snippets.xml` cannot be read when korTTY starts, korTTY renames it to `snippets.xml.corrupt-<date>-<time>` next to the original, continues with an empty list, and says so once the first time you open the Snippet Manager. Restore the moved file or a korTTY [backup](backup.md) to get its snippets back. Snippets are always written atomically, so an interrupted save cannot leave a half-written file behind.
@@ -105,6 +105,16 @@ Every snippet has an executable flag that decides the file mode when it is expor
    - **Content** — The snippet code. The editor provides live syntax highlighting based on the selected language.
 3. Click **Save** (or press ++ctrl+s++, ++cmd+s++ on macOS). The tab stays open, and the library row updates in place and stays selected. When editing an existing entry, **Save as new snippet** stores the current content as a new snippet with a new ID and leaves the original unchanged; the new snippet replaces the original in the tab. If the original has stored code analyses, korTTY asks whether to take them along: **Take along** gives the new snippet a copy of them, the original keeps its own.
 
+### Switching views
+
+Each editor tab keeps its own view. The library folds away for wider views and returns when you switch back to **Editor**. You can reopen it at any time.
+
+- **Editor** — Browse folders and favorites on the left, edit code in the center and toggle **Properties** on the right. Choose **Table and folder tools** for sorting, multi-selection and folder management. The menu beside **Save** includes **Save as new snippet** and **Close tab**.
+- **Analysis** — Review stored findings below the code. Select a current finding to jump to its line or open the full analysis panel for detailed controls.
+- **Compare** — Compare the last saved text with your current edits side by side. During an AI review you see the proposed changes here.
+- **Send** — Choose a terminal, adjust declared variables and script arguments and check the resolved text before sending. Sending can execute the current script on the selected target. Reopen this view after editing the code.
+- **Flow** — Explore the matching saved diagram or a locally generated diagram. Select a linked node to jump to the code.
+
 ### Editor toolbar and features
 
 The snippet editor toolbar provides:
@@ -125,9 +135,9 @@ When the editor opens from the SFTP Manager for a local or remote file, the same
 
 ### Structure panel
 
-**Structure** in the editor toolbar shows a panel left of the code with three lists: the classes and functions of the code, its variables, and its placeholders. korTTY remembers whether the panel is shown and the width you drag it to, and uses both for every snippet editor you open. While the Markdown **Preview** covers the code, the panel is hidden.
+**Structure** toggles the lists of classes and functions, variables and placeholders below the library. In a separate editor the panel appears beside the code. korTTY remembers your visibility preference. The Markdown preview hides the panel.
 
-![Structure panel beside a Bash snippet: functions, variables and placeholders](../assets/screenshots/tools/snippet-structure-panel.png)
+![Structure panel with variables from a Bash snippet](../assets/screenshots/tools/snippet-structure-panel.png)
 
 - **Classes and functions** — A tree of the classes, modules and packages with their methods, and the functions outside them, each with its line number and, where the language has one, its parameter list. For Markdown and AsciiDoc the tree shows the **Headings**, for SQL the created tables, views, functions, procedures and triggers (**Database objects**), for a Dockerfile the `FROM` stages (**Build stages**).
 - **Variables** — Every variable the code defines, once per scope: its **Kind** (Variable, Array, Hash, Constant, Parameter, Exported or Field), its **Scope** (the function, method or class it belongs to, or *global*), the **Line** it is first defined on, and its **Usages** apart from the definition. Click a column header to sort by it.

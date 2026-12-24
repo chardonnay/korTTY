@@ -4,6 +4,10 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.29.0
 
+### Snippet Manager
+
+- Switch between Editor, Analysis, Compare, Send and Flow in each tab. The compact library groups favorites and folders, with the sortable table still available. Toggle properties to make room for code.
+
 ### JobScheduler
 
 - Find jobs by name, preview upcoming runs, move start times in the weekly calendar and inspect dependencies without leaving the editor.

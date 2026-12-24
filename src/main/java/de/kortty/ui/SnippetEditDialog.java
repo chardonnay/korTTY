@@ -150,7 +150,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
     private final TextArea aiAdditionalInstructionsArea;
     private ComboBox<AiLanguageSupport.LanguageOption> aiCodeTextLanguageCombo;
     private CheckBox rememberAiCodeTextLanguageCheckBox;
-    private HBox aiCodeTextLanguageRow;
+    private VBox aiCodeTextLanguageRow;
     private volatile String aiCodeTextLanguageCode;
     private MenuButton aiSkillsMenuButton;
     private HBox aiSkillsRow;
@@ -244,6 +244,33 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
      * when the panel comes and goes, and every node stays a real child. The panel keeps its width;
      * the editor area is the one that flexes.
      */
+    SnippetWorkbenchViews views;
+
+    String viewSource() { return safeContentText(); }
+    String viewBaseline() { return initialContentSnapshot; }
+    String viewLanguage() { return languageCombo.getValue(); }
+    String viewName() { return nameField.getText(); }
+    SnippetManager viewManager() { return resolveSnippetManager(); }
+    MainWindow viewWindow() {
+        if (embedding != null) return embedding.mainWindow();
+        MainWindow host = MainWindow.findByStage(resolveAlertOwner());
+        if (host == null) host = MainWindow.findByStage(getOwner());
+        return host != null ? host : MainWindow.getInstance();
+    }
+    de.kortty.core.SnippetAnalysisRecord viewRecord() {
+        return analysisController == null ? null : analysisController.shownRecord();
+    }
+    void openFullAnalysis() { analysisController.showPanel(); }
+    void closeFullAnalysis() { if (analysisController != null) analysisController.hidePanel(); }
+    void viewLine(int start, int end) {
+        navigateToDiagramCodeReference(new SnippetDiagramDialog.CodeNavigationTarget(start, end));
+    }
+    void dockStructure(SnippetLibraryPane library) { structureRow.dockIn(library); }
+    void showViewTools(boolean shown) {
+        structureRow.setPanelShown(shown && structureShown.get());
+        structurePanel.setActive(shown && structureShown.get());
+    }
+
     private final SnippetEditorWorkbench analysisWorkbench;
     private final Region analysisDivider;
     /** Classes, functions, variables and placeholders of the code, left of it (toolbar "Structure"). */
@@ -1249,6 +1276,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
             notifyStructureContentChanged();
             if (analysisController != null) {
                 analysisController.onContentChanged();
+                views.contentChanged();
             }
 
             // Track history changes with debounce (only when user is editing, not when slider is active)
@@ -1286,45 +1314,15 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
         placeholderInfo.setWrapText(true);
         
         // Layout
-        GridPane formGrid = new GridPane();
-        formGrid.setHgap(10);
-        formGrid.setVgap(8);
-        formGrid.setPadding(new Insets(10));
-        
-        formGrid.add(new Label(I18n.get("snippets.name") + ":"), 0, 0);
-        formGrid.add(nameField, 1, 0);
-        GridPane.setHgrow(nameField, Priority.ALWAYS);
-        
         Button addCodeLanguageButton = new Button("+");
         addCodeLanguageButton.setId("snippet-add-code-language");
         addCodeLanguageButton.setTooltip(new Tooltip(I18n.get("snippets.codeLanguage.add")));
         addCodeLanguageButton.setOnAction(event -> promptForCustomCodeLanguage());
 
-        HBox langCatBox = new HBox(10);
-        langCatBox.setAlignment(Pos.CENTER_LEFT);
-        langCatBox.getChildren().addAll(
-            new Label(I18n.get("snippets.codeLanguage") + ":"), languageCombo, addCodeLanguageButton,
-            new Label(I18n.get("snippets.category") + ":"), categoryCombo
-        );
         SnippetFileFields.setUp(folderCombo, fileNameField, executableCombo,
             () -> SnippetLanguageSupport.detectSnippetLanguage(languageCombo.getValue(), safeContentText()),
             () -> nameField.getText(), this::safeContentText, this::updateSaveButtonState,
             nameField.textProperty(), languageCombo.valueProperty());
-        // Label + field pairs that wrap as a unit in a narrow editor instead of cutting the labels.
-        FlowPane fileRow = new FlowPane(14, 6,
-            labelledField("snippets.folder", folderCombo),
-            labelledField("snippets.fileName", fileNameField),
-            labelledField("snippets.executable.label", executableCombo));
-        fileRow.setAlignment(Pos.CENTER_LEFT);
-        // Text language sits directly below the code language: both describe the snippet, while the
-        // skills/instructions box below the toolbar is about the next AI request.
-        VBox languageBox = new VBox(6, langCatBox, fileRow, aiCodeTextLanguageRow);
-        formGrid.add(languageBox, 0, 1, 2, 1);
-        
-        formGrid.add(new Label(I18n.get("snippets.tags") + ":"), 0, 2);
-        formGrid.add(tagsField, 1, 2);
-        GridPane.setHgrow(tagsField, Priority.ALWAYS);
-
         generateMetadataButton = new Button(aiActionLabel("snippets.ai.metadata.generate"));
         generateMetadataButton.setTooltip(new Tooltip(I18n.get("snippets.ai.metadata.generate.tooltip")));
         generateMetadataButton.setOnAction(e -> { trackSnippetAiAction("metadata_generate"); beginMetadataGeneration(true); });
@@ -1333,16 +1331,22 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
         correctDescriptionButton.setTooltip(new Tooltip(I18n.get("snippets.description.correct.tooltip")));
         correctDescriptionButton.setOnAction(e -> { trackSnippetAiAction("description_correct"); runDescriptionCorrection(); });
 
-        HBox descriptionHeader = new HBox(10,
-            new Label(I18n.get("common.description") + ":"),
-            generateMetadataButton,
-            correctDescriptionButton);
-        descriptionHeader.setAlignment(Pos.CENTER_LEFT);
-        formGrid.add(descriptionHeader, 0, 3);
-        formGrid.add(descriptionArea, 1, 3);
-        GridPane.setHgrow(descriptionArea, Priority.ALWAYS);
-        formGrid.add(metadataHintBox, 1, 4);
-        
+        VBox properties = new VBox(6);
+        properties.setPadding(new Insets(10));
+        HBox languageRow = new HBox(6, languageCombo, addCodeLanguageButton);
+        HBox.setHgrow(languageCombo, Priority.ALWAYS);
+        for (Region field : List.of(languageCombo, categoryCombo, folderCombo, executableCombo, fileNameField,
+                nameField, tagsField, descriptionArea, aiCodeTextLanguageCombo)) {
+            field.setMinWidth(0);
+            field.setMaxWidth(Double.MAX_VALUE);
+        }
+        properties.getChildren().addAll(
+            labelledField("snippets.name", nameField), labelledField("snippets.fileName", fileNameField),
+            labelledField("snippets.codeLanguage", languageRow), labelledField("snippets.executable.label", executableCombo),
+            labelledField("snippets.folder", folderCombo), labelledField("snippets.category", categoryCombo),
+            labelledField("snippets.tags", tagsField), labelledField("common.description", descriptionArea),
+            new FlowPane(6, 6, generateMetadataButton, correctDescriptionButton), metadataHintBox, aiCodeTextLanguageRow);
+
         // Content header: label + Format / Lint buttons (with symbols) + Word wrap
         formatBtn = new Button("\u2728 " + I18n.get("editor.format"));
         formatBtn.setTooltip(new Tooltip(I18n.get("editor.format.tooltip", I18n.get("editor.format.tooltip.builtin"))));
@@ -1505,30 +1509,19 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
         structureToggleButton = new ToggleButton(I18n.get("snippets.structure.toggle"));
         structureToggleButton.setId("snippet-structure-toggle");
         structureToggleButton.setTooltip(new Tooltip(I18n.get("snippets.structure.toggle.tooltip")));
-        structureToggleButton.setSelected(SnippetStructureSettings.loadVisible());
+        structureToggleButton.setSelected(SnippetStructureSettings.loadVisible() || (embedding != null && SnippetStructureSettings.defaultVisibility()));
         structureToggleButton.setOnAction(e -> SnippetStructureSettings.saveVisible(structureToggleButton.isSelected()));
 
-        HBox contentHeader = new HBox(10,
-                new Label(I18n.get("snippets.content") + ":"),
-                editMenu, formatBtn, lintBtn, aiTextMenu, aiCodeMenu, analysisToggleButton, structureToggleButton,
-                toggleLastAiChangeButton, oneLinerMenu,
-                new Separator(), zoomOutButton, fontSizeLabel, zoomInButton, editorProfileMenu, backgroundBrightnessMenu,
-                new Separator(), markupPreviewToggleButton, wordWrapCheckBox, lineNumbersCheckBox);
-        contentHeader.setAlignment(Pos.CENTER_LEFT);
-        // Wrap the wide toolbar in a min-width-0 horizontal scroll pane so it cannot force the whole
-        // dialog wider than the window. Otherwise the editor's right-edge scrollbar and the action
-        // buttons get pushed off-screen when the window is narrowed; this lets the content shrink to
-        // the window width (the toolbar scrolls horizontally only when there is not enough room).
-        ScrollPane contentHeaderScroll = new ScrollPane(contentHeader);
-        contentHeaderScroll.setFitToHeight(true);
-        contentHeaderScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        contentHeaderScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        contentHeaderScroll.setMinWidth(0);
-        contentHeaderScroll.setMaxWidth(Double.MAX_VALUE);
-        contentHeaderScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-padding: 0;");
-        formGrid.add(contentHeaderScroll, 0, 5, 2, 1);
-
-        formGrid.add(aiAdditionalInstructionsBox, 0, 6, 2, 1);
+        javafx.scene.control.ToolBar tools = new javafx.scene.control.ToolBar(
+            editMenu, formatBtn, lintBtn, aiTextMenu, aiCodeMenu, structureToggleButton,
+            analysisToggleButton, toggleLastAiChangeButton, oneLinerMenu, new Separator(),
+            zoomOutButton, fontSizeLabel, zoomInButton, editorProfileMenu, backgroundBrightnessMenu,
+            new Separator(), markupPreviewToggleButton, wordWrapCheckBox, lineNumbersCheckBox);
+        tools.setMinWidth(0);
+        tools.setStyle("-fx-background-color: transparent; -fx-padding: 3;");
+        analysisToggleButton.getStyleClass().add("button");
+        structureToggleButton.getStyleClass().add("button");
+        addCodeLanguageButton.setMinWidth(Region.USE_PREF_SIZE);
 
         updateColumnRulerMetrics();
         updateColumnRulerCaret();
@@ -1547,11 +1540,11 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
         structureShown = structureToggleButton.selectedProperty().and(markupPreviewToggleButton.selectedProperty().not());
         structureShown.addListener((obs, wasShown, shown) -> applyStructurePanelShown(shown));
         applyStructurePanelShown(structureShown.get());
-        VBox contentBox = new VBox(0, structureRow, placeholderInfo);
-        VBox.setMargin(placeholderInfo, new Insets(5, 0, 0, 0));
         VBox.setVgrow(structureRow, Priority.ALWAYS);
-        formGrid.add(contentBox, 0, 7, 2, 1);
-        GridPane.setVgrow(contentBox, Priority.ALWAYS);
+        VBox code = new VBox(4, tools, aiAdditionalInstructionsBox, structureRow);
+        code.setMinSize(0, 0);
+        HBox.setHgrow(code, Priority.ALWAYS);
+        VBox.setVgrow(code, Priority.ALWAYS);
 
         statusLabel = new Label();
         statusLabel.setStyle(STATUS_LABEL_STYLE);
@@ -1561,8 +1554,25 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
         statusLabel.setText("");
 
         VBox.setMargin(snippetAiHintBox, new Insets(10, 10, 0, 10));
-        VBox rootLayout = new VBox(0, snippetAiHintBox, formGrid, statusLabel);
-        VBox.setVgrow(formGrid, Priority.ALWAYS);
+        views = new SnippetWorkbenchViews(this, code, properties, placeholderInfo);
+        HBox.setHgrow(statusLabel, Priority.ALWAYS);
+        statusLabel.setMinWidth(0);
+        Label languageStatus = new Label();
+        languageStatus.textProperty().bind(languageCombo.valueProperty());
+        Label lineStatus = new Label();
+        var positionDelay = new javafx.animation.PauseTransition(javafx.util.Duration.millis(90));
+        positionDelay.setOnFinished(event -> {
+            CursorLocation position = cursorLocation(safeContentText(), contentArea.getCaretPosition());
+            lineStatus.setText(I18n.get("snippets.ai.diagram.codeReference.line", position.line()) + " · " + position.column());
+        });
+        contentArea.caretPositionProperty().addListener(obs -> positionDelay.playFromStart());
+        contentArea.textProperty().addListener(obs -> positionDelay.playFromStart());
+        positionDelay.play();
+        HBox footer = new HBox(14, statusLabel, lineStatus, languageStatus);
+        footer.setAlignment(Pos.CENTER_LEFT);
+        footer.setPadding(new Insets(0, 10, 0, 0));
+        VBox rootLayout = new VBox(0, snippetAiHintBox, views, footer);
+        VBox.setVgrow(views, Priority.ALWAYS);
         editorFormLayout = rootLayout;
         // The editor area can be replaced by a change review; the analysis panel sits beside it and
         // is only a child of the workbench while it is shown.
@@ -1581,8 +1591,12 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
             }
         });
 
+        if (embedding == null) {
+            // Keep the full height available to the analysis panel in short hosted tabs.
+            rootLayout.getChildren().addFirst(views.navigation);
+        }
         getDialogPane().setContent(analysisWorkbench);
-        getDialogPane().setPrefWidth(700);
+        getDialogPane().setPrefWidth(1180);
         getDialogPane().setPrefHeight(640);
 
         Button validationButton;
@@ -1813,6 +1827,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
 
         setOnHidden(event -> {
             // First: a running apply is recorded as interrupted before cancelAiTasks() cancels it.
+            views.dispose();
             analysisController.dispose();
             structurePanel.dispose();
             if (draftAutosave != null) {
@@ -3591,7 +3606,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
 
     // ---- AI text language + skill pickers -------------------------------------------------------
 
-    private HBox buildAiCodeTextLanguageRow() {
+    private VBox buildAiCodeTextLanguageRow() {
         aiCodeTextLanguageCombo = new ComboBox<>();
         aiCodeTextLanguageCombo.setId("snippet-ai-text-language");
         // First entry, and the default: no translation at all. Everything below it converts the
@@ -3638,7 +3653,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
             }
         });
 
-        HBox row = new HBox(8,
+        VBox row = new VBox(5,
             new Label(I18n.get("snippets.textLanguage") + ":"),
             aiCodeTextLanguageCombo,
             rememberAiCodeTextLanguageCheckBox);
@@ -5064,12 +5079,10 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
         analysisController.openStartPanel();
     }
 
-    private static HBox labelledField(String labelKey, javafx.scene.Node field) {
-        Label label = new Label(I18n.get(labelKey) + ":");
-        label.setMinWidth(Region.USE_PREF_SIZE);
-        HBox pair = new HBox(6, label, field);
-        pair.setAlignment(Pos.CENTER_LEFT);
-        return pair;
+    private static VBox labelledField(String labelKey, javafx.scene.Node field) {
+        Label label = new Label(I18n.get(labelKey));
+        label.setLabelFor(field);
+        return new VBox(3, label, field);
     }
 
     /** Right-click → "Full code analysis" in the library: the same as the editor's own entry. */
@@ -7877,6 +7890,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
         double width = SnippetAnalysisController.storedPanelWidth();
         panel.setPrefWidth(width);
         panel.setMaxWidth(Region.USE_PREF_SIZE);
+        views.fullAnalysis(true);
         analysisWorkbench.setPanel(panel);
         widenWindowForAnalysisPanel(width);
         if (embedding != null) {
@@ -7902,6 +7916,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
     private void hideAnalysisSidePanel() {
         boolean shown = analysisWorkbench.isPanelShown();
         analysisWorkbench.setPanel(null);
+        views.fullAnalysis(false);
         if (shown && embedding != null && !editorClosed) {
             embedding.analysisPanelHidden(this);
         }
@@ -7941,8 +7956,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
     // ---- Structure panel: class browser, variables and placeholders left of the code ----
 
     private void applyStructurePanelShown(boolean shown) {
-        structureRow.setPanelShown(shown);
-        structurePanel.setActive(shown);
+        showViewTools(views == null || views.editing());
     }
 
     private void notifyStructureContentChanged() {
@@ -8128,6 +8142,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
                 }
             });
         }
+        views.review(true);
         editorFormLayout.setVisible(false);
         editorAreaStack.getChildren().add(pane);
         if (pane == aiChangeReviewPane && aiChangeReviewGuard != null) {
@@ -8159,6 +8174,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
             return;
         }
         editorFormLayout.setVisible(true);
+        views.review(false);
         structurePanel.codeShown();
         Platform.runLater(this::focusEditor);
     }
@@ -8707,6 +8723,7 @@ public class SnippetEditDialog extends ThemeAwareDialog<Snippet> implements Host
 
         @Override
         public void panelStateChanged(boolean visible, String badge, String tooltip) {
+            views.refreshAnalysis();
             analysisToggleButton.setSelected(visible);
             String label = I18n.get("snippets.ai.analysis.panel.toggle");
             analysisToggleButton.setText(badge == null || badge.isBlank() ? label : label + " " + badge);

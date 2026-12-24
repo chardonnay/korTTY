@@ -82,8 +82,10 @@ class LocalShellTtyConnectorWindowsPtyTest {
             String target = other.toString().replace('\\', '/');
             connector.write((bash ? "cd \"" + target + "\"" : "cd /d \"" + other + "\"") + "\r");
             awaitDirectory(connector, other);
+            String name = RemoteTextFileSelectionSupport.normalizeWindowsListingFileName(
+                bash ? "selected.txt*" : "selected.txt");
             Path selected = RemoteTextFileSelectionSupport.resolveLocalFilePath(
-                connector.refreshCurrentWorkingDirectory(), "selected.txt", root.toString(), null);
+                connector.refreshCurrentWorkingDirectory(), name, root.toString(), null);
             assertThat(Files.isSameFile(selected, file)).isTrue();
             assertThat(Files.readString(selected)).isEqualTo("selected file content");
             connector.write((bash ? "cd -" : "cd /d \"" + root + "\"") + "\r");

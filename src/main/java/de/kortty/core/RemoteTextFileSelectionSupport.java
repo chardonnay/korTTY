@@ -16,6 +16,22 @@ public final class RemoteTextFileSelectionSupport {
     private RemoteTextFileSelectionSupport() {
     }
 
+    /** Git Bash ls -F prints an executable marker outside any quotes. Only Windows
+     * local files exclude literal asterisks. Never expand a pattern or change a remote name. */
+    public static String normalizeWindowsListingFileName(String selectedText) {
+        String token = selectedText == null ? "" : selectedText.trim();
+        if (token.endsWith("*")) {
+            token = token.substring(0, token.length() - 1);
+            if (!token.equals(token.stripTrailing())) {
+                throw new IllegalArgumentException("Detached executable marker");
+            }
+        }
+        if (token.contains("*")) {
+            throw new IllegalArgumentException("Expected a single Windows file name");
+        }
+        return normalizeSelectedFileName(token);
+    }
+
     public static String normalizeSelectedFileName(String selectedText) {
         String normalized = selectedText != null ? selectedText.trim() : "";
         normalized = stripMatchingQuotes(normalized);

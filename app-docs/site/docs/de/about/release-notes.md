@@ -4,6 +4,10 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.29.0
 
+### Snippet-Manager
+
+- Wechseln Sie in jedem Tab zwischen Editor, Analyse, Vergleich, Senden und Ablauf. Die kompakte Bibliothek gruppiert Favoriten und Ordner. Die sortierbare Tabelle bleibt verfügbar. Blenden Sie die Eigenschaften aus, um mehr Platz für den Code zu schaffen.
+
 ### JobScheduler
 
 - Sie können Jobs nach Namen suchen, die nächsten Läufe prüfen, Startzeiten im Wochenkalender verschieben und Abhängigkeiten direkt im Editor einsehen.

@@ -11262,19 +11262,21 @@ public class MainWindow {
             == de.kortty.policy.LoadIntoEditorMode.DENY) {
             return;
         }
+        TerminalView.TerminalAgentRunContext resolvedContext = runContext != null
+            ? runContext
+            : terminalTab.getTerminalView().captureTerminalAgentRunContext();
+        ObservableTtyConnector contextConnector = resolvedContext != null ? resolvedContext.connector() : null;
         String selectedFileName;
         try {
-            selectedFileName = RemoteTextFileSelectionSupport.normalizeSelectedFileName(selectedText);
+            selectedFileName = contextConnector instanceof LocalShellTtyConnector && LocalShellTtyConnector.isWindows()
+                ? RemoteTextFileSelectionSupport.normalizeWindowsListingFileName(selectedText)
+                : RemoteTextFileSelectionSupport.normalizeSelectedFileName(selectedText);
         } catch (IllegalArgumentException e) {
             showError(I18n.get("error.title"), I18n.get("terminal.loadTextFile.invalidSelection"));
             return;
         }
         Telemetry.track(TelemetryEvents.FILE_LOADED_AS_TEXT, Map.of("source", "terminal_selection"));
 
-        TerminalView.TerminalAgentRunContext resolvedContext = runContext != null
-            ? runContext
-            : terminalTab.getTerminalView().captureTerminalAgentRunContext();
-        ObservableTtyConnector contextConnector = resolvedContext != null ? resolvedContext.connector() : null;
         // Evaluated on the JavaFX thread (reads the screen buffer). After su/ssh inside the
         // session, both the tracked directories and the SFTP/local read identity are wrong — the
         // context-menu item is already disabled then, this guards every other invocation path.

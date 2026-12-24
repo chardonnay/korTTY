@@ -336,6 +336,21 @@ public final class SnippetWorkspaceSmoke {
                     "the saved row must stay selected, got " + selectedRowId(workspace));
                 check(workspace.library().table().getItems().contains(beta), "beta must still be listed");
             })
+            .then(100, "switch library and workbench views without losing the saved editor", () -> {
+                var tab = workspace.editorTabs().getFirst();
+                var table = (javafx.scene.control.ToggleButton) workspace.library().lookup("#snippet-library-table");
+                table.fire();
+                check(!workspace.library().lookup("#snippet-explorer").isVisible(), "table replaces explorer");
+                table.fire();
+                for (var mode : SnippetWorkbenchViews.Mode.values()) {
+                    tab.editor().views.select(mode);
+                    check(workspace.isLibraryVisible() == (mode == SnippetWorkbenchViews.Mode.EDITOR),
+                        "automatic library visibility in " + mode);
+                }
+                tab.editor().views.select(SnippetWorkbenchViews.Mode.EDITOR);
+                check(selectedRowId(workspace).equals(beta.getId()), "view switch preserves selection");
+                check(!tab.hasUnsavedChanges(), "view switch preserves saved state");
+            })
             .then(50, "Shortcut+B collapses and restores the library", () -> {
                 check(workspace.isLibraryVisible(), "the library starts visible");
                 Event.fireEvent(workspace.getDialogPane(), shortcut(KeyCode.B));

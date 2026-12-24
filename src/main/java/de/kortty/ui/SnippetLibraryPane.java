@@ -188,6 +188,7 @@ final class SnippetLibraryPane extends BorderPane {
     private final ComboBox<SnippetAnalysisOverview.Filter> analysisFilter;
     private final ObservableList<Snippet> snippetList;
     private final FilteredList<Snippet> filteredList;
+    private final SnippetExplorer explorer;
     private final EditorSettingsHelper.Settings editorSettings;
     private final PauseTransition previewDebounce = new PauseTransition(PREVIEW_DEBOUNCE);
     /** Set while the host syncs the row to its active tab: that selection must not re-preview. */
@@ -256,7 +257,12 @@ final class SnippetLibraryPane extends BorderPane {
                 return null;
             }
         });
-        HBox searchBar = new HBox(8, searchField, categoryFilter, analysisFilter);
+        HBox.setHgrow(searchField, Priority.ALWAYS);
+        HBox searchBar = new HBox(6, categoryFilter, analysisFilter);
+        categoryFilter.setMaxWidth(Double.MAX_VALUE);
+        analysisFilter.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(categoryFilter, Priority.ALWAYS);
+        HBox.setHgrow(analysisFilter, Priority.ALWAYS);
         searchBar.setAlignment(Pos.CENTER_LEFT);
         searchBar.setPadding(new Insets(5, 0, 5, 0));
         
@@ -387,6 +393,10 @@ final class SnippetLibraryPane extends BorderPane {
         SortedList<Snippet> sortedList = new SortedList<>(filteredList);
         sortedList.comparatorProperty().bind(snippetTable.comparatorProperty());
         snippetTable.setItems(sortedList);
+        explorer = new SnippetExplorer(snippetTable, snippetManager, () -> {
+            previewDebounce.stop();
+            openSelected();
+        });
 
         snippetTable.setRowFactory(tv -> {
             TableRow<Snippet> row = new TableRow<>();
@@ -445,7 +455,8 @@ final class SnippetLibraryPane extends BorderPane {
                 }
                 event.consume();
             } else if (event.getCode() == KeyCode.DOWN) {
-                snippetTable.requestFocus();
+                if (explorer.isVisible()) explorer.requestFocus();
+                else snippetTable.requestFocus();
                 if (snippetTable.getSelectionModel().isEmpty() && !snippetTable.getItems().isEmpty()) {
                     snippetTable.getSelectionModel().selectFirst();
                 }
@@ -541,15 +552,31 @@ final class SnippetLibraryPane extends BorderPane {
             exportBtn.setDisable(!hasSelection && snippetList.isEmpty());
         });
         
-        // The library column is narrow next to the editor area: the buttons wrap instead of
-        // forcing the column (and the whole window) wider.
-        FlowPane crudButtons = new FlowPane(8, 6, addBtn, editBtn, deleteBtn, favBtn);
-        crudButtons.setAlignment(Pos.CENTER_LEFT);
-        FlowPane actionButtons = new FlowPane(8, 6, copyBtn, insertEditorBtn, insertTermBtn, insertTermWithParamsBtn);
-        actionButtons.setAlignment(Pos.CENTER_LEFT);
-        FlowPane transferButtons = new FlowPane(8, 6, importBtn, exportBtn, variablesBtn);
-        transferButtons.setAlignment(Pos.CENTER_LEFT);
-        
+        addBtn.setText("");
+        addBtn.setGraphic(ToolbarIcons.create("add", addBtn.textFillProperty(), 17));
+        addBtn.setTooltip(new Tooltip(I18n.get("snippets.add")));
+        addBtn.setAccessibleText(I18n.get("snippets.add"));
+        ToggleButton tableMode = new ToggleButton();
+        tableMode.setId("snippet-library-table");
+        tableMode.getStyleClass().add("button");
+        tableMode.setGraphic(ToolbarIcons.create("viewList", tableMode.textFillProperty(), 16));
+        tableMode.setTooltip(new Tooltip(SnippetWorkbenchViews.text("table")));
+        tableMode.setAccessibleText(SnippetWorkbenchViews.text("table"));
+        MenuButton actions = new MenuButton("…");
+        actions.setAccessibleText(SnippetWorkbenchViews.text("actions"));
+        for (Button action : List.of(editBtn, deleteBtn, favBtn, copyBtn, insertEditorBtn, insertTermBtn,
+                insertTermWithParamsBtn, importBtn, exportBtn, variablesBtn)) {
+            MenuItem item = new MenuItem(action.getText());
+            item.disableProperty().bind(action.disabledProperty());
+            item.setOnAction(e -> action.fire());
+            actions.getItems().add(item);
+        }
+        Label title = new Label(SnippetWorkbenchViews.text("library"));
+        title.setStyle("-fx-font-weight: bold; -fx-font-size: 1.12em;");
+        title.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(title, Priority.ALWAYS);
+        HBox heading = new HBox(6, title, tableMode, addBtn, actions);
+        heading.setAlignment(Pos.CENTER_LEFT);
         folderTree = new SnippetFolderTreePane(snippetManager, new FolderActions());
         folderTree.setOnDeleteRequested(this::deleteFolder);
         SplitPane folderSplit = new SplitPane(folderTree, snippetTable);
@@ -557,13 +584,25 @@ final class SnippetLibraryPane extends BorderPane {
         folderSplit.setDividerPositions(0.3);
         SplitPane.setResizableWithParent(folderTree, false);
 
-        VBox layout = new VBox(8,
-                searchBar,
-                folderSplit,
-                crudButtons,
-                actionButtons,
-                transferButtons
-        );
+        folderSplit.setMinHeight(0);
+        folderSplit.visibleProperty().bind(tableMode.selectedProperty());
+        folderSplit.managedProperty().bind(folderSplit.visibleProperty());
+        explorer.visibleProperty().bind(tableMode.selectedProperty().not());
+        explorer.managedProperty().bind(explorer.visibleProperty());
+        VBox.setVgrow(explorer, Priority.ALWAYS);
+        tableMode.selectedProperty().addListener((o, was, table) -> {
+            if (!table) {
+                // Compact mode only displays one selection. Never act on hidden selected rows.
+                var selection = snippetTable.getSelectionModel();
+                if (selection.getSelectedItems().size() > 1) {
+                    selection.clearAndSelect(selection.getSelectedIndex());
+                }
+                folderTree.tree().getSelectionModel().select(folderTree.tree().getRoot());
+                explorer.rebuild();
+            }
+        });
+        VBox layout = new VBox(5, heading, searchField, searchBar, explorer, folderSplit);
+        layout.setMinHeight(0);
         layout.setPadding(new Insets(10));
         VBox.setVgrow(folderSplit, Priority.ALWAYS);
         setCenter(layout);
@@ -1848,8 +1887,9 @@ final class SnippetLibraryPane extends BorderPane {
                 }
             }
         }
-        // Cells read their values from the (possibly mutated in place) Snippet objects.
+        // Both views may still hold the same objects after an in-place edit.
         snippetTable.refresh();
+        explorer.rebuild();
     }
 
     /** Snippets in the default order (favorites first, then usage desc); column header clicks override this. */

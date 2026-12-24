@@ -22,6 +22,11 @@ final class SnippetStructureSettings {
         return settings != null && settings.isSnippetStructurePanelVisible();
     }
 
+    static boolean defaultVisibility() {
+        GlobalSettings settings = settings();
+        return settings == null || !settings.hasSnippetStructurePanelPreference();
+    }
+
     static void saveVisible(boolean visible) {
         update(settings -> settings.setSnippetStructurePanelVisible(visible));
     }

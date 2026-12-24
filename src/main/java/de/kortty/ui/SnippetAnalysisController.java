@@ -2461,7 +2461,11 @@ final class SnippetAnalysisController {
         sidePanel = new VBox(8, header, bannerScroll, contentHolder, progressHolder, footer);
         sidePanel.setId(SIDE_PANEL_ID);
         // The holder's share follows the panel's height; a resize alone would keep its cached size.
-        sidePanel.heightProperty().addListener((obs, was, isNow) -> progressHolder.requestLayout());
+        sidePanel.heightProperty().addListener((obs, was, isNow) -> {
+            // Reserve room for both Export and Apply in short hosted editor tabs.
+            sidePanel.setSpacing(isNow.doubleValue() < 260 ? 3 : 8);
+            progressHolder.requestLayout();
+        });
         sidePanel.setPadding(new Insets(8, 10, 10, 10));
         sidePanel.setMinWidth(MIN_PANEL_WIDTH);
         sidePanel.setPrefWidth(storedPanelWidth());
@@ -3598,7 +3602,7 @@ final class SnippetAnalysisController {
     // Store helpers
     // =====================================================================================
 
-    private SnippetAnalysisRecord shownRecord() {
+    SnippetAnalysisRecord shownRecord() {
         if (history == null) {
             return null;
         }
