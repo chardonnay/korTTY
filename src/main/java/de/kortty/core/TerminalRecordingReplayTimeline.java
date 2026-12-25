@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public final class TerminalRecordingReplayTimeline {
+    public static final double MAX_HOLD_SECONDS = 2.0;
 
     private static final double MIN_FRAME_DURATION_SECONDS = 0.001;
 
@@ -48,6 +49,10 @@ public final class TerminalRecordingReplayTimeline {
             return 0.0;
         }
         return Math.min(seconds, totalDurationSeconds);
+    }
+
+    public double frameEndSeconds(int index) {
+        return index + 1 < frameCount() ? frameStartSeconds[index + 1] : totalDurationSeconds;
     }
 
     public int frameIndexAt(double seconds) {

@@ -860,7 +860,7 @@
 <li>Aktivieren Sie <strong>Terminalaufzeichnung nach App-Neustart aktivieren</strong></li>
 <li>Klicken Sie auf <strong>Speichern</strong></li>
 </ol>
-<p>So aktivieren Sie die Aufnahme nur, bis KorTTY beendet wird:</p>
+<p>Klappen Sie oben in der Videoverwaltung <strong>Einstellungen</strong> auf, um die Aufnahme zu konfigurieren und den ffmpeg-Status zu prüfen. So aktivieren Sie die Aufnahme bis zum Beenden von korTTY.</p>
 <ol>
 <li>Öffnen Sie <strong>Tools &gt; Video-Manager</strong></li>
 <li>Wählen Sie <strong>Terminalaufzeichnung für diese App-Sitzung aktivieren</strong></li>
@@ -935,16 +935,16 @@
 <h3 id="mehrere-segmente">Mehrere Segmente<a class="headerlink" href="#mehrere-segmente" title="Permanent link">&para;</a></h3>
 <p>Starten und stoppen Sie die Aufnahme so oft wie nötig auf derselben Registerkarte. Alle Segmente werden an dieselbe Wiedergabedatei angehängt, bis die Registerkarte geschlossen wird. Bei jedem Aufnahmestart/-stopp wird ein neues Segment in der Datei erstellt.</p>
 <h2 id="videos-exportieren">Videos exportieren<a class="headerlink" href="#videos-exportieren" title="Permanent link">&para;</a></h2>
-<p>Für exportierte Videos muss <code>ffmpeg</code> verfügbar und konfiguriert sein.</p>
+<p>Das Standardformat <strong>HTML</strong> erstellt eine einzelne Offline-Datei mit Browserplayer, Zeitleiste, Wiedergabegeschwindigkeit und anklickbaren Abschnitten. Die Datei enthält komprimierten Terminaltext und die Beschriftungen überlappender Abschnitte. Ziehen Sie in einem aktuellen Browser mit der Maus über den Text, um die Wiedergabe anzuhalten und den Text zu kopieren. Das Terminal passt sich automatisch dem Browserfenster an. Wählen Sie <strong>Vollbild</strong>, um den gesamten Bildschirm zu nutzen, und drücken Sie Esc zur Rückkehr. Sie können <strong>Pausen überspringen</strong> im Browser jederzeit umschalten. Zeitleiste und Abschnitte verwenden die ursprünglichen Zeiten relativ zum Schnittbeginn. Öffnen Sie die Datei direkt in einem Browser mit aktiviertem JavaScript. WebM und MKV benötigen ffmpeg.</p>
 <h3 id="exportoptionen">Exportoptionen<a class="headerlink" href="#exportoptionen" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Öffnen Sie <strong>Tools &gt; Video-Manager</strong></li>
 <li>Wählen Sie eine <code>.korttyrec.jsonl.gz</code>-Wiedergabedatei aus</li>
-<li>Stellen Sie sicher, dass der <strong>ffmpeg-Status</strong> besagt, dass der Videoexport aktiviert ist</li>
-<li>Klicken Sie auf <strong>Exportieren</strong></li>
+<li>Prüfen Sie, ob ffmpeg den gewünschten Encoder unterstützt</li>
+<li>Klicken Sie auf <strong>Exportieren</strong>. Wählen Sie für ein ZIP-Archiv mit AES-256 einen gespeicherten Zugang mit Passwort oder für eine .gpg-Datei einen gespeicherten GPG-Empfänger. GPG erfordert eine lokale gpg-Installation. Entschlüsseln oder entpacken Sie die Datei vor der Wiedergabe. Lassen Sie die Verschlüsselung für die direkte Wiedergabe ausgeschaltet.</li>
 <li>Im Exportdialog:</li>
 <li>Wählen Sie <strong>Gesamte Aufzeichnung exportieren</strong> oder geben Sie einen benutzerdefinierten Zeitraum an</li>
-<li>Geben Sie für benutzerdefinierte Bereiche die Start-/Endzeiten als <code>MM</code> (Minuten) oder <code>MM:SS</code> (Minuten und Sekunden) ein.</li>
+<li>Ziehen Sie die beiden Marken unter der Vorschau oder klicken Sie an der Abspielposition auf <strong>Start</strong> und <strong>Ende</strong>. Geben Sie genaue Zeiten im Format MM:SS.mmm ein. Spielen Sie den Abschnitt zur Kontrolle ab. <strong>Pausen überspringen</strong> begrenzt die Dauer jedes Bildes nach dem Schnitt auf zwei Sekunden. Die Auswahl gilt nur für diesen Export.</li>
 <li>Werte, die über die Wiedergabedauer hinausgehen, werden abgelehnt</li>
 <li>Wählen Sie, ob <strong>Terminalfarben einbezogen werden</strong> (nur verfügbar, wenn die Wiedergabe Farbdaten enthält)</li>
 <li>Wählen Sie das Ausgabeformat: <strong>WebM/VP9</strong> oder <strong>MKV/FFV1</strong></li>
@@ -960,6 +960,8 @@
 <p>Beim Export wird die aufgezeichnete Terminalgeometrie verwendet, um das Zuschneiden breiter Terminalbildschirme zu vermeiden. Wenn die Geometrie nicht verfügbar ist, berechnet KorTTY eine Legacy-Fallback-Größe.</p>
 <h2 id="aufnahmen-ansehen-und-verwalten">Aufnahmen ansehen und verwalten<a class="headerlink" href="#aufnahmen-ansehen-und-verwalten" title="Permanent link">&para;</a></h2>
 <h3 id="sehen-sie-sich-eine-wiederholung-an">Sehen Sie sich eine Wiederholung an<a class="headerlink" href="#sehen-sie-sich-eine-wiederholung-an" title="Permanent link">&para;</a></h3>
+<p>Suchen Sie über der Liste nach Namen, Kategorien oder Text in den Notizen. Auch Teile eines Begriffs werden gefunden. Groß- und Kleinschreibung spielt keine Rolle. Leeren Sie das Suchfeld, um alle Aufnahmen zu sehen. Wählen Sie links eine Aufnahme aus, um rechts die Vorschau zu sehen. Ziehen Sie die Trennlinie, um die Größe der Vorschau anzupassen. Ziehen Sie den Regler auf der Zeitleiste vor oder zurück, um die Terminalausgabe zu prüfen. Beim Loslassen läuft die Wiedergabe weiter, wenn sie vorher lief. War sie angehalten, bleibt das gewählte Bild stehen. Ein Doppelklick auf eine Aufnahme öffnet den Player und startet die Wiedergabe. Die Vorschau funktioniert ohne ffmpeg. Aktivieren Sie <strong>Pausen überspringen</strong> in der Vorschau oder im Player, um jedes Bild bei normaler Geschwindigkeit höchstens zwei Sekunden anzuzeigen. Die Zeitleiste zeigt die ursprünglichen Zeitangaben. korTTY speichert die Auswahl sofort für beide Ansichten. Die Option ist standardmäßig ausgeschaltet.</p>
+<p>So öffnen Sie ein separates Fenster für genaue Zeitsprünge.</p>
 <ol>
 <li>Öffnen Sie <strong>Tools &gt; Video-Manager</strong></li>
 <li>Wählen Sie eine <code>.korttyrec.jsonl.gz</code>-Wiedergabedatei aus</li>
@@ -969,6 +971,11 @@
 <li><strong>Zeitsprung</strong> – Geben Sie <code>5</code> für Minute 5 und <code>5:30</code> für 5 Minuten 30 Sekunden ein</li>
 <li><strong>Geschwindigkeit</strong> – Stellen Sie die Wiedergabegeschwindigkeit zwischen 1x und 20x ein</li>
 </ol>
+<h3 id="markierte-abschnitte">Markierte Abschnitte<a class="headerlink" href="#markierte-abschnitte" title="Permanent link">&para;</a></h3>
+<p>Klappen Sie <strong>Markierte Abschnitte</strong> unter der Vorschau auf. Ziehen Sie die Marken oder wählen Sie <strong>Start</strong> und <strong>Ende</strong> an der Abspielposition. Geben Sie bei Bedarf eine Notiz ein und klicken Sie auf <strong>Hinzufügen</strong>. Wählen Sie einen gespeicherten Abschnitt aus, um ihn anzuspringen. <strong>Speichern</strong> aktualisiert den Abschnitt und <strong>Löschen</strong> entfernt ihn. Klappen Sie den Bereich zu, um die gesamte Aufnahme abzuspielen. Im Exportdialog übernimmt die Auswahl eines Abschnitts beide Schnittmarken.</p>
+<h3 id="notizen-und-kategorien">Notizen und Kategorien<a class="headerlink" href="#notizen-und-kategorien" title="Permanent link">&para;</a></h3>
+<p>Wählen Sie eine Aufnahme und klicken Sie auf <strong>Notizen und Kategorien</strong>. Suchen Sie nach Kategorien und markieren Sie beliebig viele. Die Auswahl bleibt beim Filtern erhalten. Geben Sie einen neuen Namen ein und wählen Sie <strong>Hinzufügen</strong>, um ihn zu markieren. Geben Sie Notizen ein und klicken Sie auf <strong>Speichern</strong>. Entfernen Sie das Häkchen und speichern Sie, um eine Zuordnung aufzuheben. <strong>Löschen</strong> entfernt eine Kategorie sofort aus dem Katalog des Ordners. Ist sie noch zugewiesen, zeigt der Dialog alle betroffenen Aufnahmen an. Die Kategorien erscheinen unter dem Namen der Aufnahme. Bewegen Sie den Mauszeiger über den Eintrag, um die Notizen zu lesen. Leeren Sie beide Felder und speichern Sie, um die Angaben zu entfernen.</p>
+<p>korTTY speichert die Angaben in einer lokalen .metadata.json-Datei neben der Aufnahme. Beim Umbenennen oder Löschen in der Videoverwaltung wird die Begleitdatei ebenfalls umbenannt oder gelöscht. Kopieren Sie bei einer manuellen Übertragung beide Dateien zusammen.</p>
 <h3 id="eine-wiederholung-umbenennen">Eine Wiederholung umbenennen<a class="headerlink" href="#eine-wiederholung-umbenennen" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Wählen Sie unter <strong>Tools &gt; Video-Manager</strong> eine Wiedergabe aus.</li>

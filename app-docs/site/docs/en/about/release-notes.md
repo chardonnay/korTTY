@@ -4,6 +4,10 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.29.0
 
+### Video Manager
+
+- Preview a recording beside the list and drag the timeline to scan forward or backward.
+
 ### Global Settings and toolbar
 
 - Use the same grouped editors for all 21 pages from the overview, live preview, topic tree, search and toolbar. Preview terminal colors and fonts, pin favorites and review changes. Search for individual options, resolve conflicts and set up automatic backups with the assistant.
