@@ -2,6 +2,7 @@ package de.kortty.core;
 
 public enum TerminalRecordingExportFormat {
     WEBM("WebM/VP9", "webm"),
+    HTML("HTML", "html"),
     MKV("MKV/FFV1", "mkv");
 
     private final String displayName;

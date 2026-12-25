@@ -166,15 +166,159 @@ public class TerminalRecordingService {
         if (Files.exists(target) && !target.equals(source)) {
             throw new IOException("Replay file already exists: " + target.getFileName());
         }
+        if (source.equals(target)) {
+            return source;
+        }
+        Path metadata = metadataPath(source);
+        Path destination = metadataPath(target);
+        if (Files.exists(destination)) {
+            throw new java.nio.file.FileAlreadyExistsException(destination.toString());
+        }
+        boolean hasMetadata = Files.exists(metadata);
+        if (hasMetadata) {
+            Files.move(metadata, destination);
+        }
         try {
-            return Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
             return Files.move(source, target);
+        } catch (IOException failure) {
+            if (hasMetadata) {
+                try {
+                    Files.move(destination, metadata);
+                } catch (IOException rollback) {
+                    failure.addSuppressed(rollback);
+                }
+            }
+            throw failure;
         }
     }
 
     public void deleteReplayFile(Path replayFile) throws IOException {
-        Files.delete(validateReplayFile(replayFile));
+        Path source = validateReplayFile(replayFile);
+        Files.delete(source);
+        Files.deleteIfExists(metadataPath(source));
+    }
+
+    public record ReplaySection(double start, double end, String text) {
+        public ReplaySection {
+            if (!Double.isFinite(start) || !Double.isFinite(end) || start < 0 || end <= start) {
+                throw new IllegalArgumentException("Invalid section range");
+            }
+            text = text == null ? "" : text.strip();
+        }
+
+    }
+
+    public record ReplayMetadata(String notes, List<String> categories, List<ReplaySection> sections) {
+        public ReplayMetadata(String notes, List<String> categories) {
+            this(notes, categories, List.of());
+        }
+
+        public ReplayMetadata {
+            sections = sections == null ? List.of() : sections.stream()
+                .sorted(java.util.Comparator.comparingDouble(ReplaySection::start)).toList();
+            notes = notes == null ? "" : notes;
+            categories = categories == null ? List.of() : categories.stream()
+                .map(String::strip).filter(name -> !name.isEmpty()).distinct().toList();
+        }
+    }
+
+    private static Path metadataPath(Path source) {
+        return source.resolveSibling(source.getFileName() + ".metadata.json");
+    }
+
+    public ReplayMetadata readMetadata(Path replayFile) throws IOException {
+        Path file = metadataPath(validateReplayFile(replayFile));
+        if (Files.notExists(file)) {
+            return new ReplayMetadata("", List.of());
+        }
+        try {
+            ReplayMetadata data = new com.google.gson.Gson().fromJson(Files.readString(file), ReplayMetadata.class);
+            if (data == null) {
+                throw new IOException("Empty metadata file: " + file.getFileName());
+            }
+            return data;
+        } catch (com.google.gson.JsonParseException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+    }
+
+    private static Path categoryFile(Path directory) {
+        return directory.resolve(".kortty-recording-categories.json");
+    }
+
+    public List<String> recordingCategories(Path directory) throws IOException {
+        Path file = categoryFile(directory);
+        if (Files.notExists(file)) {
+            return List.of();
+        }
+        try {
+            String[] names = new com.google.gson.Gson().fromJson(Files.readString(file), String[].class);
+            if (names != null) {
+                return List.of(names);
+            }
+        } catch (com.google.gson.JsonParseException | NullPointerException failure) {
+            throw new IOException("Invalid category list: " + file, failure);
+        }
+        throw new IOException("Empty category list: " + file);
+    }
+
+    public synchronized void deleteCategory(GlobalSettings settings, String category) throws IOException {
+        Path directory = resolveRecordingDirectory(settings);
+        List<Path> usedBy = new ArrayList<>();
+        for (Path file : listReplayFiles(settings)) {
+            if (readMetadata(file).categories().contains(category)) {
+                usedBy.add(file);
+            }
+        }
+        if (!usedBy.isEmpty()) {
+            throw new CategoryInUseException(usedBy);
+        }
+        List<String> names = new ArrayList<>(recordingCategories(directory));
+        if (names.remove(category)) {
+            writeRecordingJson(categoryFile(directory), names);
+        }
+    }
+
+    public static final class CategoryInUseException extends IOException {
+        private final List<Path> recordings;
+
+        CategoryInUseException(List<Path> recordings) {
+            super("Category in use");
+            this.recordings = List.copyOf(recordings);
+        }
+
+        public List<Path> recordings() {
+            return recordings;
+        }
+    }
+
+    public synchronized void saveMetadata(Path replayFile, ReplayMetadata data) throws IOException {
+        Path file = metadataPath(validateReplayFile(replayFile));
+        Path directory = file.getParent();
+        var names = new java.util.LinkedHashSet<>(recordingCategories(directory));
+        boolean changed = names.addAll(readMetadata(replayFile).categories());
+        if (names.addAll(data.categories()) || changed) {
+            writeRecordingJson(categoryFile(directory), names);
+        }
+        if (data.notes().isBlank() && data.categories().isEmpty() && data.sections().isEmpty()) {
+            Files.deleteIfExists(file);
+            return;
+        }
+        writeRecordingJson(file, data);
+    }
+
+    private static void writeRecordingJson(Path file, Object data) throws IOException {
+        Path temp = Files.createTempFile(file.getParent(), "replay-", ".tmp");
+        try {
+            Files.writeString(temp, new com.google.gson.Gson().toJson(data));
+            try {
+                Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
+        }
     }
 
     private long lastModifiedMillis(Path path) {
@@ -224,6 +368,94 @@ public class TerminalRecordingService {
             configuredFfmpegPath,
             TerminalRecordingExportOptions.webmDefaults(),
             progressListener);
+    }
+
+    public Path exportHtml(Path source, List<TerminalRecordingReplayFrame> original, Path target,
+                           TerminalRecordingExportOptions options, ExportProgressListener listener) throws IOException {
+        var range = options.timeRange().normalized(new TerminalRecordingReplayTimeline(original).totalDurationSeconds());
+        var frames = sliceReplayFrames(original, range, false);
+        if (frames.isEmpty()) {
+            throw new IOException("Empty recording");
+        }
+        var timeline = new TerminalRecordingReplayTimeline(frames);
+        var sections = readMetadata(source).sections();
+        Path temp = Files.createTempFile(target.toAbsolutePath().getParent(), "kortty-", ".tmp");
+        try {
+            try (var writer = Files.newBufferedWriter(temp)) {
+                writer.write(htmlResource("player.html").replace("{{checked}}", options.skipPauses() ? "checked" : "")
+                    .replace("{{hold}}", Double.toString(TerminalRecordingReplayTimeline.MAX_HOLD_SECONDS)));
+                // Finish gzip and Base64 without closing the surrounding HTML document.
+                var output = new java.io.OutputStream() {
+                    @Override
+                    public void write(int value) throws IOException {
+                        writer.write(value);
+                    }
+
+                    @Override
+                    public void write(byte[] bytes, int offset, int length) throws IOException {
+                        writer.write(new String(bytes, offset, length, java.nio.charset.StandardCharsets.US_ASCII));
+                    }
+                };
+                try (var gzip = new java.util.zip.GZIPOutputStream(java.util.Base64.getEncoder().wrap(output));
+                     var json = new com.google.gson.stream.JsonWriter(new java.io.OutputStreamWriter(gzip,
+                         java.nio.charset.StandardCharsets.UTF_8))) {
+                    json.beginArray();
+                    for (int i = 0; i < frames.size(); i++) {
+                        if (Thread.currentThread().isInterrupted()) {
+                            throw new java.io.InterruptedIOException("Export cancelled");
+                        }
+                        var frame = frames.get(i);
+                        json.beginArray().value(timeline.frameEndSeconds(i));
+                        if (frame.styleRuns().isEmpty()) {
+                            json.value(frame.content());
+                        } else {
+                            json.beginArray();
+                            for (var run : frame.styleRuns()) {
+                                boolean inverse = run.options().contains("INVERSE");
+                                String text = run.options().contains("HIDDEN")
+                                    ? " ".repeat(run.text().length()) : run.text();
+                                json.beginArray().value(run.row()).value(run.column()).value(text);
+                                if (options.includeColor()) {
+                                    json.value(inverse ? run.background() : run.foreground())
+                                        .value(inverse ? run.foreground() : run.background())
+                                        .value(run.options().contains("BOLD"));
+                                }
+                                json.endArray();
+                            }
+                            json.endArray();
+                        }
+                        json.endArray();
+                        reportProgress(listener, ExportPhase.RENDERING, i + 1, frames.size(), (i + 1.0) / frames.size());
+                    }
+                    json.endArray();
+                }
+                writer.write("</script><nav>");
+                for (ReplaySection section : sections) {
+                    double begin = Math.max(range.startSeconds(), section.start());
+                    double finish = Math.min(range.endSeconds(), section.end());
+                    if (finish <= begin) {
+                        continue;
+                    }
+                    double start = begin - range.startSeconds();
+                    double end = finish - range.startSeconds();
+                    String label = section.text().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+                    writer.write("<button data-start='" + start + "' data-stop='" + end + "'>" + label + "</button>");
+                }
+                writer.write("</nav><script>" + htmlResource("player.js") + "</script></main></body></html>");
+            }
+            return Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    private static String htmlResource(String name) throws IOException {
+        try (var stream = TerminalRecordingService.class.getResourceAsStream("/recording/" + name)) {
+            if (stream == null) {
+                throw new IOException("Missing player resource: " + name);
+            }
+            return new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
     }
 
     public Path exportReplay(
@@ -334,7 +566,7 @@ public class TerminalRecordingService {
         ExportProgressListener progressListener) throws IOException, InterruptedException {
         List<TerminalRecordingReplayFrame> frames = sliceReplayFrames(
             buildTimedReplayFrames(replayFile),
-            options.timeRange());
+            options.timeRange(), options.skipPauses());
         if (frames.isEmpty()) {
             frames = List.of(new TerminalRecordingReplayFrame(
                 "No terminal screen frames were recorded.",
@@ -402,6 +634,13 @@ public class TerminalRecordingService {
     List<TerminalRecordingReplayFrame> sliceReplayFrames(
         List<TerminalRecordingReplayFrame> frames,
         TerminalRecordingTimeRange timeRange) throws IOException {
+        return sliceReplayFrames(frames, timeRange, false);
+    }
+
+    List<TerminalRecordingReplayFrame> sliceReplayFrames(
+        List<TerminalRecordingReplayFrame> frames,
+        TerminalRecordingTimeRange timeRange,
+        boolean skipPauses) throws IOException {
         if (frames == null || frames.isEmpty()) {
             return List.of();
         }
@@ -411,7 +650,7 @@ public class TerminalRecordingService {
         if (!range.isValidFor(timeline.totalDurationSeconds())) {
             throw new IOException("Export time range is outside the replay duration");
         }
-        if (range.isAll()) {
+        if (range.isAll() && !skipPauses) {
             return frames;
         }
 
@@ -424,7 +663,9 @@ public class TerminalRecordingService {
             double overlapStart = Math.max(frameStart, range.startSeconds());
             double overlapEnd = Math.min(frameEnd, range.endSeconds());
             if (overlapEnd > overlapStart) {
-                sliced.add(new TerminalRecordingReplayFrame(frame.snapshot(), overlapEnd - overlapStart));
+                double duration = overlapEnd - overlapStart;
+                sliced.add(new TerminalRecordingReplayFrame(frame.snapshot(),
+                    skipPauses ? Math.min(duration, TerminalRecordingReplayTimeline.MAX_HOLD_SECONDS) : duration));
             }
             cursorSeconds = frameEnd;
             if (cursorSeconds >= range.endSeconds()) {
@@ -446,6 +687,9 @@ public class TerminalRecordingService {
         try (BufferedReader reader = new BufferedReader(openReplayReader(replayFile))) {
             String line;
             while ((line = reader.readLine()) != null) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new java.io.InterruptedIOException("Replay loading interrupted");
+                }
                 ReplayEvent event = parseReplayEvent(line);
                 if (event == null) {
                     continue;

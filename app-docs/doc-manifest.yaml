@@ -420,8 +420,9 @@ pages:
       - src/main/java/de/kortty/model/TerminalRecordingScope.java
       - src/main/java/de/kortty/ui/TerminalRecordingManagerDialog.java
       - src/main/java/de/kortty/ui/TerminalRecordingReplayDialog.java
+      - src/main/java/de/kortty/ui/TerminalRecordingReplayPane.java
       - src/main/java/de/kortty/ui/TerminalTab.java
-    last_synced_ref: "f8e06604"
+    last_synced_ref: "7dffd90e"
   - path: app-docs/site/docs/en/features/session-journal.md
     owns_i18n: ["journal.", "settings.journal.", "terminal.journal.", "connEdit.journal.", connEdit.tab.journal, tab.contextMenu.journal, terminal.contextMenu.journalScreenshot, terminal.contextMenu.journalNote, menu.tools.sessionJournals, menu.tools.toggleSessionJournal, menu.tools.journalScreenshot]
     owns_code:

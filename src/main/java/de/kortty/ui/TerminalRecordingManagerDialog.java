@@ -7,6 +7,14 @@ import de.kortty.core.TerminalRecordingReplayFrame;
 import de.kortty.core.TerminalRecordingReplayTimeline;
 import de.kortty.core.TerminalRecordingRuntimeState;
 import de.kortty.core.TerminalRecordingService;
+import de.kortty.core.SessionJournalExportProtection;
+import de.kortty.core.SessionJournalExportProtection.Protection;
+import de.kortty.model.StoredCredential;
+import de.kortty.model.GPGKey;
+import de.kortty.KorTTYApplication;
+import de.kortty.core.TerminalRecordingService.ReplayMetadata;
+import de.kortty.core.TerminalRecordingService.ReplaySection;
+import javafx.scene.control.TextArea;
 import de.kortty.core.TerminalRecordingService.ExportProgress;
 import de.kortty.core.TerminalRecordingTimeJumpParser;
 import de.kortty.core.TerminalRecordingTimeRange;
@@ -29,14 +37,21 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.TitledPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 import javafx.stage.DirectoryChooser;
@@ -74,11 +89,21 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
     private final TextField ffmpegPathField = new TextField();
     private final Label ffmpegStatusLabel = new Label();
     private final ListView<Path> replayList = new ListView<>();
+    private final java.util.Map<Path, ReplayMetadata> metadata = new java.util.HashMap<>();
+    private final TextField recordingSearch = new TextField();
+    private List<Path> allRecordings = List.of();
+    private final Button metadataButton = new Button(I18n.get("recording.manager.metadata"));
     private final Button viewButton = new Button(I18n.get("recording.manager.view"));
     private final Button renameButton = new Button(I18n.get("recording.manager.rename"));
     private final Button deleteButton = new Button(I18n.get("recording.manager.delete"));
     private final Button exportButton = new Button(I18n.get("recording.manager.export"));
-    private boolean ffmpegAvailable;
+    private final StackPane preview = new StackPane();
+    private final Label previewTitle = new Label(I18n.get("theme.previewSample"));
+    private Task<List<TerminalRecordingReplayFrame>> previewTask;
+    private TerminalRecordingReplayPane player;
+    private boolean openViewerWhenReady;
+    private final javafx.beans.property.BooleanProperty skipPauses = new javafx.beans.property.SimpleBooleanProperty();
+    private boolean exporting;
 
     public TerminalRecordingManagerDialog(
         GlobalSettingsManager settingsManager,
@@ -86,6 +111,20 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         this.settingsManager = settingsManager;
         this.recordingService = recordingService;
         this.settings = settingsManager.getSettings();
+        skipPauses.set(settings.isTerminalRecordingSkipPauses());
+        skipPauses.addListener((obs, previous, enabled) -> {
+            if (settings.isTerminalRecordingSkipPauses() == enabled) {
+                return;
+            }
+            settings.setTerminalRecordingSkipPauses(enabled);
+            try {
+                settingsManager.save();
+            } catch (Exception failure) {
+                settings.setTerminalRecordingSkipPauses(previous);
+                skipPauses.set(previous);
+                showError(I18n.get("recording.manager.saveFailed", failure.getMessage()));
+            }
+        });
 
         setTitle(I18n.get("recording.manager.title"));
         setHeaderText(I18n.get("recording.manager.header"));
@@ -116,11 +155,43 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         setButtonIcon(renameButton, ICON_RENAME);
         setButtonIcon(deleteButton, ICON_DELETE);
         setButtonIcon(exportButton, ICON_EXPORT);
+        metadataButton.setOnAction(event -> editMetadata());
         viewButton.setOnAction(event -> viewSelectedReplay());
         renameButton.setOnAction(event -> renameSelectedReplay());
         deleteButton.setOnAction(event -> deleteSelectedReplay());
         exportButton.setOnAction(event -> exportSelectedReplay());
-        replayList.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> updateActionButtons());
+        replayList.getSelectionModel().selectedItemProperty().addListener((obs, old, selected) -> {
+            loadPreview(selected);
+            updateActionButtons();
+        });
+        replayList.setCellFactory(list -> new ListCell<>() {
+            {
+                setOnMouseClicked(event -> {
+                    if (!isEmpty() && event.getButton() == javafx.scene.input.MouseButton.PRIMARY
+                            && event.getClickCount() == 2) {
+                        viewSelectedReplay();
+                        event.consume();
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(Path path, boolean empty) {
+                super.updateItem(path, empty);
+                setText(empty || path == null ? null : stripReplayExtension(path.getFileName().toString()));
+                if (empty || path == null) {
+                    setTooltip(null);
+                    return;
+                }
+                ReplayMetadata data = metadata.get(path);
+                if (data != null && !data.categories().isEmpty()) {
+                    setText(getText() + "\n" + String.join(" · ", data.categories()));
+                }
+                setTooltip(new Tooltip(data == null || data.notes().isBlank()
+                    ? path.toString() : path + "\n" + data.notes()));
+            }
+        });
+        addEventHandler(javafx.scene.control.DialogEvent.DIALOG_HIDDEN, event -> clearPreview());
 
         GridPane form = new GridPane();
         form.setHgap(10);
@@ -144,19 +215,41 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         form.add(ffmpegBox, 1, row++);
         form.add(ffmpegStatusLabel, 1, row);
 
-        replayList.setPrefHeight(220);
-        HBox replayActions = new HBox(8, refreshButton, viewButton, renameButton, deleteButton, exportButton);
-        VBox content = new VBox(
-            10,
-            form,
-            new Label(I18n.get("recording.manager.recordings")),
-            replayList,
-            replayActions);
-        content.setPadding(new Insets(8));
+        GridPane.setHgrow(pathBox, Priority.ALWAYS);
+        ScrollPane options = new ScrollPane(form);
+        options.setFitToWidth(true);
+        options.setPrefViewportHeight(235);
+        TitledPane preferences = new TitledPane(I18n.get("settings.title"), options);
+        preferences.setAnimated(false);
+        preferences.setExpanded(false);
+
+        recordingSearch.setPromptText(I18n.get("recording.manager.search"));
+        recordingSearch.setAccessibleText(recordingSearch.getPromptText());
+        recordingSearch.textProperty().addListener(obs -> filterRecordings(selectedReplayFile()));
+        recordingSearch.setOnKeyPressed(event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE && !recordingSearch.getText().isEmpty()) {
+                recordingSearch.clear();
+                event.consume();
+            }
+        });
+        VBox recordings = new VBox(8, new Label(I18n.get("recording.manager.recordings")), recordingSearch, replayList);
         VBox.setVgrow(replayList, Priority.ALWAYS);
+        recordings.setPadding(new Insets(8));
+        recordings.setMinWidth(165);
+        previewTitle.setMaxWidth(Double.MAX_VALUE);
+        VBox viewer = new VBox(8, previewTitle, preview);
+        VBox.setVgrow(preview, Priority.ALWAYS);
+        viewer.setPadding(new Insets(8));
+        viewer.setMinWidth(340);
+        SplitPane split = new SplitPane(recordings, viewer);
+        split.setDividerPositions(0.32);
+        VBox.setVgrow(split, Priority.ALWAYS);
+        FlowPane replayActions = new FlowPane(8, 6, refreshButton, viewButton, metadataButton, renameButton, deleteButton, exportButton);
+        VBox content = new VBox(10, preferences, split, replayActions);
+        content.setPadding(new Insets(8));
         getDialogPane().setContent(content);
-        getDialogPane().setPrefWidth(760);
-        getDialogPane().setPrefHeight(620);
+        getDialogPane().setPrefWidth(1100);
+        getDialogPane().setPrefHeight(720);
 
         ButtonType saveButtonType = new ButtonType(I18n.get("recording.manager.save"), ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().addAll(saveButtonType, ButtonType.CLOSE);
@@ -215,16 +308,50 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
     private void refreshRecordings() {
         try {
             List<Path> files = recordingService.listReplayFiles(settings);
-            replayList.getItems().setAll(files);
-            updateActionButtons();
+            Path selected = selectedReplayFile();
+            replayList.getSelectionModel().clearSelection();
+            metadata.clear();
+            for (Path file : files) {
+                try {
+                    metadata.put(file, recordingService.readMetadata(file));
+                } catch (IOException ignored) {
+                    // Retry on edit and report the error before allowing changes.
+                }
+            }
+            allRecordings = files;
+            filterRecordings(selected);
         } catch (IOException e) {
             showError(I18n.get("recording.manager.refreshFailed", e.getMessage()));
         }
     }
 
+    private void filterRecordings(Path selected) {
+        String query = recordingSearch.getText().strip().toLowerCase(java.util.Locale.ROOT);
+        List<Path> files = query.isEmpty() ? allRecordings : allRecordings.stream()
+            .filter(file -> matchesRecording(file, metadata.get(file), query))
+            .toList();
+        if (!files.equals(replayList.getItems())) {
+            replayList.getItems().setAll(files);
+            if (!files.isEmpty()) {
+                replayList.getSelectionModel().select(selected != null && files.contains(selected) ? selected : files.getFirst());
+            }
+        } else if (selectedReplayFile() == null && !files.isEmpty()) {
+            replayList.getSelectionModel().select(selected != null && files.contains(selected) ? selected : files.getFirst());
+        }
+        updateActionButtons();
+    }
+
+    static boolean matchesRecording(Path file, ReplayMetadata data, String query) {
+        if (file.getFileName().toString().toLowerCase(java.util.Locale.ROOT).contains(query)) {
+            return true;
+        }
+        return data != null && (data.notes().toLowerCase(java.util.Locale.ROOT).contains(query)
+            || data.categories().stream().anyMatch(name -> name.toLowerCase(java.util.Locale.ROOT).contains(query)));
+    }
+
     private void refreshFfmpegStatus() {
         boolean available = recordingService.isFfmpegAvailable(ffmpegPathField.getText());
-        ffmpegAvailable = available;
+
         ffmpegStatusLabel.setText(available
             ? I18n.get("recording.manager.ffmpeg.available")
             : I18n.get("recording.manager.ffmpeg.missing"));
@@ -233,10 +360,70 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
 
     private void updateActionButtons() {
         boolean hasSelection = replayList.getSelectionModel().getSelectedItem() != null;
-        viewButton.setDisable(!hasSelection);
+        metadataButton.setDisable(!hasSelection);
+        viewButton.setDisable(!hasSelection || openViewerWhenReady);
         renameButton.setDisable(!hasSelection);
         deleteButton.setDisable(!hasSelection);
-        exportButton.setDisable(!ffmpegAvailable || !hasSelection);
+        exportButton.setDisable(exporting || !hasSelection);
+    }
+
+    private void clearPreview() {
+        openViewerWhenReady = false;
+        if (previewTask != null) {
+            previewTask.cancel();
+            previewTask = null;
+        }
+        if (player != null) {
+            player.pausePlayback();
+            player = null;
+        }
+        preview.getChildren().clear();
+        previewTitle.setText(I18n.get("theme.previewSample"));
+    }
+
+    private void loadPreview(Path replayFile) {
+        clearPreview();
+        if (replayFile == null) {
+            return;
+        }
+        previewTitle.setText(I18n.get("theme.previewSample") + " · " + replayFile.getFileName());
+        preview.getChildren().setAll(new Label(I18n.get("filebrowser.loading")));
+        Task<List<TerminalRecordingReplayFrame>> task = new Task<>() {
+            @Override
+            protected List<TerminalRecordingReplayFrame> call() throws Exception {
+                return recordingService.loadReplayFrames(replayFile);
+            }
+        };
+        previewTask = task;
+        task.setOnSucceeded(event -> {
+            if (task != previewTask) {
+                return;
+            }
+            player = new TerminalRecordingReplayPane(task.getValue(), true, skipPauses);
+            VBox playback = new VBox(6, player);
+            VBox.setVgrow(player, Priority.ALWAYS);
+            ReplayMetadata info = metadata.get(replayFile);
+            if (info != null && !task.getValue().isEmpty()) {
+                double duration = new TerminalRecordingReplayTimeline(task.getValue()).totalDurationSeconds();
+                playback.getChildren().add(sectionEditor(replayFile, duration, player, info));
+            }
+            preview.getChildren().setAll(playback);
+            if (openViewerWhenReady) {
+                viewSelectedReplay();
+            }
+        });
+        task.setOnFailed(event -> {
+            if (task != previewTask) {
+                return;
+            }
+            previewTask = null;
+            openViewerWhenReady = false;
+            updateActionButtons();
+            Label error = new Label(I18n.get("recording.manager.viewFailed", task.getException().getMessage()));
+            error.setWrapText(true);
+            preview.getChildren().setAll(error);
+        });
+        Thread.ofVirtual().name("TerminalRecordingPreview").start(task);
     }
 
     private void viewSelectedReplay() {
@@ -244,27 +431,20 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         if (replayFile == null) {
             return;
         }
-        viewButton.setDisable(true);
-        Task<List<TerminalRecordingReplayFrame>> task = new Task<>() {
-            @Override
-            protected List<TerminalRecordingReplayFrame> call() throws Exception {
-                return recordingService.loadReplayFrames(replayFile);
+        if (player == null) {
+            if (previewTask == null) {
+                loadPreview(replayFile);
             }
-        };
-        task.setOnSucceeded(event -> {
+            openViewerWhenReady = true;
             updateActionButtons();
-            TerminalRecordingReplayDialog dialog = new TerminalRecordingReplayDialog(replayFile, task.getValue());
-            dialog.initOwner(getDialogPane().getScene().getWindow());
-            dialog.showAndWait();
-        });
-        task.setOnFailed(event -> {
-            updateActionButtons();
-            Throwable failure = task.getException();
-            showError(I18n.get("recording.manager.viewFailed", failure != null ? failure.getMessage() : ""));
-        });
-        Thread thread = new Thread(task, "TerminalRecordingReplayLoad");
-        thread.setDaemon(true);
-        thread.start();
+            return;
+        }
+        openViewerWhenReady = false;
+        updateActionButtons();
+        player.pausePlayback();
+        TerminalRecordingReplayDialog dialog = new TerminalRecordingReplayDialog(replayFile, previewTask.getValue(), skipPauses);
+        dialog.initOwner(getDialogPane().getScene().getWindow());
+        dialog.showAndWait();
     }
 
     private void renameSelectedReplay() {
@@ -282,12 +462,135 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
             try {
                 Path renamed = recordingService.renameReplayFile(replayFile, name);
                 refreshRecordings();
-                replayList.getSelectionModel().select(renamed);
+                if (replayList.getItems().contains(renamed)) {
+                    replayList.getSelectionModel().select(renamed);
+                }
                 showInfo(I18n.get("recording.manager.renameSuccess", renamed.getFileName()));
             } catch (IOException e) {
                 showError(I18n.get("recording.manager.renameFailed", e.getMessage()));
             }
         });
+    }
+
+    private VBox categoryPicker(Path file, java.util.Set<String> selected) throws IOException {
+        var names = new java.util.TreeSet<String>();
+        names.addAll(recordingService.recordingCategories(file.toAbsolutePath().getParent()));
+        metadata.values().forEach(item -> names.addAll(item.categories()));
+        names.addAll(selected);
+        TextField search = new TextField();
+        search.setPromptText(I18n.get("recording.manager.categorySearch"));
+        HBox.setHgrow(search, Priority.ALWAYS);
+        Button add = new Button(I18n.get("dialog.add"));
+        VBox rows = new VBox(5);
+        rows.setPadding(new Insets(6));
+        ScrollPane scroll = new ScrollPane(rows);
+        scroll.setFitToWidth(true);
+        scroll.setPrefViewportHeight(150);
+        Label summary = new Label();
+        summary.setWrapText(true);
+        Runnable update = () -> summary.setText(String.join(" · ", selected));
+        update.run();
+        Runnable filter = () -> {
+            String query = search.getText().strip();
+            add.setDisable(query.isEmpty() || names.stream().anyMatch(query::equalsIgnoreCase));
+            rows.getChildren().clear();
+            for (String name : names) {
+                if (!name.toLowerCase(java.util.Locale.ROOT).contains(query.toLowerCase(java.util.Locale.ROOT))) {
+                    continue;
+                }
+                CheckBox check = new CheckBox(name);
+                check.setSelected(selected.contains(name));
+                check.setMaxWidth(Double.MAX_VALUE);
+                HBox.setHgrow(check, Priority.ALWAYS);
+                check.setOnAction(event -> {
+                    if (check.isSelected()) {
+                        selected.add(name);
+                    } else {
+                        selected.remove(name);
+                    }
+                    update.run();
+                });
+                Button remove = new Button(I18n.get("dialog.delete"));
+                remove.setOnAction(event -> {
+                    try {
+                        recordingService.deleteCategory(settings, name);
+                        names.remove(name);
+                        selected.remove(name);
+                        rows.getChildren().remove(remove.getParent());
+                        update.run();
+                        search.clear();
+                    } catch (TerminalRecordingService.CategoryInUseException used) {
+                        var info = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.INFORMATION);
+                        DialogThemeHelper.applyTheme(info);
+                        info.initOwner(search.getScene().getWindow());
+                        info.setTitle(I18n.get("recording.manager.metadata"));
+                        info.setHeaderText(I18n.get("recording.manager.categoryUsed", name));
+                        TextArea files = new TextArea(String.join("\n", used.recordings().stream()
+                            .map(path -> stripReplayExtension(path.getFileName().toString())).toList()));
+                        files.setEditable(false);
+                        files.setPrefRowCount(Math.min(10, used.recordings().size() + 1));
+                        info.getDialogPane().setContent(files);
+                        info.showAndWait();
+                    } catch (IOException failure) {
+                        showError(I18n.get("recording.manager.saveFailed", failure.getMessage()));
+                    }
+                });
+                rows.getChildren().add(new HBox(8, check, remove));
+            }
+        };
+        search.textProperty().addListener(obs -> filter.run());
+        add.setOnAction(event -> {
+            String name = search.getText().strip();
+            names.add(name);
+            selected.add(name);
+            update.run();
+            search.clear();
+        });
+        search.setOnAction(event -> add.fire());
+        filter.run();
+        return new VBox(6, new HBox(8, search, add), summary, scroll);
+    }
+
+    private void editMetadata() {
+        Path file = selectedReplayFile();
+        if (file == null) {
+            return;
+        }
+        try {
+            ReplayMetadata data = recordingService.readMetadata(file);
+            ThemeAwareDialog<Void> editor = new ThemeAwareDialog<>();
+            editor.initOwner(getDialogPane().getScene().getWindow());
+            editor.setTitle(I18n.get("recording.manager.metadata"));
+            editor.setHeaderText(stripReplayExtension(file.getFileName().toString()));
+            editor.setResizable(true);
+            var selected = new java.util.LinkedHashSet<>(data.categories());
+            VBox categories = categoryPicker(file, selected);
+            TextArea notes = new TextArea(data.notes());
+            notes.setWrapText(true);
+            notes.setPrefRowCount(8);
+            VBox.setVgrow(notes, Priority.ALWAYS);
+            VBox content = new VBox(8, new Label(I18n.get("recording.manager.categories")), categories,
+                new Label(I18n.get("recording.manager.notes")), notes);
+            content.setPadding(new Insets(10));
+            editor.getDialogPane().setContent(content);
+            ButtonType save = new ButtonType(I18n.get("dialog.save"), ButtonBar.ButtonData.OK_DONE);
+            editor.getDialogPane().getButtonTypes().addAll(save, ButtonType.CANCEL);
+            editor.getDialogPane().lookupButton(save).addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+                ReplayMetadata updated = new ReplayMetadata(notes.getText(), List.copyOf(selected), data.sections());
+                try {
+                    recordingService.saveMetadata(file, updated);
+                    metadata.put(file, updated);
+                    filterRecordings(file);
+                    replayList.refresh();
+                } catch (IOException failure) {
+                    event.consume();
+                    showError(I18n.get("recording.manager.saveFailed", failure.getMessage()));
+                }
+            });
+            editor.showAndWait();
+        } catch (IOException failure) {
+            showError(I18n.get("recording.manager.refreshFailed", failure.getMessage()));
+        }
     }
 
     private void deleteSelectedReplay() {
@@ -319,7 +622,8 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         if (replayFile == null) {
             return;
         }
-        exportButton.setDisable(true);
+        exporting = true;
+        updateActionButtons();
         Task<List<TerminalRecordingReplayFrame>> task = new Task<>() {
             @Override
             protected List<TerminalRecordingReplayFrame> call() throws Exception {
@@ -330,17 +634,20 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         };
         Dialog<Void> progressDialog = createExportProgressDialog(task);
         task.setOnSucceeded(event -> {
+            exporting = false;
             closeExportProgressDialog(progressDialog);
             updateActionButtons();
             continueExportSelectedReplay(replayFile, task.getValue());
         });
         task.setOnFailed(event -> {
+            exporting = false;
             closeExportProgressDialog(progressDialog);
             updateActionButtons();
             Throwable failure = task.getException();
             showError(I18n.get("recording.manager.exportFailed", failure != null ? failure.getMessage() : ""));
         });
         task.setOnCancelled(event -> {
+            exporting = false;
             closeExportProgressDialog(progressDialog);
             updateActionButtons();
         });
@@ -352,32 +659,91 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
 
     private void continueExportSelectedReplay(Path replayFile, List<TerminalRecordingReplayFrame> frames) {
         TerminalRecordingReplayTimeline timeline = new TerminalRecordingReplayTimeline(frames);
-        TerminalRecordingExportOptions options = showExportOptionsDialog(
-            timeline.totalDurationSeconds(),
+        ExportChoice choice = showExportOptionsDialog(
+            replayFile, frames, timeline.totalDurationSeconds(),
             frames.stream().anyMatch(TerminalRecordingReplayFrame::hasColorData));
-        if (options == null) {
+        if (choice == null) {
             return;
+        }
+        TerminalRecordingExportOptions options = choice.options();
+        if (options.format() != TerminalRecordingExportFormat.HTML && !recordingService.isFfmpegAvailable(ffmpegPathField.getText())) {
+            refreshFfmpegStatus();
+            FileChooser chooser = new FileChooser();
+            chooser.setTitle(I18n.get("recording.manager.chooseEncoder"));
+            java.io.File executable = chooser.showOpenDialog(getDialogPane().getScene().getWindow());
+            if (executable == null) {
+                return;
+            }
+            ffmpegPathField.setText(executable.getAbsolutePath());
+            refreshFfmpegStatus();
+            if (!recordingService.isFfmpegAvailable(ffmpegPathField.getText())) {
+                showError(I18n.get("recording.manager.ffmpeg.missing"));
+                return;
+            }
         }
         FileChooser chooser = new FileChooser();
         chooser.setTitle(I18n.get("recording.manager.export"));
-        chooser.setInitialFileName(exportFileName(replayFile, options.format()));
+        String plainName = exportFileName(replayFile, options.format());
+        String extension = choice.key() != null ? "." + options.format().getExtension() + ".gpg"
+            : choice.credential() != null ? ".zip" : "." + options.format().getExtension();
+        chooser.setInitialFileName(stripReplayExtension(replayFile.getFileName().toString()) + extension);
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
-            options.format().getDisplayName(),
-            "*." + options.format().getExtension()));
+            options.format().getDisplayName() + " (*" + extension + ")", "*" + extension));
         java.io.File selected = chooser.showSaveDialog(getDialogPane().getScene().getWindow());
         if (selected == null) {
             return;
         }
         String ffmpegPath = ffmpegPathField.getText();
-        exportButton.setDisable(true);
+        exporting = true;
+        updateActionButtons();
         Task<Path> task = new Task<>() {
             private final long startedAtNanos = System.nanoTime();
 
             @Override
             protected Path call() throws Exception {
+                Path target = selected.toPath();
+                if (!target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension)) {
+                    target = target.resolveSibling(target.getFileName() + extension);
+                }
+                Protection protection = choice.resolve();
+                try {
+                    if (!protection.usesPassword() && !protection.usesGpg()) {
+                        return render(target);
+                    }
+                    Path work = java.nio.file.Files.createTempDirectory(target.toAbsolutePath().getParent(), ".kortty-export-");
+                    Path encrypted = work.resolve("output" + extension);
+                    try {
+                        SessionJournalExportProtection.export(encrypted, false, plainName, protection,
+                            (plain, ignored) -> {
+                                try {
+                                    return render(plain);
+                                } catch (InterruptedException interrupted) {
+                                    Thread.currentThread().interrupt();
+                                    throw new java.io.InterruptedIOException();
+                                }
+                            }, SessionJournalExportProtection.SYSTEM_GPG);
+                        if (isCancelled()) {
+                            throw new java.io.InterruptedIOException();
+                        }
+                        return java.nio.file.Files.move(encrypted, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    } finally {
+                        java.nio.file.Files.deleteIfExists(encrypted);
+                        java.nio.file.Files.deleteIfExists(work);
+                    }
+                } finally {
+                    protection.wipe();
+                }
+            }
+
+            private Path render(Path output) throws IOException, InterruptedException {
+                if (options.format() == TerminalRecordingExportFormat.HTML) {
+                    return recordingService.exportHtml(replayFile, frames,
+                        output, options,
+                        progress -> updateProgress(progress.fraction(), 1.0));
+                }
                 return recordingService.exportReplay(
                     replayFile,
-                    ensureExportExtension(selected.toPath(), options.format()),
+                    output,
                     ffmpegPath,
                     options,
                     progress -> {
@@ -388,17 +754,20 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         };
         Dialog<Void> progressDialog = createExportProgressDialog(task);
         task.setOnSucceeded(event -> {
+            exporting = false;
             closeExportProgressDialog(progressDialog);
             updateActionButtons();
             showInfo(I18n.get("recording.manager.exportSuccess", task.getValue()));
         });
         task.setOnFailed(event -> {
+            exporting = false;
             closeExportProgressDialog(progressDialog);
             updateActionButtons();
             Throwable failure = task.getException();
             showError(I18n.get("recording.manager.exportFailed", failure != null ? failure.getMessage() : ""));
         });
         task.setOnCancelled(event -> {
+            exporting = false;
             closeExportProgressDialog(progressDialog);
             updateActionButtons();
         });
@@ -408,25 +777,52 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         thread.start();
     }
 
-    private TerminalRecordingExportOptions showExportOptionsDialog(double totalDurationSeconds, boolean hasColorData) {
-        Dialog<TerminalRecordingExportOptions> dialog = new ThemeAwareDialog<>();
+    private record ExportChoice(TerminalRecordingExportOptions options, StoredCredential credential, GPGKey key) {
+        Protection resolve() throws Exception {
+            if (key != null) {
+                if (key.getKeyId() == null || key.getKeyId().isBlank()) {
+                    throw new IOException(I18n.get("journal.export.protection.gpgKey"));
+                }
+                return Protection.gpg(key.getKeyId(), key.getPublicKeyPath());
+            }
+            if (credential == null) {
+                return Protection.NONE;
+            }
+            var app = KorTTYApplication.getInstance();
+            var current = app.getCredentialManager().findCredentialById(credential.getId()).orElseThrow();
+            if (current.getPasswordType() != StoredCredential.PasswordType.STORED) {
+                throw new IOException(I18n.get("recording.manager.savedPassword"));
+            }
+            String password = app.getCredentialManager().getPassword(current, app.getMasterPasswordManager().getMasterPassword());
+            if (password == null || password.isEmpty()) {
+                throw new IOException(I18n.get("recording.manager.savedPassword"));
+            }
+            return Protection.password(password.toCharArray());
+        }
+    }
+
+    private ExportChoice showExportOptionsDialog(Path replayFile, List<TerminalRecordingReplayFrame> frames, double totalDurationSeconds, boolean hasColorData) {
+        Dialog<ExportChoice> dialog = new ThemeAwareDialog<>();
         DialogThemeHelper.applyTheme(dialog);
         dialog.initOwner(getDialogPane().getScene().getWindow());
         dialog.setTitle(I18n.get("recording.manager.exportOptions.title"));
         dialog.setHeaderText(I18n.get("recording.manager.exportOptions.header"));
 
         ComboBox<TerminalRecordingExportFormat> exportFormatCombo = new ComboBox<>();
-        exportFormatCombo.getItems().addAll(TerminalRecordingExportFormat.WEBM, TerminalRecordingExportFormat.MKV);
-        exportFormatCombo.setValue(TerminalRecordingExportFormat.WEBM);
+        exportFormatCombo.getItems().addAll(TerminalRecordingExportFormat.WEBM, TerminalRecordingExportFormat.MKV, TerminalRecordingExportFormat.HTML);
+        exportFormatCombo.setValue(TerminalRecordingExportFormat.HTML);
 
+        dialog.setResizable(true);
+        var skip = new javafx.beans.property.SimpleBooleanProperty(skipPauses.get());
+        TerminalRecordingReplayPane player = new TerminalRecordingReplayPane(frames, true, skip);
+        dialog.setOnHidden(event -> player.pausePlayback());
         CheckBox allRangeCheck = new CheckBox(I18n.get("recording.manager.exportOptions.all"));
         allRangeCheck.setSelected(true);
         TextField startField = new TextField("0:00");
-        TextField endField = new TextField(formatDuration((int) Math.round(totalDurationSeconds)));
+        TextField endField = new TextField(cutTime(totalDurationSeconds));
         startField.setPrefColumnCount(8);
         endField.setPrefColumnCount(8);
-        startField.disableProperty().bind(allRangeCheck.selectedProperty());
-        endField.disableProperty().bind(allRangeCheck.selectedProperty());
+        var cut = new RecordingCutBar(totalDurationSeconds, player, startField, endField, allRangeCheck);
 
         CheckBox includeColorCheck = new CheckBox(I18n.get("recording.manager.exportOptions.includeColor"));
         includeColorCheck.setSelected(hasColorData);
@@ -436,30 +832,82 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
             "recording.manager.exportOptions.duration",
             formatDuration((int) Math.round(totalDurationSeconds))));
         Label errorLabel = new Label();
-        errorLabel.setStyle("-fx-text-fill: #ff8a8a;");
+        errorLabel.setWrapText(true);
 
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(10);
         grid.setPadding(new Insets(12));
-        int row = 0;
-        grid.add(new Label(I18n.get("recording.manager.exportOptions.format")), 0, row);
-        grid.add(exportFormatCombo, 1, row++);
-        grid.add(durationLabel, 1, row++);
-        grid.add(allRangeCheck, 1, row++);
-        grid.add(new Label(I18n.get("recording.manager.exportOptions.start")), 0, row);
-        grid.add(startField, 1, row++);
-        grid.add(new Label(I18n.get("recording.manager.exportOptions.end")), 0, row);
-        grid.add(endField, 1, row++);
-        grid.add(includeColorCheck, 1, row++);
-        grid.add(errorLabel, 1, row);
+        grid.addRow(0, new Label(I18n.get("recording.manager.exportOptions.format")), exportFormatCombo,
+            includeColorCheck, durationLabel);
+        grid.addRow(1, cut.start, startField, cut.end, endField, allRangeCheck);
+        ReplayMetadata info = metadata.get(replayFile);
+        if (info != null && !info.sections().isEmpty()) {
+            ComboBox<ReplaySection> sections = sectionList(info);
+            sections.setOnAction(event -> {
+                if (sections.getValue() != null) {
+                    cut.selectSection(sections.getValue(), player, startField, endField, allRangeCheck);
+                }
+            });
+            grid.add(sections, 0, 2, 5, 1);
+        }
+        ComboBox<String> protection = new ComboBox<>();
+        protection.getItems().addAll(I18n.get("journal.export.protection.none"),
+            I18n.get("journal.export.protection.passwordZip"), I18n.get("journal.export.protection.gpg"));
+        protection.getSelectionModel().selectFirst();
+        ComboBox<String> saved = new ComboBox<>();
+        saved.setMaxWidth(Double.MAX_VALUE);
+        var app = KorTTYApplication.getInstance();
+        List<StoredCredential> credentials = app == null || app.getCredentialManager() == null
+                || app.getMasterPasswordManager() == null || app.getMasterPasswordManager().getMasterPassword() == null
+            ? List.of() : app.getCredentialManager().getAllCredentials().stream()
+                .filter(item -> item.getPasswordType() == StoredCredential.PasswordType.STORED
+                    && item.getEncryptedPassword() != null && !item.getEncryptedPassword().isBlank()).toList();
+        List<GPGKey> keys = app == null || app.getGpgKeyManager() == null ? List.of()
+            : app.getGpgKeyManager().getAllKeys().stream()
+                .filter(key -> key.getKeyId() != null && !key.getKeyId().isBlank()).toList();
+        grid.add(new Label(I18n.get("journal.export.protection")), 0, 3);
+        grid.add(protection, 1, 3, 2, 1);
+        grid.add(saved, 3, 3, 2, 1);
+        saved.setVisible(false);
+        grid.add(errorLabel, 0, 4, 5, 1);
 
         ButtonType exportButtonType = new ButtonType(I18n.get("recording.manager.export"), ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().setContent(grid);
+        VBox layout = new VBox(8, player, cut, grid);
+        VBox.setVgrow(player, Priority.ALWAYS);
+        layout.setPadding(new Insets(10));
+        dialog.getDialogPane().setContent(layout);
+        dialog.getDialogPane().setPrefSize(1000, 740);
         dialog.getDialogPane().getButtonTypes().addAll(exportButtonType, ButtonType.CANCEL);
         TerminalRecordingExportOptions[] selectedOptions = new TerminalRecordingExportOptions[1];
         Button exportDialogButton = (Button) dialog.getDialogPane().lookupButton(exportButtonType);
         setButtonIcon(exportDialogButton, ICON_EXPORT);
+        protection.setOnAction(event -> {
+            int mode = protection.getSelectionModel().getSelectedIndex();
+            saved.setVisible(mode != 0);
+            saved.getSelectionModel().clearSelection();
+            saved.setValue(null);
+            saved.getItems().clear();
+            errorLabel.setText("");
+            if (mode == 1) {
+                saved.setPromptText(I18n.get("recording.manager.savedPassword"));
+                credentials.forEach(item -> saved.getItems().add(item.getName() + " · " + item.getUsername()));
+                if (credentials.isEmpty()) {
+                    errorLabel.setText(I18n.get("recording.manager.savedPassword"));
+                }
+            } else if (mode == 2) {
+                saved.setPromptText(I18n.get("journal.export.protection.gpgKey"));
+                if (keys.isEmpty()) {
+                    errorLabel.setText(I18n.get("journal.export.protection.gpgNoKeys"));
+                } else if (!SessionJournalExportProtection.isGpgAvailable()) {
+                    errorLabel.setText(I18n.get("journal.export.protection.gpgHint"));
+                } else {
+                    keys.forEach(key -> saved.getItems().add(key.getName() + " · " + key.getKeyId()));
+                }
+            }
+        });
+        exportDialogButton.disableProperty().bind(saved.visibleProperty()
+            .and(saved.getSelectionModel().selectedIndexProperty().lessThan(0)));
         exportDialogButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
             TerminalRecordingExportOptions parsed = parseExportOptions(
                 exportFormatCombo.getValue(),
@@ -473,10 +921,239 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
                 event.consume();
                 return;
             }
-            selectedOptions[0] = parsed;
+            selectedOptions[0] = new TerminalRecordingExportOptions(parsed.format(), parsed.timeRange(),
+                parsed.includeColor(), skip.get());
         });
-        dialog.setResultConverter(button -> button == exportButtonType ? selectedOptions[0] : null);
+        dialog.setResultConverter(button -> {
+            if (button != exportButtonType) {
+                return null;
+            }
+            int index = saved.getSelectionModel().getSelectedIndex();
+            return switch (protection.getSelectionModel().getSelectedIndex()) {
+                case 0 -> new ExportChoice(selectedOptions[0], null, null);
+                case 1 -> new ExportChoice(selectedOptions[0], credentials.get(index), null);
+                case 2 -> new ExportChoice(selectedOptions[0], null, keys.get(index));
+                default -> throw new IllegalStateException();
+            };
+        });
         return dialog.showAndWait().orElse(null);
+    }
+
+    private static ComboBox<ReplaySection> sectionList(ReplayMetadata data) {
+        ComboBox<ReplaySection> list = new ComboBox<>();
+        list.setPromptText(I18n.get("recording.manager.sections"));
+        list.setMaxWidth(Double.MAX_VALUE);
+        list.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(ReplaySection item) {
+                return item == null ? "" : cutTime(item.start()) + " – " + cutTime(item.end()) + "   " + item.text();
+            }
+
+            @Override
+            public ReplaySection fromString(String value) {
+                throw new UnsupportedOperationException();
+            }
+        });
+        list.getItems().setAll(data.sections());
+        return list;
+    }
+
+    private TitledPane sectionEditor(Path file, double total, TerminalRecordingReplayPane player, ReplayMetadata data) {
+        ComboBox<ReplaySection> sections = sectionList(data);
+        TextField text = new TextField();
+        text.setPromptText(I18n.get("recording.manager.notes"));
+        HBox.setHgrow(text, Priority.ALWAYS);
+        TextField left = new TextField(cutTime(0));
+        TextField right = new TextField(cutTime(total));
+        left.setPrefColumnCount(8);
+        right.setPrefColumnCount(8);
+        CheckBox all = new CheckBox();
+        RecordingCutBar cut = new RecordingCutBar(total, player, left, right, all);
+        Button add = new Button(I18n.get("dialog.add"));
+        Button save = new Button(I18n.get("dialog.save"));
+        Button remove = new Button(I18n.get("dialog.delete"));
+        save.disableProperty().bind(sections.valueProperty().isNull());
+        remove.disableProperty().bind(sections.valueProperty().isNull());
+        sections.setOnAction(event -> {
+            ReplaySection current = sections.getValue();
+            if (current != null) {
+                text.setText(current.text());
+                cut.selectSection(current, player, left, right, all);
+            }
+        });
+        for (Button action : List.of(add, save, remove)) {
+            action.setOnAction(event -> {
+                try {
+                    ReplayMetadata latest = recordingService.readMetadata(file);
+                    var items = new java.util.ArrayList<>(latest.sections());
+                    if (action != add && !items.remove(sections.getValue())) {
+                        refreshRecordings();
+                        return;
+                    }
+                    ReplaySection next = null;
+                    if (action != remove) {
+                        var begin = cutSeconds(left.getText(), total);
+                        var finish = cutSeconds(right.getText(), total);
+                        if (begin.isEmpty() || finish.isEmpty() || begin.getAsDouble() >= finish.getAsDouble()) {
+                            showError(I18n.get("recording.manager.exportOptions.invalidRange", cutTime(total)));
+                            return;
+                        }
+                        next = new ReplaySection(begin.getAsDouble(), finish.getAsDouble(), text.getText());
+                        if (!items.contains(next)) {
+                            items.add(next);
+                        }
+                    }
+                    ReplayMetadata updated = new ReplayMetadata(latest.notes(), latest.categories(), items);
+                    recordingService.saveMetadata(file, updated);
+                    metadata.put(file, updated);
+                    sections.getSelectionModel().clearSelection();
+                    sections.getItems().setAll(updated.sections());
+                    if (next != null) {
+                        sections.setValue(next);
+                    } else {
+                        text.clear();
+                        player.setCut(0, total, 0);
+                        left.setText(cutTime(0));
+                        right.setText(cutTime(total));
+                        cut.from = 0;
+                        cut.to = total;
+                        cut.requestLayout();
+                    }
+                } catch (IOException failure) {
+                    showError(I18n.get("recording.manager.saveFailed", failure.getMessage()));
+                }
+            });
+        }
+        VBox content = new VBox(6, sections, cut, new HBox(6, cut.start, left, cut.end, right),
+            new HBox(6, text, add, save, remove));
+        TitledPane pane = new TitledPane(I18n.get("recording.manager.sections"), content);
+        pane.setExpanded(false);
+        pane.setAnimated(false);
+        pane.expandedProperty().addListener(obs -> {
+            if (!pane.isExpanded()) {
+                player.setCut(0, total, player.positionSeconds());
+            } else {
+                player.setCut(cut.from, cut.to, cut.from);
+            }
+        });
+        return pane;
+    }
+
+    private static String cutTime(double seconds) {
+        long millis = Math.round(seconds * 1000);
+        return String.format(Locale.ROOT, "%d:%02d.%03d", millis / 60000, millis / 1000 % 60, millis % 1000);
+    }
+
+    private static OptionalDouble cutSeconds(String text, double total) {
+        if (text.matches("[0-9]+:[0-5][0-9][.][0-9]{1,3}")) {
+            String[] parts = text.split(":");
+            double value = Double.parseDouble(parts[0]) * 60 + Double.parseDouble(parts[1]);
+            return value <= total + 0.0005 ? OptionalDouble.of(Math.min(total, value)) : OptionalDouble.empty();
+        }
+        return TerminalRecordingTimeJumpParser.parseSeconds(text, total);
+    }
+
+    private static final class RecordingCutBar extends javafx.scene.layout.Pane {
+        private final Button start = new Button(I18n.get("recording.manager.exportOptions.start"));
+        private final Button end = new Button(I18n.get("recording.manager.exportOptions.end"));
+        private final ProgressBar selection = new ProgressBar(1.0);
+        private final double total;
+        private double from;
+        private double to;
+
+        void selectSection(ReplaySection section, TerminalRecordingReplayPane player,
+                           TextField left, TextField right, CheckBox all) {
+            from = Math.min(section.start(), total);
+            to = Math.min(section.end(), total);
+            left.setText(cutTime(from));
+            right.setText(cutTime(to));
+            all.setSelected(false);
+            player.setCut(from, to, from);
+            requestLayout();
+        }
+
+        RecordingCutBar(double total, TerminalRecordingReplayPane player, TextField left, TextField right, CheckBox all) {
+            this.total = total;
+            to = total;
+            setMinHeight(34);
+            selection.setMinSize(0, 0);
+            selection.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+            selection.setMouseTransparent(true);
+            selection.setOpacity(0.65);
+            Button low = new Button("▶");
+            Button high = new Button("◀");
+            low.setAccessibleText(start.getText());
+            high.setAccessibleText(end.getText());
+            getChildren().addAll(selection, low, high);
+            java.util.function.BiConsumer<Boolean, Double> mark = (first, value) -> {
+                if (first) {
+                    from = Math.clamp(value, 0.0, Math.max(0, to - 0.001));
+                } else {
+                    to = Math.clamp(value, Math.min(total, from + 0.001), total);
+                }
+                left.setText(cutTime(from));
+                right.setText(cutTime(to));
+                all.setSelected(from == 0 && to == total);
+                player.setCut(from, to, first ? from : Math.max(from, to - 0.000001));
+                requestLayout();
+            };
+            for (Button handle : List.of(low, high)) {
+                boolean first = handle == low;
+                handle.setOnMouseDragged(event -> {
+                    double x = sceneToLocal(event.getSceneX(), event.getSceneY()).getX();
+                    mark.accept(first, total * (x - 26) / Math.max(1, getWidth() - 52));
+                });
+                handle.setOnKeyPressed(event -> {
+                    if (event.getCode() == javafx.scene.input.KeyCode.LEFT
+                            || event.getCode() == javafx.scene.input.KeyCode.RIGHT) {
+                        double step = event.getCode() == javafx.scene.input.KeyCode.LEFT ? -0.1 : 0.1;
+                        mark.accept(first, (first ? from : to) + step);
+                        event.consume();
+                    }
+                });
+            }
+            start.setOnAction(event -> mark.accept(true, player.positionSeconds()));
+            end.setOnAction(event -> mark.accept(false, player.positionSeconds()));
+            all.setOnAction(event -> {
+                if (all.isSelected()) {
+                    from = 0;
+                    mark.accept(false, total);
+                    player.setCut(0, total, 0);
+                }
+            });
+            for (TextField field : List.of(left, right)) {
+                field.textProperty().addListener(obs -> all.setSelected(false));
+                Runnable apply = () -> {
+                    OptionalDouble begin = cutSeconds(left.getText(), total);
+                    OptionalDouble finish = cutSeconds(right.getText(), total);
+                    if (begin.isPresent() && finish.isPresent() && begin.getAsDouble() < finish.getAsDouble()) {
+                        from = begin.getAsDouble();
+                        to = finish.getAsDouble();
+                        player.setCut(from, to, field == left ? from : Math.max(from, to - 0.000001));
+                        requestLayout();
+                    }
+                };
+                field.setOnAction(event -> {
+                    apply.run();
+                    event.consume();
+                });
+                field.focusedProperty().addListener((obs, old, focused) -> {
+                    if (!focused) {
+                        apply.run();
+                    }
+                });
+            }
+        }
+
+        @Override
+        protected void layoutChildren() {
+            double scale = (getWidth() - 52) / Math.max(0.001, total);
+            double x = 26 + from * scale;
+            double y = 26 + to * scale;
+            selection.resizeRelocate(x, 10, y - x, 12);
+            getChildren().get(1).resizeRelocate(x - 26, 0, 26, 32);
+            getChildren().get(2).resizeRelocate(y, 0, 26, 32);
+        }
     }
 
     private static TerminalRecordingExportOptions parseExportOptions(
@@ -489,8 +1166,8 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
         Label errorLabel) {
         TerminalRecordingTimeRange range = TerminalRecordingTimeRange.all();
         if (!allRange) {
-            OptionalDouble start = TerminalRecordingTimeJumpParser.parseSeconds(startText, totalDurationSeconds);
-            OptionalDouble end = TerminalRecordingTimeJumpParser.parseSeconds(endText, totalDurationSeconds);
+            OptionalDouble start = cutSeconds(startText, totalDurationSeconds);
+            OptionalDouble end = cutSeconds(endText, totalDurationSeconds);
             if (start.isEmpty() || end.isEmpty() || end.getAsDouble() <= start.getAsDouble()) {
                 errorLabel.setText(I18n.get(
                     "recording.manager.exportOptions.invalidRange",
@@ -505,17 +1182,6 @@ public class TerminalRecordingManagerDialog extends ThemeAwareDialog<Void> {
     private static String exportFileName(Path replayFile, TerminalRecordingExportFormat format) {
         String baseName = stripReplayExtension(replayFile.getFileName().toString());
         return baseName + "." + format.getExtension();
-    }
-
-    private static Path ensureExportExtension(Path selected, TerminalRecordingExportFormat format) {
-        String extension = "." + format.getExtension();
-        String fileName = selected.getFileName().toString();
-        if (fileName.toLowerCase(Locale.ROOT).endsWith(extension)) {
-            return selected;
-        }
-        Path parent = selected.getParent();
-        Path withExtension = Path.of(fileName + extension);
-        return parent != null ? parent.resolve(withExtension) : withExtension;
     }
 
     private Dialog<Void> createExportProgressDialog(Task<?> task) {

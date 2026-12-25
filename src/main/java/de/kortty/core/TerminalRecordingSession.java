@@ -32,7 +32,8 @@ public class TerminalRecordingSession implements AutoCloseable {
     private final boolean autoPauseEnabled;
     private final long idlePauseMillis;
     private final Clock clock;
-    private final BufferedWriter writer;
+    private final OutputStream output;
+    private BufferedWriter writer;
     private final Map<String, TerminalRecordingScreenSnapshot> lastScreenByWidget = new HashMap<>();
     private final ScheduledExecutorService idleExecutor;
     private TerminalRecordingState state = TerminalRecordingState.IDLE;
@@ -56,7 +57,7 @@ public class TerminalRecordingSession implements AutoCloseable {
         if (parent != null) {
             Files.createDirectories(parent);
         }
-        this.writer = openReplayWriter(this.replayFile);
+        this.output = Files.newOutputStream(this.replayFile, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         this.idleExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "TerminalRecordingIdle-" + TerminalRecordingService.sanitizeFileName(this.connectionName));
             thread.setDaemon(true);
@@ -95,6 +96,7 @@ public class TerminalRecordingSession implements AutoCloseable {
         JsonObject event = event("recording_stop");
         event.addProperty("segment", segmentCount);
         writeEvent(event);
+        finishSegment();
         setState(TerminalRecordingState.STOPPED);
     }
 
@@ -219,13 +221,16 @@ public class TerminalRecordingSession implements AutoCloseable {
         if (closed) {
             return;
         }
-        if (isActive()) {
-            stop();
+        try (output) {
+            if (isActive()) {
+                stop();
+            }
+            writeEvent(event("session_closed"));
+            finishSegment();
+        } finally {
+            closed = true;
+            idleExecutor.shutdownNow();
         }
-        writeEvent(event("session_closed"));
-        closed = true;
-        idleExecutor.shutdownNow();
-        writer.close();
     }
 
     private void ensureOpen() throws IOException {
@@ -253,28 +258,29 @@ public class TerminalRecordingSession implements AutoCloseable {
     }
 
     private void writeEvent(JsonObject event) throws IOException {
+        if (writer == null) {
+            // Each segment is a complete gzip member. Keep the file handle for subsequent segments.
+            OutputStream segment = new java.io.FilterOutputStream(output) {
+                @Override
+                public void close() throws IOException {
+                    flush();
+                }
+            };
+            OutputStream replay = TerminalRecordingService.isCompressedReplayFile(replayFile)
+                ? new GZIPOutputStream(segment, true)
+                : segment;
+            writer = new BufferedWriter(new OutputStreamWriter(replay, StandardCharsets.UTF_8));
+        }
         writer.write(GSON.toJson(event));
         writer.newLine();
         writer.flush();
     }
 
-    private static BufferedWriter openReplayWriter(Path replayFile) throws IOException {
-        OutputStream output = Files.newOutputStream(
-            replayFile,
-            StandardOpenOption.CREATE_NEW,
-            StandardOpenOption.WRITE);
-        try {
-            OutputStream replayOutput = TerminalRecordingService.isCompressedReplayFile(replayFile)
-                ? new GZIPOutputStream(output)
-                : output;
-            return new BufferedWriter(new OutputStreamWriter(replayOutput, StandardCharsets.UTF_8));
-        } catch (IOException | RuntimeException e) {
-            try {
-                output.close();
-            } catch (IOException closeException) {
-                e.addSuppressed(closeException);
-            }
-            throw e;
+    private void finishSegment() throws IOException {
+        if (writer != null) {
+            BufferedWriter segment = writer;
+            writer = null;
+            segment.close();
         }
     }
 }

@@ -277,6 +277,9 @@ public class GlobalSettings {
     private String terminalRecordingFfmpegPath; // Blank/null = ffmpeg from PATH
 
     @XmlElement
+    private boolean terminalRecordingSkipPauses;
+
+    @XmlElement
     private boolean terminalRecordingCaptureColorsEnabled = false;
 
     @XmlElement
@@ -2331,6 +2334,14 @@ public class GlobalSettings {
     public void setTerminalRecordingFfmpegPath(String terminalRecordingFfmpegPath) {
         String trimmed = terminalRecordingFfmpegPath != null ? terminalRecordingFfmpegPath.trim() : "";
         this.terminalRecordingFfmpegPath = trimmed.isEmpty() ? null : trimmed;
+    }
+
+    public boolean isTerminalRecordingSkipPauses() {
+        return terminalRecordingSkipPauses;
+    }
+
+    public void setTerminalRecordingSkipPauses(boolean skip) {
+        terminalRecordingSkipPauses = skip;
     }
 
     public boolean isTerminalRecordingCaptureColorsEnabled() {

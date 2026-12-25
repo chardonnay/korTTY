@@ -44,6 +44,11 @@ class TerminalRecordingServiceTest {
                 session.start(TerminalRecordingScope.ACTIVE_SPLIT);
                 session.recordScreenSnapshot("split-1", "compressed\n");
                 session.stop();
+                assertThat(service.loadReplayFrames(replayFile).getFirst().content()).isEqualTo("compressed\n");
+                session.start(TerminalRecordingScope.ACTIVE_SPLIT);
+                session.recordScreenSnapshot("split-1", "second");
+                session.stop();
+                assertThat(service.loadReplayFrames(replayFile).getLast().content()).isEqualTo("second");
             }
 
             assertThat(replayFile.getParent()).isEqualTo(dir.toAbsolutePath().normalize());
@@ -144,6 +149,48 @@ class TerminalRecordingServiceTest {
         } finally {
             Files.deleteIfExists(file);
         }
+    }
+
+    @Test
+    void standaloneHtmlClipsSectionsAndEscapesNotes() throws Exception {
+        Path dir = Files.createTempDirectory("html-recording");
+        try {
+            Path source = Files.createFile(dir.resolve("demo.korttyrec.jsonl"));
+            var service = new TerminalRecordingService();
+            service.saveMetadata(source, new TerminalRecordingService.ReplayMetadata("private", List.of(),
+                List.of(new TerminalRecordingService.ReplaySection(0, 1, "outside"),
+                    new TerminalRecordingService.ReplaySection(10, 21, "</button><script>"))));
+            var frames = List.of(new TerminalRecordingReplayFrame("first", 20),
+                new TerminalRecordingReplayFrame("last", 5));
+            var options = new TerminalRecordingExportOptions(TerminalRecordingExportFormat.HTML,
+                TerminalRecordingTimeRange.custom(10, 24), false, true);
+            Path result = service.exportHtml(source, frames, dir.resolve("demo.html"), options, null);
+            String html = Files.readString(result);
+            assertThat(html).doesNotContain("data:image/png");
+            String encoded = html.split("id=\"replay\">")[1].split("</script>")[0].strip();
+            try (var input = new GZIPInputStream(new java.io.ByteArrayInputStream(
+                    java.util.Base64.getDecoder().decode(encoded)))) {
+                assertThat(new String(input.readAllBytes(), StandardCharsets.UTF_8))
+                    .isEqualTo("[[10.0,\"first\"],[14.0,\"last\"]]");
+            }
+            assertThat(html).contains("data-start='0.0' data-stop='11.0'");
+            assertThat(html).contains("&lt;/button&gt;&lt;script&gt;");
+            assertThat(html).contains("data-hold=\"2.0\" checked");
+            assertThat(html).doesNotContain("private");
+            assertThat(html).doesNotContain("outside");
+        } finally {
+            deleteTempFiles(dir);
+        }
+    }
+
+    @Test
+    void trimBeforeSkippingPauses() throws Exception {
+        var frames = List.of(new TerminalRecordingReplayFrame("first", 60),
+            new TerminalRecordingReplayFrame("second", 60));
+        var result = new TerminalRecordingService().sliceReplayFrames(frames,
+            TerminalRecordingTimeRange.custom(59, 90), true);
+        assertThat(result).containsExactly(new TerminalRecordingReplayFrame("first", 1),
+            new TerminalRecordingReplayFrame("second", 2)).inOrder();
     }
 
     @Test
@@ -299,14 +346,47 @@ class TerminalRecordingServiceTest {
     }
 
     @Test
+    void categoryDeletionRequiresRemovingEveryAssignment() throws Exception {
+        Path dir = Files.createTempDirectory("recording-categories");
+        try {
+            GlobalSettings settings = new GlobalSettings();
+            settings.setTerminalRecordingStoragePath(dir.toString());
+            TerminalRecordingService service = new TerminalRecordingService();
+            Path first = Files.createFile(dir.resolve("first.korttyrec.jsonl"));
+            Path second = Files.createFile(dir.resolve("second.korttyrec.jsonl.gz"));
+            var tagged = new TerminalRecordingService.ReplayMetadata("Notes", List.of("Git", "SSH"));
+            var cleared = new TerminalRecordingService.ReplayMetadata("Notes", List.of("SSH"));
+            service.saveMetadata(first, tagged);
+            service.saveMetadata(second, tagged);
+            var blocked = org.testng.Assert.expectThrows(TerminalRecordingService.CategoryInUseException.class,
+                () -> service.deleteCategory(settings, "Git"));
+            assertThat(blocked.recordings()).containsExactly(first, second);
+            service.saveMetadata(first, cleared);
+            org.testng.Assert.expectThrows(TerminalRecordingService.CategoryInUseException.class,
+                () -> service.deleteCategory(settings, "Git"));
+            service.saveMetadata(second, cleared);
+            assertThat(service.recordingCategories(dir)).contains("Git");
+            service.deleteCategory(settings, "Git");
+            assertThat(service.recordingCategories(dir)).containsExactly("SSH");
+            assertThat(service.readMetadata(first)).isEqualTo(cleared);
+        } finally {
+            deleteTempFiles(dir);
+        }
+    }
+
+    @Test
     void renameReplayFileSanitizesNameAndKeepsExtension() throws Exception {
         Path dir = Files.createTempDirectory("kortty-recording-rename-test");
         try {
             Path replayFile = dir.resolve("old.korttyrec.jsonl");
             Files.writeString(replayFile, "{}", StandardCharsets.UTF_8);
 
-            Path renamed = new TerminalRecordingService()
-                .renameReplayFile(replayFile, "prod / root@host:22");
+            TerminalRecordingService service = new TerminalRecordingService();
+            var data = new TerminalRecordingService.ReplayMetadata("Änderung\nTest", List.of("Git", " Bash ", "Git"));
+            service.saveMetadata(replayFile, data);
+            Path renamed = service.renameReplayFile(replayFile, "prod / root@host:22");
+            assertThat(service.readMetadata(renamed)).isEqualTo(data);
+            assertThat(data.categories()).containsExactly("Git", "Bash");
 
             assertThat(renamed.getFileName().toString()).isEqualTo("prod_root_host_22.korttyrec.jsonl");
             assertThat(Files.exists(renamed)).isTrue();

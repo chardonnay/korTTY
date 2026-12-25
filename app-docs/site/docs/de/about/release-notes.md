@@ -4,6 +4,10 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.29.0
 
+### Videoverwaltung
+
+- Sehen Sie sich eine Aufnahme neben der Liste an und ziehen Sie den Regler auf der Zeitleiste vor oder zurück.
+
 ### Globale Einstellungen und Symbolleiste
 
 - Alle 21 Seiten nutzen dieselben gruppierten Eingabefelder, ob Sie sie über die Übersicht, die Live-Vorschau, den Themenbaum, die Suche oder die Symbolleiste öffnen. Prüfen Sie Terminalfarben und Schriften in der Vorschau, markieren Sie Favoriten und vergleichen Sie Änderungen. Suchen Sie nach einzelnen Optionen, lösen Sie Konflikte und richten Sie automatische Sicherungen mit dem Assistenten ein.

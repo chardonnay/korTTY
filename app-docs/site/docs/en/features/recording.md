@@ -29,7 +29,7 @@ To make recording available after every app restart:
 2. Enable **Enable terminal recording after app restart**
 3. Click **Save**
 
-To enable recording only until KorTTY quits:
+Expand **Settings** at the top of the Video Manager to configure recording and check the ffmpeg status. To enable recording until korTTY quits, follow these steps.
 
 1. Open **Tools > Video Manager**
 2. Select **Enable terminal recording for this app session**
@@ -88,17 +88,17 @@ Start and stop recording as often as needed within the same tab. All segments ap
 
 ## Exporting videos
 
-Exported videos require `ffmpeg` to be available and configured.
+The default format **HTML** creates a single offline file with a browser player, timeline, playback speed and clickable sections. The file contains compressed terminal text and overlapping section labels. Drag over text to pause and copy it in a modern browser. The terminal fits the browser window automatically. Choose **Full screen** to use the whole display and press Esc to return. Toggle **Skip pauses** in the browser at any time. The timeline and sections use the original times relative to the cut. Open the file directly in a browser with JavaScript enabled. WebM and MKV require ffmpeg.
 
 ### Export options
 
 1. Open **Tools > Video Manager**
 2. Select a `.korttyrec.jsonl.gz` replay file
-3. Verify that **ffmpeg status** says video export is enabled
-4. Click **Export**
+3. Check that ffmpeg supports the selected encoder
+4. Click **Export**. Choose a saved password credential for an AES-256 ZIP or a saved GPG recipient for a .gpg file. GPG requires a local gpg installation. Decrypt or extract the file before playback. Leave encryption off for direct playback.
 5. In the export dialog:
    - Choose **Export entire recording** or specify a custom time range
-   - For custom ranges, enter start/end times as `MM` (minutes) or `MM:SS` (minutes and seconds)
+   - Drag the two handles under the preview or click **Start** and **End** at the playhead. Enter precise times as MM:SS.mmm. Play the selection to check the cut. **Skip pauses** limits each selected frame to two seconds after trimming. The export choice applies only to this video.
    - Values past the replay duration are rejected
    - Choose whether to **Include terminal colors** (available only if the replay contains color data)
    - Select output format: **WebM/VP9** or **MKV/FFV1**
@@ -118,6 +118,10 @@ Export uses the recorded terminal geometry to avoid cropping wide terminal scree
 
 ### View a replay
 
+Search above the list by recording name, category or note text. Partial matches ignore case. Clear the search to show all recordings. Select a recording on the left to preview it on the right. Drag the divider to resize the preview. Drag the timeline in either direction to inspect the terminal output. Release it to resume playback if it was playing, or stay paused to read the selected frame. Double-click a recording to open the viewer and start playback. Preview works without ffmpeg. Enable **Skip pauses** in the preview or viewer to limit each frame to two seconds at normal speed. The timeline shows the original timestamps. korTTY saves this choice immediately for both players. It defaults to off.
+
+For a separate window with precise time jumps, follow these steps.
+
 1. Open **Tools > Video Manager**
 2. Select a `.korttyrec.jsonl.gz` replay file
 3. Click **View** to open the replay in the built-in viewer
@@ -125,6 +129,16 @@ Export uses the recorded terminal geometry to avoid cropping wide terminal scree
    - **Timeline slider** — Drag to jump to any position
    - **Time jump** — Enter `5` for minute 5, `5:30` for 5 minutes 30 seconds
    - **Speed** — Set playback speed between 1x and 20x
+
+### Marked sections
+
+Expand **Marked sections** under the preview. Drag the handles or use **Start** and **End** at the playhead, enter an optional note and click **Add**. Choose a saved section to jump to it. **Save** updates the selected section and **Delete** removes it. Collapse the panel to play the full recording. In the export dialog, select a section to set both cut points.
+
+### Notes and categories
+
+Select a recording and click **Notes and categories**. Search for categories and check as many as you need. Filtering keeps your selections. Type a new name and click **Add** to select it. Enter notes and click **Save**. To remove a category from a recording, uncheck it and save. **Delete** removes a category from the folder catalog immediately. If it is still assigned, the dialog lists all recordings that use it. Categories appear below the recording name. Hover over the entry to read the notes. Clear both fields and save to remove the information.
+
+korTTY stores this information in a local .metadata.json file beside the recording. Renaming or deleting the recording in Video Manager also renames or deletes this file. When copying a recording manually, copy both files together.
 
 ### Rename a replay
 

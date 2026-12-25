@@ -3,7 +3,13 @@ package de.kortty.core;
 public record TerminalRecordingExportOptions(
     TerminalRecordingExportFormat format,
     TerminalRecordingTimeRange timeRange,
-    boolean includeColor) {
+    boolean includeColor,
+    boolean skipPauses) {
+
+    public TerminalRecordingExportOptions(TerminalRecordingExportFormat format,
+                                          TerminalRecordingTimeRange timeRange, boolean includeColor) {
+        this(format, timeRange, includeColor, false);
+    }
 
     public TerminalRecordingExportOptions {
         format = format != null ? format : TerminalRecordingExportFormat.WEBM;
