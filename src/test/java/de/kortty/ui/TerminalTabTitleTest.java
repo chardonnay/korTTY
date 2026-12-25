@@ -228,9 +228,10 @@ class TerminalTabTitleTest {
             "tabTitleFromShellCheck.setSelected(globalSettings == null || globalSettings.isTabTitleFromShellEnabled());");
         assertThat(dialog).contains(
             "globalSettings.setTabTitleFromShellEnabled(tabTitleFromShellCheck.isSelected());");
-        int header = dialog.indexOf("I18n.get(\"settings.window.tabs.header\")");
+        int header = dialog.indexOf("windowGrid.section(\"settings.window.tabs.header\")");
         int check = dialog.indexOf("I18n.get(\"settings.window.tabTitleFromShell\")");
-        int fixedGeometry = dialog.indexOf("I18n.get(\"settings.window.fixedGeometry.header\")");
+        int fixedGeometry = dialog.indexOf("windowGrid.section(\"settings.window.fixedGeometry.header\")");
+        assertThat(header).isAtLeast(0);
         assertWithMessage("the switch sits in the Tabs section of the Window tab")
             .that(check).isGreaterThan(header);
         assertThat(check).isLessThan(fixedGeometry);

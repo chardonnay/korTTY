@@ -333,9 +333,10 @@ class TabColorPresentationTest {
                 "connectionColorBorderCheck.setSelected(globalSettings == null || globalSettings.isConnectionColorBorderEnabled());");
         assertThat(dialog).contains(
                 "globalSettings.setConnectionColorBorderEnabled(connectionColorBorderCheck.isSelected());");
-        int header = dialog.indexOf("I18n.get(\"settings.window.tabs.header\")");
-        int fixedGeometry = dialog.indexOf("I18n.get(\"settings.window.fixedGeometry.header\")");
-        int windowTab = dialog.indexOf("I18n.get(\"settings.tab.window\")");
+        int header = dialog.indexOf("windowGrid.section(\"settings.window.tabs.header\")");
+        int fixedGeometry = dialog.indexOf("windowGrid.section(\"settings.window.fixedGeometry.header\")");
+        int windowTab = dialog.indexOf("sectionTab(SettingsSection.WINDOW)");
+        assertThat(windowTab).isAtLeast(0);
         assertWithMessage("the Tabs section belongs to the Window tab, before Fixed Window Geometry")
                 .that(header).isGreaterThan(windowTab);
         assertThat(header).isLessThan(fixedGeometry);
