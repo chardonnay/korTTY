@@ -287,13 +287,18 @@ $$a^2 + b^2 = c^2$$
 
 Open **AI > AI Manager** or press ++Ctrl+Shift+Y++ (++Cmd+Shift+Y++ on macOS).
 
-![AI Manager with Local Models selected and persistently underlined](../assets/screenshots/ai/local-models.png)
+![AI Manager overview with profile roles and the selected token budget](../assets/screenshots/ai/ai-manager-overview.png)
 
 The AI Manager is a modeless window: you can keep it open while you continue working in the main window. Invoking **AI Manager** again restores and focuses the same manager for that main window instead of opening a duplicate. Its active primary section remains marked by a bold accent underline after focus moves into the section's controls.
 
-The manager combines profile, local-inference, retrieval, and skill management:
+Choose a profile in the top bar. The star marks the default. Open **Profiles** to edit the selection or use **+** to create a profile. **Context** opens the other settings pages.
 
-* **Profiles** - Create, edit, test, save, and remove AI profiles. The profile list shows the current quota/usage status for each profile. The editor keeps **Profile name** and **Use as default profile** at the top and groups the fields into four sections: **Connection**, **Model & capabilities**, **Limits & timeouts** and **Budget & usage**. The Connection and Model sections show only the rows of the selected connection mode (the URL and key rows for **HTTP API**, the CLI rows for **Local CLI**, a note for the integrated runtimes). **Test AI Connection** shows its result in a coloured bar under the profile name (green on success, red with the error). **Setup wizard**, **Add** and **Refresh** act on the list and sit above it; **Test AI Connection**, **Delete** and **Save** act on the selected profile and sit under the editor.
+* **Overview** shows the selected profile’s token budget. Use **Adjust budget** to edit it. Choose the default profile and save role assignments here or in **Roles**.
+* **Roles** shows the model and connection for text, coding, the AI agent and the journal. An unassigned agent uses the coding profile, then the default.
+* **Compare** displays profiles side by side. Select **Differences only** to hide matching rows.
+* **Request path** previews the profile and model for a task without sending a request. To check a connection override, choose a connection with an assigned profile. The journal uses its own role or the default.
+* **Diagnostics** lets you edit the connection and test unsaved changes. **Test AI Connection** runs a real test and displays the result.
+* **Profiles** - Create, edit, test, save, and remove AI profiles. Hover over a profile to see its token usage. The editor keeps **Profile name** and **Use as default profile** at the top and groups the fields into four sections: **Connection**, **Model & capabilities**, **Limits & timeouts** and **Budget & usage**. The Connection and Model sections show only the rows of the selected connection mode (the URL and key rows for **HTTP API**, the CLI rows for **Local CLI**, a note for the integrated runtimes). **Test AI Connection** shows its result in a coloured bar under the profile name (green on success, red with the error). **Setup wizard**, **Add** and **Refresh** sit above the editor; **Test AI Connection**, **Delete** and **Save** act on the selected profile and sit under the editor.
 * **Local Models** - Search Hugging Face, import/download/configure GGUF files, run the post-install function test, and start or stop several llama.cpp sidecars.
 * **Knowledge Stores** - Create local HNSW stores, add reviewed files or recursive folders, synchronize sources, and run a test search.
 * **AI Skills** - Manage the skill library described under [AI Skills](#ai-skills) and its [statistics](../reference/settings/ai-skills.md#skill-statistics).

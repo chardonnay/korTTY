@@ -10,7 +10,6 @@ import de.kortty.model.GlobalSettings;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ListView;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -58,13 +57,13 @@ public final class AiManagerReasoningPersistenceSmoke {
                 AiProfile low = reasoningProfile("p-low", "Low profile", AiReasoningEffort.LOW);
 
                 ObservableList<AiProfile> profiles = get(dialog, "profiles");
-                ListView<AiProfile> profileListView = get(dialog, "profileListView");
+                ComboBox<AiProfile> profileSelector = get(dialog, "profileSelector");
                 ComboBox<AiReasoningEffort> reasoningCombo = get(dialog, "reasoningCombo");
 
                 profiles.addAll(high, low);
 
                 // --- A: selecting a profile must show and keep its stored level. ---
-                profileListView.getSelectionModel().select(high);
+                profileSelector.getSelectionModel().select(high);
                 System.out.println("A: combo=" + reasoningCombo.getValue() + " profile=" + high.getReasoningEffort());
                 if (reasoningCombo.getValue() != AiReasoningEffort.HIGH) {
                     throw new AssertionError("A: combo lost the stored level: " + reasoningCombo.getValue());
@@ -81,7 +80,7 @@ public final class AiManagerReasoningPersistenceSmoke {
                 }
 
                 // --- C: switching profiles must not leak the previous combo value. ---
-                profileListView.getSelectionModel().select(low);
+                profileSelector.getSelectionModel().select(low);
                 invoke(dialog, "snapshotSelectedProfileState");
                 System.out.println("C: combo=" + reasoningCombo.getValue() + " profile=" + low.getReasoningEffort());
                 if (reasoningCombo.getValue() != AiReasoningEffort.LOW
@@ -106,7 +105,7 @@ public final class AiManagerReasoningPersistenceSmoke {
                 // --- E: the async model-list callback must not drop discovered levels. ---
                 AiProfile discovered = discoveredProfile("p-discovered", "Discovered profile");
                 profiles.add(discovered);
-                profileListView.getSelectionModel().select(discovered);
+                profileSelector.getSelectionModel().select(discovered);
                 if (reasoningCombo.getValue() != AiReasoningEffort.XHIGH) {
                     throw new AssertionError("E: discovered level not shown: " + reasoningCombo.getValue());
                 }
@@ -140,7 +139,7 @@ public final class AiManagerReasoningPersistenceSmoke {
                 contaminated.setCliArgumentsTemplate("exec\n--sandbox\nread-only");
                 contaminated.setCliExecutablePath("/usr/local/bin/codex");
                 profiles.add(contaminated);
-                profileListView.getSelectionModel().select(contaminated);
+                profileSelector.getSelectionModel().select(contaminated);
                 System.out.println("G: combo=" + reasoningCombo.getValue()
                     + " items=" + reasoningCombo.getItems());
                 if (reasoningCombo.getItems().size() != 5

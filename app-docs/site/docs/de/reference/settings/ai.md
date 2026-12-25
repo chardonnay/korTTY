@@ -4,13 +4,15 @@ title: KI
 
 # KI
 
-Öffnen Sie **KI → KI-Manager**. Der Reiter **Allgemein** enthält Funktionsschalter, Optionen für den Terminal-Agenten, Snippet-Standardeinstellungen und Internet-Tools. Unter **Profile** finden Sie die Einstellungen für jedes Profil, darunter Modell, Verbindung, Limits und Budget. Die übrigen Reiter enthalten lokale Modelle, Wissensspeicher, Skills, den KI-Memory, die lokale Laufzeit und [KI-Agent Design](../../features/ai-agent-designs.md). Die Einstellungen werden in `~/.kortty/global-settings.xml` gespeichert.
+Öffnen Sie **KI → KI-Manager**. In der **Übersicht** wählen Sie das Standardprofil, weisen Rollen zu und speichern sie. Wählen Sie oben ein Profil, um sein Token-Budget zu sehen. Unter **Profile** bearbeiten Sie Verbindung, Modell und Grenzen. Mit **+** erstellen Sie ein Profil. Unter **Kontext** finden Sie **Allgemein**, **Lokale KI**, Wissensspeicher, Skills, Gedächtnis und [KI-Agentendesign](../../features/ai-agent-designs.md). Die Einstellungen liegen in `~/.kortty/global-settings.xml`.
 
 ![KI-Manager, General tab](../../assets/screenshots/ai/ai-manager-general.png)
 
 ## Suche im KI-Manager { #searching-the-ai-manager }
 
 Oben im KI-Manager, über seinen Tabs, befindet sich eine Suchzeile, ähnlich der Suche im Einstellungsdialog. Geben Sie ein Wort ein, und die passenden Optionen werden aufgelistet; die Auswahl einer davon öffnet deren Seite, scrollt zur Option und hebt sie hervor. ++cmd+f++ (++ctrl+f++ unter Windows und Linux) springt von den Tabs und deren Seiten zur Suchzeile.
+
+Suchen Sie nach einem Profil oder Modell, um den Editor zu öffnen. Suchen Sie nach **Zeitlimit** und wählen Sie mit den Pfeiltasten einen globalen oder profilspezifischen Treffer, um die Minuten über der Trefferliste zu bearbeiten. Deaktivieren Sie **Eigenes Zeitlimit**, um den globalen Wert zu übernehmen. **Speichern** übernimmt auch ausstehende Profiländerungen.
 
 ![The KI-Manager search line with the options that match Agent, listed by page](../../assets/screenshots/ai/ai-manager-search.png)
 
@@ -85,7 +87,7 @@ Das Security-Check-Profil ist ein spezielles KI-Profil für Snippet-**Security-C
 
 **Zeitlimit für KI-Anfragen** ist die maximale Laufzeit einer einzelnen KI-Anfrage und gilt für jedes Profil. Der Standardwert `0` bedeutet, dass korTTY überhaupt kein Zeitlimit setzt: Langlaufende Aufgaben wie die **Vollständige Code-Analyse** des Snippet-Editors laufen, bis das Modell antwortet. Setzen Sie eine positive Anzahl von Minuten, um Anfragen abzubrechen, die dieses Limit überschreiten. Ein Profil kann den Wert überschreiben – siehe **Zeitlimit für dieses Profil** unten. Im KI-Manager ist der globale Wert die erste Zeile des Abschnitts **Grenzen & Zeitlimits** im Profil-Editor.
 
-Im KI-Manager wird das Standardprofil über das Kontrollkästchen **Als Standardprofil verwenden** neben dem Profilnamen ausgewählt; da immer ein Profil das Standardprofil ist, verschiebt sich die Zuweisung, wenn das Kästchen bei einem anderen Profil angehackt wird.
+Wählen Sie das Standardprofil in der **Übersicht** oder aktivieren Sie **Als Standardprofil verwenden** neben einem Profilnamen. Der Stern in der Profilauswahl kennzeichnet das Standardprofil.
 
 ### Profil-Einstellungen (in Editor-Abschnitten)
 
@@ -255,7 +257,7 @@ Jedes KI-Profil verfügt über ein Token-Verbrauchslimit mit den folgenden Einst
 
 - **Preis pro 1 Mio. Tokens** (nur im KI-Manager, optional): der Preis, den der Anbieter pro eine Million Eingabe- und Ausgabe-Tokens verlangt. Mit einem Preis zeigt korTTY, was KI-Aufrufe kosten in Geld – neben der Quotenleiste als „≈ 3,42 € in diesem Zeitraum“, auf [Sitzungsjournale](../../features/session-journal.md#ki-token-nutzung-und-kosten) und im [KI-Swarm](../../features/ai-swarm.md) Dashboard-Header. Ein Profil, das lokal läuft (ein integriertes llama.cpp/MLX-Modell oder ein Endpunkt auf `localhost`/`127.0.0.1`), wird stattdessen als „lokal · keine Token-Kosten“ angezeigt.
 
-Die Token-Nutzung wird im Profil-Editor als farbige Balken und Zusammenfassung angezeigt, und die Profilliste zeigt den Tokenstatus inline. Die Nutzung wird für jeden KI-Aufruf gezählt, der mit dem Profil ausgeführt wird: Chat-Antworten, der Terminal-KI-Agent, jeder Agent eines KI-Swarms im Lauf plus seine endgültige kombinierte Antwort, geplante KI-Jobs und jeder Aufruf des Sitzungsjournals (Zusammenfassungen, Titel, Screenshot-Analyse, Fragen, Übersetzungen).
+Der Profileditor zeigt den Token-Verbrauch als farbigen Balken und Zusammenfassung an. In der Profilliste sehen Sie Warnungen und den Verbrauch als Tooltip. Gezählt werden alle KI-Aufrufe mit diesem Profil, einschließlich Chat-Antworten, Terminal-Agent, sämtlicher Agenten eines KI-Schwarms und der kombinierten Antwort, geplanter KI-Jobs sowie aller Aufrufe des Sitzungsjournals für Zusammenfassungen, Titel, Screenshot-Analysen, Fragen und Übersetzungen.
 
 ### Internet-Zugriffs-Modi
 

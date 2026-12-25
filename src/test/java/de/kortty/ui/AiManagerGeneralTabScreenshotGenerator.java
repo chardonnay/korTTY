@@ -35,8 +35,8 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class AiManagerGeneralTabScreenshotGenerator {
 
-    private static final double WIDTH = 980;
-    private static final double HEIGHT = 640;
+    private static final double WIDTH = 1240;
+    private static final double HEIGHT = 800;
     private static final String OUTPUT_FILE = "app-docs/screenshots/ai/ai-manager-general.png";
 
     private AiManagerGeneralTabScreenshotGenerator() {

@@ -4,13 +4,15 @@ title: AI
 
 # AI
 
-Open **AI → AI Manager**. The **General** tab holds feature switches, terminal agent options, snippet defaults and internet tools. **Profiles** holds settings for each profile, including its model, connection, limits and budget. The other tabs cover local models, knowledge stores, skills, memory, the local runtime and [AI Agent Design](../../features/ai-agent-designs.md). Settings are stored in `~/.kortty/global-settings.xml`.
+Open **AI → AI Manager**. In **Overview**, select a default profile, assign roles and save them. Choose a profile in the top bar to see its token budget. Open **Profiles** to edit its connection, model and limits. Use **+** to create a profile. **Context** opens **General**, **Local AI**, knowledge stores, skills, memory and [AI Agent Design](../../features/ai-agent-designs.md). Settings are stored in `~/.kortty/global-settings.xml`.
 
 ![AI Manager, General tab](../../assets/screenshots/ai/ai-manager-general.png)
 
 ## Searching the AI Manager { #searching-the-ai-manager }
 
 A search line sits at the top of the AI Manager, above its tabs, like the search of the settings dialog. Type a word and the matching options are listed; choosing one opens its page, scrolls to the option and highlights it. ++cmd+f++ (++ctrl+f++ on Windows and Linux) jumps to the line from the tabs and their pages.
+
+Search for a profile or model to open the editor. Search for **timeout** and select a global or profile result with the arrow keys to edit the minutes above the results. Clear **Own timeout** to use the global limit. **Save** also saves pending profile edits.
 
 ![The AI Manager search line with the options that match Agent, listed by page](../../assets/screenshots/ai/ai-manager-search.png)
 
@@ -85,7 +87,7 @@ The security-check profile is a dedicated AI profile for snippet **Security Chec
 
 **AI request timeout** is the maximum runtime of a single AI request and applies to every profile. The default `0` means korTTY imposes no timeout at all: long-running tasks such as the snippet editor's **Full code analysis** run until the model answers. Set a positive number of minutes to cancel requests that exceed it. A profile can override the value — see **Timeout for this profile** below. In the AI Manager the global value is the first row of the profile editor's **Limits & timeouts** section.
 
-In the AI Manager the default profile is chosen with the **Use as default profile** check box next to the profile name; one profile is always the default, so ticking the box on another profile moves it.
+Choose the default in **Overview** or check **Use as default profile** next to a profile name. The star marks the default in the profile selector.
 
 ### Profile Settings (in Editor Sections)
 
@@ -255,7 +257,7 @@ Each AI profile maintains a token usage quota with the following controls:
 
 - **Price per 1M tokens** (AI Manager only, optional): the price the provider charges per one million input and output tokens. With a price, korTTY shows what AI calls cost in money — next to the quota bar as "≈ 3.42 € in this period", on [session journals](../../features/session-journal.md#ai-token-usage-and-cost) and in the [AI Swarm](../../features/ai-swarm.md) dashboard header. A profile running locally (an integrated llama.cpp/MLX model or an endpoint on `localhost`/`127.0.0.1`) is shown as "local · no token costs" instead.
 
-Token usage is displayed as a colored bar and summary on the profile editor, and the profile list shows token status inline. Usage is counted for every AI call made with the profile: chat answers, the terminal AI agent, every agent of an AI Swarm run plus its final combined answer, scheduled AI jobs, and every session journal call (summaries, titles, screenshot analysis, questions, translations).
+Token usage is displayed as a colored bar and summary on the profile editor, and the profile list shows warnings and a usage tooltip. Usage is counted for every AI call made with the profile: chat answers, the terminal AI agent, every agent of an AI Swarm run plus its final combined answer, scheduled AI jobs, and every session journal call (summaries, titles, screenshot analysis, questions, translations).
 
 ### Internet Access Modes
 

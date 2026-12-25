@@ -14,7 +14,7 @@ import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.Node;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.control.DialogPane;
-import javafx.scene.control.ListView;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -164,7 +164,7 @@ public final class AiProfilesTabScreenshotGenerator {
         profiles.setAll(List.of(demo));
         // Fills the "Default profile" combo the same way the dialog's own reload does.
         invoke(dialog, "refreshDefaultProfileSelection", demo.getId());
-        ListView<AiProfile> listView = (ListView<AiProfile>) rawField(dialog, "profileListView");
+        ComboBox<AiProfile> listView = (ComboBox<AiProfile>) rawField(dialog, "profileSelector");
         // Selecting drives the dialog's own listener, which loads the profile into the editor form.
         listView.getSelectionModel().select(demo);
     }

@@ -40,6 +40,10 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
+import javafx.scene.layout.StackPane;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -49,7 +53,8 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.Tab;
@@ -100,9 +105,14 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
     private final MainWindow ownerWindow;
     private final KorTTYApplication app;
     private final ObservableList<AiProfile> profiles;
-    private final ListView<AiProfile> profileListView;
+    private final ComboBox<AiProfile> profileSelector;
     /** The primary section tabs; the search line below the header finds the options on all of them. */
     private final TabPane tabPane;
+    private TabPane profileSections;
+    private final VBox profileInspector = new VBox(10);
+    private final VBox connectionSlot = new VBox();
+    private Workspace workspace;
+    private final Tab knowledgeTab;
     private SettingsSearchBar aiManagerSearch;
     // Built on first selection of their tab (LazyTabContent): each constructor scans registries,
     // starts watchers or holds a WebView, none of which should be paid for merely opening the
@@ -218,14 +228,14 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         this.app = KorTTYApplication.getInstance();
         initModality(Modality.NONE);
         setTitle(I18n.get("ai.manager.title"));
-        setHeaderText(I18n.get("ai.manager.header"));
+
         setResizable(true);
         getDialogPane().getButtonTypes().addAll(ButtonType.CLOSE);
 
         profiles = FXCollections.observableArrayList();
         paneOwner = ownerWindow != null ? ownerWindow.getStage() : null;
 
-        profileListView = buildProfileListView();
+        profileSelector = buildProfileSelector();
         defaultProfileCheck = new CheckBox(I18n.get("ai.wizard.name.makeDefault"));
         profileNameField = new TextField();
         connectionModeCombo = new ComboBox<>();
@@ -299,19 +309,27 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         tabPane.getStyleClass().add("ai-manager-primary-navigation");
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         agentDesignTab = buildAgentDesignTab();
-        List<Tab> primaryTabs = List.of(
-            buildGeneralTab(),
-            buildProfilesTab(),
-            buildLocalModelsTab(),
-            buildKnowledgeStoresTab(),
-            buildAiSkillsTab(),
-            buildAiMemoryTab(),
-            buildLocalPreferencesTab(),
-            agentDesignTab);
-        primaryTabs.forEach(tab -> tab.getStyleClass().add("ai-manager-primary-tab"));
+        Tab general = buildGeneralTab();
+        Tab profile = buildProfilesTab();
+        Tab models = buildLocalModelsTab();
+        knowledgeTab = buildKnowledgeStoresTab();
+        List<Tab> side = List.of(knowledgeTab, buildAiSkillsTab(), buildAiMemoryTab(),
+            agentDesignTab, general, buildLocalPreferencesTab());
+        workspace = new Workspace(profile);
+        List<Tab> primaryTabs = List.of(workspace.overview, profile, workspace.roles, workspace.compare,
+            models, workspace.route, workspace.diagnostics);
+        String[] glyphs = {"group", "gear", "connectionManager", "sessionProcesses", "server", "jobs", "check"};
+        for (int i = 0; i < primaryTabs.size(); i++) {
+            Tab tab = primaryTabs.get(i);
+            tab.getStyleClass().add("ai-manager-primary-tab");
+            tab.setGraphic(ToolbarIcons.create(glyphs[i], statusLabel.textFillProperty(), 16));
+            tab.setTooltip(new Tooltip(tab.getText()));
+        }
         tabPane.getTabs().addAll(primaryTabs);
-
-        VBox body = new VBox(10, tabPane, statusLabel);
+        tabPane.getTabs().addAll(side);
+        tabPane.getStylesheets().add(Objects.requireNonNull(
+            getClass().getResource("/styles/ai-workspace.css")).toExternalForm());
+        VBox body = new VBox(8, tabPane, statusLabel);
         body.setPadding(new Insets(8, 0, 0, 0));
         VBox.setVgrow(tabPane, Priority.ALWAYS);
 
@@ -320,16 +338,26 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
 
         // The same search line as the settings dialog, over the tabs; it finds pages that are not opened yet by their keywords.
         aiManagerSearch = new SettingsSearchBar(tabPane, body, "ai.manager.search.prompt", "ai.manager.search.tooltip");
-        HBox searchRow = new HBox(aiManagerSearch.node());
+        aiManagerSearch.setShortcuts(workspace::shortcuts);
+        Label brand = Workspace.heading("korTTY   /   " + getTitle());
+        brand.setGraphic(ToolbarIcons.create("terminal", brand.textFillProperty(), 24));
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        aiManagerSearch.node().setPrefWidth(340);
+        aiManagerSearch.node().setMinWidth(100);
+        profileSelector.setAccessibleText(profile.getText());
+        profileSelector.setPromptText(profile.getText());
+        Label shortcut = new Label(System.getProperty("os.name", "").startsWith("Mac") ? "⌘F" : "Ctrl+F");
+        HBox searchRow = new HBox(8, brand, profileSelector, workspace.addProfileButton(), workspace.contextMenu(side), gap, aiManagerSearch.node(), shortcut);
         HBox.setHgrow(aiManagerSearch.node(), Priority.ALWAYS);
         searchRow.setAlignment(Pos.CENTER);
         searchRow.setPadding(new Insets(4, 8, 0, 8));
         searchRow.getStyleClass().add("settings-search-row");
         BorderPane content = new BorderPane(aiManagerSearch.host());
-        content.setTop(searchRow);
+        content.setTop(new VBox(6, searchRow, workspace.quickSettings()));
 
         getDialogPane().setContent(content);
-        getDialogPane().setPrefSize(980, 640);
+        getDialogPane().setPrefSize(1240, 800);
         getDialogPane().setMinSize(760, 480);
         restoreGeometry();
 
@@ -387,6 +415,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         });
 
         refreshAll();
+        workspace.start();
     }
 
     void selectAgentDesign() {
@@ -420,35 +449,54 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         DialogGeometrySupport.persist(this, (settings, geometry) -> settings.setAiManagerDialogGeometry(geometry));
     }
 
-    private ListView<AiProfile> buildProfileListView() {
-        ListView<AiProfile> listView = new ListView<>(profiles);
-        listView.setPrefWidth(280);
-        listView.setCellFactory(view -> new ListCell<>() {
+    private ComboBox<AiProfile> buildProfileSelector() {
+        ComboBox<AiProfile> selector = new ComboBox<>(profiles);
+        selector.setPrefWidth(220);
+        selector.setMinWidth(100);
+        selector.setCellFactory(view -> profileCell(false));
+        selector.setButtonCell(profileCell(true));
+        selector.setOnShowing(event -> {
+            if (selector.getSkin() instanceof javafx.scene.control.skin.ComboBoxListViewSkin<?> skin
+                    && skin.getPopupContent() instanceof javafx.scene.control.ListView<?> popup) {
+                popup.refresh();
+            }
+        });
+        selector.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> {
+            snapshotSelectedProfileState();
+            selectedProfile = newValue;
+            hideProfileTestResult();
+            loadSelectedProfile(newValue);
+        });
+        return selector;
+    }
+
+    private void refreshProfileSelector() {
+        // Profile properties are mutable, so renaming or changing the default does not change selection.
+        profileSelector.setButtonCell(profileCell(true));
+    }
+
+    private ListCell<AiProfile> profileCell(boolean compact) {
+        return new ListCell<>() {
             @Override
             protected void updateItem(AiProfile item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
+                    setTooltip(null);
                     setStyle("");
                     return;
                 }
                 String managedSuffix = item.isPolicyManaged()
                     ? " 🔒 " + I18n.get("policy.aiProfile.managed")
                     : "";
-                setText(profileListDisplayName(item) + managedSuffix + "\n" + buildAiProfileUsageInline(item));
+                setText((isDefaultProfile(item) ? "★  " : "") + displayName(item) + managedSuffix + (compact ? "" : "\n" + modelName(item)));
+                setTooltip(new Tooltip(profileListDisplayName(item) + "\n" + buildAiProfileUsageInline(item)));
                 AiTokenWarningLevel warningLevel = AiTokenUsageManager.refreshUsage(item).warningLevel();
                 // Only a budget warning overrides the colour; an unremarkable profile keeps the
                 // theme's own cell text fill, which stays readable on dark and light chrome alike.
                 setStyle(AiTokenWarningStyle.listCellStyle(warningLevel));
             }
-        });
-        listView.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> {
-            snapshotSelectedProfileState();
-            selectedProfile = newValue;
-            hideProfileTestResult();
-            loadSelectedProfile(newValue);
-        });
-        return listView;
+        };
     }
 
     private void configureDefaultProfileCheck() {
@@ -464,7 +512,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
                 return;
             }
             defaultProfileId = ensureProfileId(selectedProfile);
-            profileListView.refresh();
+            refreshProfileSelector();
             persistDefaultProfileSelection();
         });
     }
@@ -572,7 +620,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
                 modelListRequest = null;
                 refreshReasoningOptions(reasoningCombo.getValue());
                 updateConnectionModeUi();
-                profileListView.refresh();
+                refreshProfileSelector();
             }
         });
 
@@ -613,7 +661,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         profileNameField.textProperty().addListener((obs, oldValue, newValue) -> {
             if (selectedProfile != null) {
                 selectedProfile.setName(newValue);
-                profileListView.refresh();
+                refreshProfileSelector();
                 refreshDefaultProfileSelection(defaultProfileId);
             }
         });
@@ -656,7 +704,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
             }
             if (selectedProfile != null) {
                 selectedProfile.setInternetAccessMode(newValue);
-                profileListView.refresh();
+                refreshProfileSelector();
             }
         });
         internetUnsupportedHintLabel.setWrapText(true);
@@ -703,14 +751,15 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         // One section per topic, each small enough to show without scrolling. The connection and
         // model grids are (re)built for the connection mode in updateConnectionModeUi(), so the
         // rows of the other modes are left out rather than greyed.
-        TabPane sections = AiManagerSections.tabPane(
-            AiManagerSections.tab("ai.manager.profile.section.connection", connectionGrid),
+        connectionSlot.getChildren().add(connectionGrid);
+        TabPane sections = profileSections = AiManagerSections.tabPane(
+            AiManagerSections.tab("ai.manager.profile.section.connection", connectionSlot),
             AiManagerSections.tab("ai.manager.profile.section.model", modelGrid),
             AiManagerSections.tab("ai.manager.profile.section.limits", buildLimitsSection()),
             AiManagerSections.tab("ai.manager.profile.section.budget", buildBudgetSection()));
 
         de.kortty.policy.EffectivePolicy policy = de.kortty.policy.PolicyManager.effective();
-        var selectedProfileProperty = profileListView.getSelectionModel().selectedItemProperty();
+        var selectedProfileProperty = profileSelector.getSelectionModel().selectedItemProperty();
 
         Button testButton = new Button(I18n.get("settings.ai.testConnection"));
         testButton.disableProperty().bind(selectedProfileProperty.isNull().or(profileTestRunning));
@@ -735,22 +784,30 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         saveButton.setOnAction(event -> saveProfiles());
         applyButtonIcon(saveButton, ICON_SAVE);
 
-        // The actions on the selected profile sit under the editor; the list's own actions above the list.
         Region editorSpacer = new Region();
         HBox.setHgrow(editorSpacer, Priority.ALWAYS);
         HBox editorActions = new HBox(8, testButton, editorSpacer, deleteButton, saveButton);
         editorActions.setAlignment(Pos.CENTER_LEFT);
 
-        VBox editor = new VBox(10, headerGrid, profileTestResultBox, sections, editorActions);
+        profileInspector.setPrefWidth(215);
+        profileInspector.setPadding(new Insets(10));
+        profileInspector.setMinWidth(185);
+        HBox sectionBody = new HBox(10, sections, profileInspector);
+        HBox.setHgrow(sections, Priority.ALWAYS);
+        sections.setMinWidth(480);
+        VBox editor = new VBox(10, headerGrid, profileTestResultBox, sectionBody, editorActions);
         editor.setMinWidth(480);
-        VBox.setVgrow(sections, Priority.ALWAYS);
+        VBox.setVgrow(sectionBody, Priority.ALWAYS);
+        profileInspector.visibleProperty().bind(sectionBody.widthProperty().greaterThan(800)
+            .and(selectedProfileProperty.isNotNull()));
+        profileInspector.managedProperty().bind(profileInspector.visibleProperty());
         // The editor form follows the same rule as the save button.
         editor.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
             () -> selectedProfileProperty.get() != null
                 && (selectedProfileProperty.get().isPolicyManaged() || !policy.aiProfileEditAllowed()),
             selectedProfileProperty));
 
-        HBox content = new HBox(16, profileListView, editor);
+        HBox content = new HBox(16, editor);
         HBox.setHgrow(editor, Priority.ALWAYS);
         VBox.setVgrow(content, Priority.ALWAYS);
 
@@ -776,13 +833,21 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
 
         HBox listActions = new HBox(8, wizardButton, addButton, refreshButton);
         listActions.setAlignment(Pos.CENTER_LEFT);
+        for (Button button : List.of(wizardButton, addButton, refreshButton, testButton, deleteButton, saveButton)) {
+            javafx.scene.text.Text caption = new javafx.scene.text.Text(button.getText());
+            caption.fontProperty().bind(button.fontProperty());
+            button.minWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+                () -> Math.ceil(caption.getLayoutBounds().getWidth() + button.getInsets().getLeft()
+                    + button.getInsets().getRight() + button.getGraphic().getLayoutBounds().getWidth()
+                    + button.getGraphicTextGap() + 8), caption.layoutBoundsProperty(), button.insetsProperty()));
+        }
 
         VBox root = new VBox(10, listActions, content);
         root.setPadding(new Insets(6));
         VBox.setVgrow(content, Priority.ALWAYS);
 
         Tab tab = new Tab(I18n.get("ai.manager.tab.profiles"));
-        tab.setContent(root);
+        tab.setContent(AiManagerSections.fillingScroller(root));
         SettingsSearchBar.setKeywords(tab, I18n.get("ai.manager.search.keywords.profiles"));
         return tab;
     }
@@ -1015,7 +1080,9 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         // The constructor ends with refresh(): registry reload, runtime status, table refresh.
         LazyTabContent.defer(tab, () -> {
             localModelManagerPane = new LocalModelManagerPane(app, paneOwner, this::mergeExternalProfileChanges);
-            return AiManagerSections.fillingScroller(localModelManagerPane);
+            BorderPane browser = new BorderPane(AiManagerSections.fillingScroller(localModelManagerPane));
+            browser.setBottom(localModelManagerPane.detachDownloadBar());
+            return browser;
         });
         return tab;
     }
@@ -1083,13 +1150,13 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         if (selectedProfileId != null) {
             for (AiProfile profile : profiles) {
                 if (selectedProfileId.equals(profile.getId())) {
-                    profileListView.getSelectionModel().select(profile);
+                    profileSelector.getSelectionModel().select(profile);
                     return;
                 }
             }
         }
         if (!profiles.isEmpty()) {
-            profileListView.getSelectionModel().selectFirst();
+            profileSelector.getSelectionModel().selectFirst();
         } else {
             selectedProfile = null;
             loadSelectedProfile(null);
@@ -1109,7 +1176,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         refreshDefaultProfileSelection(defaultProfileId);
         if (selectedProfileId != null) {
             profiles.stream().filter(profile -> selectedProfileId.equals(profile.getId())).findFirst()
-                .ifPresent(profileListView.getSelectionModel()::select);
+                .ifPresent(profileSelector.getSelectionModel()::select);
         }
     }
 
@@ -1216,7 +1283,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         }
         defaultProfileId = selection != null ? ensureProfileId(selection) : null;
         refreshDefaultProfileCheck();
-        profileListView.refresh();
+        refreshProfileSelector();
     }
 
     private AiProfile findProfileById(String profileId) {
@@ -1240,7 +1307,14 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
     private static final String ICON_SAVE = ButtonIcons.SAVE;
 
     private static void applyButtonIcon(Button button, String svgPathData) {
-        ButtonIcons.apply(button, svgPathData);
+        // Use the transformed bounds for layout, otherwise the scaled SVG clips button captions.
+        javafx.scene.shape.SVGPath glyph = new javafx.scene.shape.SVGPath();
+        glyph.setContent(svgPathData);
+        glyph.setScaleX(0.6);
+        glyph.setScaleY(0.6);
+        glyph.fillProperty().bind(button.textFillProperty());
+        button.setGraphic(new javafx.scene.Group(glyph));
+        button.setGraphicTextGap(6);
     }
 
     private void openProfileWizard() {
@@ -1255,7 +1329,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
             if (createdId != null) {
                 for (AiProfile profile : profiles) {
                     if (createdId.equals(profile.getId())) {
-                        profileListView.getSelectionModel().select(profile);
+                        profileSelector.getSelectionModel().select(profile);
                         break;
                     }
                 }
@@ -1282,8 +1356,8 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         profile.setTokenUsageCycleStartDate(LocalDate.now().toString());
         profiles.add(0, profile);
         refreshDefaultProfileSelection(defaultProfileId != null ? defaultProfileId : profile.getId());
-        profileListView.getSelectionModel().select(profile);
-        profileListView.refresh();
+        profileSelector.getSelectionModel().select(profile);
+        refreshProfileSelector();
     }
 
     private String createDefaultProfileName() {
@@ -1307,7 +1381,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
     }
 
     private void deleteSelectedProfile() {
-        AiProfile profile = profileListView.getSelectionModel().getSelectedItem();
+        AiProfile profile = profileSelector.getSelectionModel().getSelectedItem();
         if (profile == null) {
             return;
         }
@@ -1325,10 +1399,10 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
             selectedProfile = null;
             loadSelectedProfile(null);
         } else {
-            profileListView.getSelectionModel().selectFirst();
+            profileSelector.getSelectionModel().selectFirst();
         }
         if (saveProfiles()) {
-            profileListView.refresh();
+            refreshProfileSelector();
         }
     }
 
@@ -1737,6 +1811,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
             ? app.getGlobalSettingsManager().getSettings()
             : null;
         AiSkillPromptSupport skillPromptSupport = AiSkillPromptSupport.fromSettings(settings);
+        AiProfile tested = selectedProfile;
         profileTestRunning.set(true);
         refreshButton.setDisable(true);
         statusLabel.setText(I18n.get("settings.ai.reasoning.refresh"));
@@ -1756,6 +1831,9 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
             })
             .whenComplete((result, throwable) -> Platform.runLater(() -> {
                 profileTestRunning.set(false);
+                if (selectedProfile != tested) {
+                    return;
+                }
                 refreshButton.setDisable(false);
                 if (isStaleReasoningRefresh(profileId, discoveryKey)) {
                     return;
@@ -2169,7 +2247,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
                 clearedApiKeysByProfileId.remove(profileId);
             }
         }
-        profileListView.refresh();
+        refreshProfileSelector();
         updateTokenUsagePreview();
     }
 
@@ -2319,6 +2397,10 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
      * dialog is closing.
      */
     private boolean saveProfiles(boolean quiet) {
+        return saveProfiles(quiet, false);
+    }
+
+    private boolean saveProfiles(boolean quiet, boolean includeRoles) {
         GlobalSettings settings = app != null && app.getGlobalSettingsManager() != null
             ? app.getGlobalSettingsManager().getSettings()
             : null;
@@ -2382,8 +2464,14 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         settings.setDefaultAiProfileId(effectiveDefaultProfileId);
         settings.setAiRequestTimeoutMinutes(
             globalRequestTimeoutSpinner.getValue() != null ? globalRequestTimeoutSpinner.getValue() : 0);
+        if (includeRoles) {
+            localPreferencesPane.applyRoles(settings);
+        }
         try {
             app.getGlobalSettingsManager().save();
+            if (includeRoles) {
+                localPreferencesPane.markRolesSaved();
+            }
             applyPendingContextSizes(quiet);
             defaultProfileId = effectiveDefaultProfileId;
             if (!quiet) {
@@ -2434,12 +2522,16 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
             return;
         }
 
+        AiProfile tested = selectedProfile;
         profileTestRunning.set(true);
         showProfileTestResult("ai-wizard-result-neutral", I18n.get("ai.manager.profile.test.running"), true);
         CompletableFuture
             .supplyAsync(aiService::testConnection)
             .whenComplete((success, error) -> Platform.runLater(() -> {
                 profileTestRunning.set(false);
+                if (selectedProfile != tested) {
+                    return;
+                }
                 if (error != null) {
                     Throwable cause = error.getCause() != null ? error.getCause() : error;
                     showProfileTestFailed(cause.getMessage() != null ? cause.getMessage() : cause.toString());
@@ -2460,6 +2552,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         profileTestResultBox.getStyleClass().removeAll(PROFILE_TEST_RESULT_STYLES);
         profileTestResultBox.getStyleClass().add(styleClass);
         profileTestResultLabel.setText(text);
+        workspace.report(styleClass, text);
         profileTestProgress.setVisible(running);
         profileTestProgress.setManaged(running);
         profileTestResultBox.setVisible(true);
@@ -2708,7 +2801,7 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
             snapshot.warningLevel(),
             snapshot.unlimited());
         tokenUsageLabel.setText(buildAiProfileUsageInline(selectedProfile) + buildAiProfileCostSuffix(selectedProfile));
-        profileListView.refresh();
+        refreshProfileSelector();
     }
 
     private String buildAiProfileUsageInline(AiProfile profile) {
@@ -2846,5 +2939,590 @@ public class AiManagerDialog extends ThemeAwareDialog<Void> {
         return Instant.ofEpochMilli(epochMillis)
             .atZone(ZoneId.systemDefault())
             .format(UPDATED_AT_FORMAT);
+    }
+
+    private String modelName(AiProfile profile) {
+        if (profile == null) {
+            return "—";
+        }
+        String model = profile.getConnectionMode().isEmbedded() ? profile.getEmbeddedModelId() : profile.getModel();
+        return trimToNull(model) == null ? AI_MODEL_DEFAULT_LABEL : model;
+    }
+
+    /** Navigation and summaries over the same editor state used by the detailed settings. */
+    private final class Workspace {
+        private final Tab overview = page("overview");
+        private final Tab roles = page("roles");
+        private final Tab compare = page("compare");
+        private final Tab route = page("route");
+        private final Tab diagnostics = page("diagnostics");
+        private final Tab profile;
+        private final List<String> roleKeys = List.of("text", "coding", "agent", "journal");
+        private boolean differences;
+        private int workload;
+        private Choice connectionOverride;
+        private final Label verdict = new Label();
+        private final Map<SettingsSearchBar.Target, AiProfile> timeoutTargets = new HashMap<>();
+
+        Workspace(Tab profile) {
+            this.profile = profile;
+        }
+
+        private String title(String key) {
+            return I18n.get("ai.manager.workspace." + key);
+        }
+
+        private Tab page(String key) {
+            return new Tab(title(key));
+        }
+
+        private static Label heading(String text) {
+            Label label = new Label(text);
+            label.setStyle("-fx-font-size: 1.28em; -fx-font-weight: bold;");
+            return label;
+        }
+
+        private static Button button(String text, String icon, Runnable action) {
+            Button button = new Button(text);
+            button.setGraphic(ToolbarIcons.create(icon, button.textFillProperty(), 16));
+            button.setOnAction(event -> action.run());
+            return button;
+        }
+
+        private static HBox row(Node... nodes) {
+            HBox line = new HBox(12, nodes);
+            line.setAlignment(Pos.CENTER_LEFT);
+            return line;
+        }
+
+        private static Region space() {
+            Region gap = new Region();
+            HBox.setHgrow(gap, Priority.ALWAYS);
+            return gap;
+        }
+
+        private void open(Tab tab) {
+            tabPane.getSelectionModel().select(tab);
+        }
+
+        private Button addProfileButton() {
+            Button add = new Button();
+            applyButtonIcon(add, ICON_ADD);
+            add.setMinSize(32, 30);
+            add.setTooltip(new Tooltip(I18n.get("settings.ai.profile.add")));
+            add.setAccessibleText(add.getTooltip().getText());
+            add.setDisable(!de.kortty.policy.PolicyManager.effective().aiProfileCreateAllowed());
+            add.setOnAction(event -> {
+                open(profile);
+                addProfile();
+            });
+            return add;
+        }
+
+        private MenuButton contextMenu(List<Tab> tabs) {
+            MenuButton menu = new MenuButton(title("context"));
+            menu.setId("ai-manager-context");
+            menu.setMinWidth(Region.USE_PREF_SIZE);
+            String[] icons = {"server", "terminal", "ai", "group", "gear", "powershell"};
+            for (int i = 0; i < tabs.size(); i++) {
+                Tab tab = tabs.get(i);
+                tab.getStyleClass().add("ai-side-tab");
+                MenuItem link = new MenuItem(tab.getText(), ToolbarIcons.create(icons[i], menu.textFillProperty(), 16));
+                link.setOnAction(event -> open(tab));
+                if (i == 3) {
+                    menu.getItems().add(new javafx.scene.control.SeparatorMenuItem());
+                }
+                menu.getItems().add(link);
+            }
+            return menu;
+        }
+
+        void start() {
+            defaultProfileCheck.selectedProperty().addListener((obs, old, selected) -> updateInspector());
+            apiUrlField.focusedProperty().addListener((obs, old, focused) -> updateInspector());
+            trustedLocalEndpointCheck.selectedProperty().addListener((obs, old, selected) -> updateInspector());
+            connectionModeCombo.valueProperty().addListener((obs, old, mode) -> updateInspector());
+            tabPane.getSelectionModel().selectedItemProperty().addListener((obs, old, next) -> {
+                if (old != null && List.of(overview, roles, compare, route, diagnostics).contains(old)) {
+                    old.setContent(null);
+                }
+                if (old == diagnostics) {
+                    connectionSlot.getChildren().setAll(connectionGrid);
+                }
+                if (old == profile || old == diagnostics) {
+                    snapshotSelectedProfileState();
+                    refreshProfileSelector();
+                    localPreferencesPane.refresh(profiles);
+                }
+                render();
+            });
+            profileSelector.getSelectionModel().selectedItemProperty().addListener((obs, old, next) -> {
+                verdict.setText("");
+                render();
+            });
+            render();
+        }
+
+        private void render() {
+            Tab tab = tabPane.getSelectionModel().getSelectedItem();
+            if (tab == profile) {
+                updateInspector();
+                return;
+            }
+            if (tab == null || !List.of(overview, roles, compare, route, diagnostics).contains(tab)) {
+                return;
+            }
+            VBox panel = new VBox(16);
+            panel.setMinWidth(Region.USE_PREF_SIZE);
+            panel.setPadding(new Insets(18));
+            HBox header = row(heading(tab.getText()), space());
+            panel.getChildren().add(header);
+            if (profiles.isEmpty()) {
+                Label hint = new Label(I18n.get("ai.manager.header"));
+                hint.setWrapText(true);
+                panel.getChildren().add(hint);
+            } else if (tab == overview || tab == roles) {
+                assignments(panel, header, tab == roles);
+            } else if (tab == compare) {
+                comparison(panel, header);
+            } else if (tab == route) {
+                requestRoute(panel);
+            } else {
+                diagnose(panel);
+            }
+            if (profiles.isEmpty()) {
+                panel.getChildren().add(button(I18n.get("ai.wizard.button"), "star", () -> {
+                    open(profile);
+                    openProfileWizard();
+                }));
+                panel.getChildren().getLast().setDisable(!de.kortty.policy.PolicyManager.effective().aiProfileCreateAllowed());
+            }
+            tab.setContent(AiManagerSections.fillingScroller(panel));
+        }
+
+        private record Choice(String id, String label) {
+            @Override public String toString() { return label; }
+        }
+
+        private ComboBox<Choice> choices(String current, String fallback) {
+            ComboBox<Choice> box = new ComboBox<>();
+            if (fallback != null) {
+                box.getItems().add(new Choice(null, fallback));
+            }
+            for (AiProfile item : profiles) {
+                box.getItems().add(new Choice(item.getId(), displayName(item)));
+            }
+            box.getSelectionModel().selectFirst();
+            box.getItems().stream().filter(c -> Objects.equals(current, c.id())).findFirst().ifPresent(box::setValue);
+            box.setPrefWidth(200);
+            return box;
+        }
+
+        private AiProfile effective(int role, String override) {
+            String id = localPreferencesPane.roleId(role);
+            if (role == 2) {
+                return de.kortty.core.AiProfileSelectionSupport.terminalAgentProfile(profiles, null, override,
+                    id, localPreferencesPane.roleId(1), defaultProfileId);
+            }
+            if (role == 3) {
+                return de.kortty.core.AiProfileSelectionSupport.defaultProfile(profiles,
+                    findProfileById(id) == null ? defaultProfileId : id);
+            }
+            return de.kortty.core.AiProfileSelectionSupport.actionProfile(profiles, null, false, null, override,
+                role == 1 ? de.kortty.model.AiWorkload.CODING : de.kortty.model.AiWorkload.TEXT,
+                localPreferencesPane.roleId(0), localPreferencesPane.roleId(1), defaultProfileId);
+        }
+
+        private void makeDefault(String id) {
+            if (findProfileById(id) != null) {
+                defaultProfileId = id;
+                refreshDefaultProfileCheck();
+                refreshProfileSelector();
+                persistDefaultProfileSelection();
+                render();
+            }
+        }
+
+        private void assignments(VBox panel, HBox header, boolean detailed) {
+            ComboBox<Choice> defaults = choices(defaultProfileId, null);
+            defaults.setOnAction(event -> makeDefault(defaults.getValue().id()));
+            header.getChildren().addAll(new Label(defaultProfileLabel()), defaults);
+            if (!verdict.getText().isEmpty()) {
+                Label notice = new Label(displayName(selectedProfile) + " · " + verdict.getText());
+                notice.setWrapText(true);
+                panel.getChildren().add(row(notice, space(), button(diagnostics.getText(), "sessionProcesses", () -> open(diagnostics))));
+            }
+            VBox matrix = new VBox(14, heading(I18n.get("ai.local.preferences.section.roles")));
+            HBox.setHgrow(matrix, Priority.ALWAYS);
+            String[] icons = {"font", "cmd", "terminal", "journal"};
+            List<Label> summaries = new ArrayList<>();
+            Runnable update = () -> {
+                for (int i = 0; i < summaries.size(); i++) {
+                    AiProfile target = effective(i, null);
+                    summaries.get(i).setText(target == null ? "—" : (detailed ? displayName(target) + "  ·  "
+                        + connection(target) + "\n" : "") + modelName(target));
+                }
+            };
+            for (int i = 0; i < roleKeys.size(); i++) {
+                int index = i;
+                Label name = new Label(title(roleKeys.get(i)));
+                name.setStyle("-fx-font-weight: bold;");
+                Label summary = new Label();
+                summary.setStyle(MutedTextStyle.HINT);
+                summaries.add(summary);
+                ComboBox<Choice> choice = choices(localPreferencesPane.roleId(i),
+                    i == 2 ? title("inherit") : defaultProfileLabel());
+                choice.setAccessibleText(name.getText());
+                choice.setOnAction(event -> {
+                    localPreferencesPane.assignRole(index, choice.getValue().id());
+                    update.run();
+                });
+                HBox line = row(ToolbarIcons.create(icons[i], name.textFillProperty(), 24),
+                    new VBox(4, name, summary), space(), choice);
+                if (detailed) {
+                    line.getChildren().add(button(route.getText(), "connectionManager", () -> {
+                        workload = index;
+                        connectionOverride = null;
+                        open(route);
+                    }));
+                }
+                matrix.getChildren().addAll(new Separator(), line);
+            }
+            update.run();
+            Button save = button(I18n.get("settings.save"), "check", () -> {
+                if (saveProfiles(false, true)) {
+                    statusLabel.setText(I18n.get("ai.local.preferences.save.success"));
+                    render();
+                }
+            });
+            matrix.getChildren().add(row(button(route.getText(), "connectionManager", () -> open(route)), space(), save));
+            matrix.setMinWidth(360);
+            HBox columns = row(matrix);
+            columns.setAlignment(Pos.TOP_LEFT);
+            columns.setSpacing(22);
+            if (!detailed && selectedProfile != null) {
+                columns.getChildren().addAll(new Separator(javafx.geometry.Orientation.VERTICAL), budget());
+            }
+            panel.getChildren().add(columns);
+        }
+
+        private VBox budget() {
+            AiTokenUsageSnapshot usage = AiTokenUsageManager.refreshUsage(selectedProfile);
+            double fraction = usage.maxTokens() > 0 ? (double) usage.usedTotalTokens() / usage.maxTokens() : 0;
+            javafx.scene.shape.Circle track = new javafx.scene.shape.Circle(64);
+            track.setFill(null);
+            Label percent = heading(usage.unlimited() ? "∞" : Math.round(fraction * 100) + " %");
+            track.strokeProperty().bind(percent.textFillProperty());
+            track.setOpacity(0.18);
+            track.setStrokeWidth(12);
+            javafx.scene.shape.Arc arc = new javafx.scene.shape.Arc(0, 0, 64, 64, 90, -360 * Math.min(fraction, 1));
+            arc.setFill(null);
+            arc.setStrokeWidth(12);
+            arc.getStyleClass().add("ai-budget-arc");
+            arc.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+            StackPane ring = new StackPane(track, arc, percent);
+            arc.setManaged(false);
+            arc.centerXProperty().bind(ring.widthProperty().divide(2));
+            arc.centerYProperty().bind(ring.heightProperty().divide(2));
+            Label usageText = new Label(buildAiProfileUsageInline(selectedProfile));
+            usageText.setWrapText(true);
+            VBox box = new VBox(18, heading(title("budget")), new Label(displayName(selectedProfile)), ring,
+                usageText, button(title("adjust"), "gear", () -> edit(selectedProfile, 3)));
+            box.setPrefWidth(248);
+            box.setMinWidth(190);
+            box.setAlignment(Pos.TOP_CENTER);
+            return box;
+        }
+
+        private String connection(AiProfile item) {
+            String mode = createConnectionModeConverter().toString(item.getConnectionMode());
+            if (item.getConnectionMode() == AiConnectionMode.HTTP_API && item.getApiUrl() != null) {
+                try {
+                    String host = java.net.URI.create(item.getApiUrl()).getHost();
+                    if (host != null) {
+                        return mode + " · " + host;
+                    }
+                } catch (IllegalArgumentException ignored) {
+                    // A draft URL can still be incomplete. Never display credentials or query strings.
+                }
+            }
+            return mode;
+        }
+
+        private void edit(AiProfile item, int section) {
+            profileSelector.getSelectionModel().select(item);
+            open(profile);
+            profileSections.getSelectionModel().select(section);
+        }
+
+        private Map<String, String> details(AiProfile item) {
+            Map<String, String> fields = new LinkedHashMap<>();
+            fields.put(I18n.get("settings.ai.model"), modelName(item));
+            fields.put(I18n.get("settings.ai.connectionMode"), connection(item));
+            fields.put(I18n.get("settings.ai.internet.mode"), createInternetModeConverter().toString(item.getInternetAccessMode()));
+            fields.put(I18n.get("settings.ai.vision"), visionCombo.getConverter().toString(item.getVisionSupport()));
+            fields.put(I18n.get("settings.ai.timeout.profile"), item.getRequestTimeoutMinutes() == null
+                ? globalRequestTimeoutSpinner.getValue() + " min · " + I18n.get("ai.manager.tab.general")
+                : item.getRequestTimeoutMinutes() + " min");
+            fields.put(I18n.get("ai.rag.tab"), Integer.toString(item.getRagStoreIds().size()));
+            fields.put(title("budget"), buildAiProfileUsageInline(item));
+            List<String> assigned = new ArrayList<>();
+            for (int i = 0; i < roleKeys.size(); i++) {
+                if (effective(i, null) == item) {
+                    assigned.add(title(roleKeys.get(i)));
+                }
+            }
+            fields.put(roles.getText(), assigned.isEmpty() ? "—" : String.join(", ", assigned));
+            return fields;
+        }
+
+        private void comparison(VBox panel, HBox header) {
+            CheckBox filter = new CheckBox(title("differences"));
+            filter.setSelected(differences);
+            filter.setOnAction(event -> {
+                differences = filter.isSelected();
+                render();
+            });
+            header.getChildren().add(filter);
+            GridPane grid = new GridPane();
+            grid.setHgap(20);
+            grid.setVgap(18);
+            List<Map<String, String>> columns = profiles.stream().map(this::details).toList();
+            int col = 1;
+            for (AiProfile item : profiles) {
+                Button select = button(displayName(item), isDefaultProfile(item) ? "star" : "gear", () -> edit(item, 0));
+                Button star = button(defaultProfileLabel(), "star", () -> makeDefault(item.getId()));
+                star.setDisable(isDefaultProfile(item));
+                grid.add(new VBox(8, select, star), col++, 0);
+            }
+            int index = 1;
+            if (!columns.isEmpty()) {
+                for (String key : columns.getFirst().keySet()) {
+                    if (differences && columns.stream().map(c -> c.get(key)).distinct().count() == 1) {
+                        continue;
+                    }
+                    grid.add(new Label(key), 0, index);
+                    col = 1;
+                    for (var column : columns) {
+                        Label value = new Label(column.get(key));
+                        value.setWrapText(true);
+                        value.setMinWidth(165);
+                        value.setMaxWidth(240);
+                        grid.add(value, col++, index);
+                    }
+                    index++;
+                }
+            }
+            grid.setMinWidth(Region.USE_PREF_SIZE);
+            panel.getChildren().add(grid);
+        }
+
+        private void requestRoute(VBox panel) {
+            ComboBox<String> tasks = new ComboBox<>();
+            tasks.getItems().addAll(roleKeys.stream().map(this::title).toList());
+            tasks.getSelectionModel().select(workload);
+            tasks.setOnAction(event -> {
+                workload = tasks.getSelectionModel().getSelectedIndex();
+                render();
+            });
+            ComboBox<Choice> connections = new ComboBox<>();
+            connections.getItems().add(new Choice(null, "—"));
+            if (app != null && app.getConfigManager() != null) {
+                for (var server : app.getConfigManager().getConnections()) {
+                    if (findProfileById(server.getAiProfileId()) != null) {
+                        connections.getItems().add(new Choice(server.getAiProfileId(), server.getName()));
+                    }
+                }
+            }
+            connections.getSelectionModel().selectFirst();
+            connections.getItems().stream().filter(c -> Objects.equals(connectionOverride, c)).findFirst()
+                .ifPresent(connections::setValue);
+            connections.setPrefWidth(200);
+            connections.setDisable(workload == 3 || connections.getItems().size() == 1);
+            if (workload == 3) {
+                connections.getSelectionModel().selectFirst();
+            }
+            connections.setOnAction(event -> {
+                connectionOverride = connections.getValue();
+                render();
+            });
+            panel.getChildren().addAll(row(tasks, new Label(title("override")), connections), new Separator());
+            AiProfile target = effective(workload, connections.isDisabled() ? null : connections.getValue().id());
+            if (target != null) {
+                panel.getChildren().addAll(row(heading("01"), button(tasks.getValue(), "connectionManager", () -> open(roles))),
+                    row(heading("02"), button(displayName(target), "gear", () -> edit(target, 0)),
+                        new Label(I18n.get("ai.rag.tab") + " · " + target.getRagStoreIds().size())),
+                    row(heading("03"), heading(modelName(target)), new Label(connection(target))),
+                    new Label(I18n.get("settings.ai.internet.mode") + " "
+                        + createInternetModeConverter().toString(target.getInternetAccessMode())));
+            }
+            if (target != null) {
+                panel.getChildren().add(new Label(title(AiOutboundRedaction.appliesTo(target) ? "masked" : "unmasked")));
+                if (!target.getRagStoreIds().isEmpty()) {
+                    try {
+                        var configuration = new de.kortty.rag.RagConfigurationManager();
+                        for (String id : target.getRagStoreIds()) {
+                            configuration.findStore(id).ifPresent(store ->
+                                panel.getChildren().add(new Label("•  " + store.displayName())));
+                        }
+                    } catch (java.io.IOException unavailable) {
+                        panel.getChildren().add(new Label(I18n.get("ai.rag.unavailable")));
+                    }
+                }
+                panel.getChildren().add(button(I18n.get("ai.rag.tab"), "server", () -> open(knowledgeTab)));
+            }
+            panel.getChildren().add(new Label(title("preview")));
+        }
+
+        private void updateInspector() {
+            if (!profile.isSelected() || selectedProfile == null) {
+                return;
+            }
+            profileInspector.getChildren().setAll(heading(roles.getText()));
+            for (int i = 0; i < roleKeys.size(); i++) {
+                if (effective(i, null) == selectedProfile) {
+                    profileInspector.getChildren().add(new Label(title(roleKeys.get(i))));
+                }
+            }
+            boolean masked = !selectedConnectionMode().isEmbedded()
+                && !(trustedLocalEndpointCheck.isSelected()
+                    && AiOutboundRedaction.canTrustLocalEndpoint(selectedConnectionMode(), apiUrlField.getText()));
+            Label privacy = new Label(title(masked ? "masked" : "unmasked"));
+            privacy.setWrapText(true);
+            privacy.setGraphic(ToolbarIcons.create(masked ? "privacy" : "warning", privacy.textFillProperty(), 18));
+            profileInspector.getChildren().addAll(button(roles.getText(), "connectionManager", () -> open(roles)),
+                new Separator(), heading(I18n.get("settings.tab.privacy")), privacy);
+        }
+
+        private void diagnose(VBox panel) {
+            if (selectedProfile == null) {
+                return;
+            }
+            Button test = button(I18n.get("settings.ai.testConnection"), "check", AiManagerDialog.this::testSelectedProfile);
+            panel.getChildren().addAll(row(heading(displayName(selectedProfile)), space(),
+                button(profile.getText(), "gear", () -> edit(selectedProfile, 0)), test), new Separator());
+            // Reuse the connection form so a test includes the current unsaved URL, key and CLI options.
+            VBox form = new VBox(12, heading(I18n.get("ai.manager.profile.section.connection")), connectionGrid);
+            form.setMinWidth(420);
+            HBox.setHgrow(form, Priority.ALWAYS);
+            boolean locked = selectedProfile.isPolicyManaged()
+                || !de.kortty.policy.PolicyManager.effective().aiProfileEditAllowed();
+            form.setDisable(locked);
+            test.disableProperty().bind(profileTestRunning.or(form.disableProperty()));
+            Button save = button(I18n.get("settings.save"), "check", AiManagerDialog.this::saveProfiles);
+            save.setDisable(locked);
+            form.getChildren().add(save);
+            VBox result = new VBox(12, heading(title("diagnostics")), new Label(modelName(selectedProfile)), verdict);
+            result.setPrefWidth(300);
+            result.setMinWidth(210);
+            HBox columns = row(form, new Separator(javafx.geometry.Orientation.VERTICAL), result);
+            columns.setAlignment(Pos.TOP_LEFT);
+            panel.getChildren().add(columns);
+        }
+
+        void report(String style, String message) {
+            verdict.setWrapText(true);
+            verdict.setText(message);
+            verdict.getStyleClass().removeAll(PROFILE_TEST_RESULT_STYLES);
+            verdict.getStyleClass().add(style);
+            if (overview.isSelected() || roles.isSelected()) {
+                render();
+            }
+        }
+
+        private HBox quickSettings() {
+            HBox bar = row();
+            bar.setId("ai-timeout-quick-edit");
+            bar.setVisible(false);
+            bar.managedProperty().bind(bar.visibleProperty());
+            var results = aiManagerSearch.results();
+            results.getSelectionModel().selectedItemProperty().addListener((obs, previous, hit) -> {
+                bar.setVisible(false);
+                if (hit == null || !timeoutTargets.containsKey(hit.candidate().target())) {
+                    return;
+                }
+                AiProfile item = timeoutTargets.get(hit.candidate().target());
+                boolean global = item == null;
+                Integer value = global ? globalRequestTimeoutSpinner.getValue() : item.getRequestTimeoutMinutes();
+                if (item != null && item == selectedProfile) {
+                    value = profileRequestTimeoutOverrideCheck.isSelected() ? profileRequestTimeoutSpinner.getValue() : null;
+                }
+                CheckBox own = new CheckBox(I18n.get("settings.ai.timeout.profile.override"));
+                own.setSelected(value != null);
+                Spinner<Integer> minutes = new Spinner<>(0, AiRequestTimeoutSupport.MAX_TIMEOUT_MINUTES,
+                    value == null ? globalRequestTimeoutSpinner.getValue() : value);
+                minutes.setEditable(true);
+                minutes.setPrefWidth(110);
+                minutes.disableProperty().bind(own.selectedProperty().not());
+                Button apply = button(I18n.get("settings.save"), "check", () -> {
+                    try {
+                        minutes.commitValue();
+                    } catch (NumberFormatException invalid) {
+                        minutes.cancelEdit();
+                        return;
+                    }
+                    if (global) {
+                        globalRequestTimeoutSpinner.getValueFactory().setValue(minutes.getValue());
+                    } else if (profiles.contains(item)) {
+                        profileSelector.getSelectionModel().select(item);
+                        profileRequestTimeoutOverrideCheck.setSelected(own.isSelected());
+                        profileRequestTimeoutSpinner.getValueFactory().setValue(minutes.getValue());
+                    } else {
+                        return;
+                    }
+                    if (saveProfiles()) {
+                        aiManagerSearch.field().clear();
+                        render();
+                    }
+                });
+                apply.setDisable(!de.kortty.policy.PolicyManager.effective().aiProfileEditAllowed()
+                    || (!global && item.isPolicyManaged()));
+                bar.getChildren().setAll(new Label(global ? I18n.get("settings.ai.timeout.global") : displayName(item)));
+                if (!global) {
+                    bar.getChildren().add(own);
+                }
+                bar.getChildren().addAll(minutes, new Label(I18n.get("settings.ai.timeout.hint")), apply);
+                bar.setVisible(true);
+            });
+            results.visibleProperty().addListener((obs, was, visible) -> {
+                if (!visible) {
+                    Node focus = bar.getScene() == null ? null : bar.getScene().getFocusOwner();
+                    while (focus != null && focus != bar) {
+                        focus = focus.getParent();
+                    }
+                    bar.setVisible(focus == bar || bar.isHover());
+                }
+            });
+            aiManagerSearch.field().textProperty().addListener((obs, old, text) -> {
+                if (text.isBlank()) {
+                    bar.setVisible(false);
+                }
+            });
+            return bar;
+        }
+
+        private List<SettingsSearchMatcher.Candidate<SettingsSearchBar.Target>> shortcuts() {
+            List<SettingsSearchMatcher.Candidate<SettingsSearchBar.Target>> hits = new ArrayList<>();
+            timeoutTargets.clear();
+            Tab limits = profileSections.getTabs().get(2);
+            SettingsSearchBar.Target global = new SettingsSearchBar.Target(profile, globalRequestTimeoutSpinner, List.of(limits));
+            timeoutTargets.put(global, null);
+            hits.add(new SettingsSearchMatcher.Candidate<>(I18n.get("settings.ai.timeout.global"),
+                I18n.get("settings.ai.timeout.hint"), I18n.get("ai.manager.tab.general"), false, global));
+            for (AiProfile item : profiles) {
+                String name = displayName(item);
+                Runnable select = () -> profileSelector.getSelectionModel().select(item);
+                hits.add(new SettingsSearchMatcher.Candidate<>(name, modelName(item), profile.getText(), false,
+                    new SettingsSearchBar.Target(profile, profileNameField, List.of(select))));
+                SettingsSearchBar.Target timeout = new SettingsSearchBar.Target(profile, profileRequestTimeoutOverrideCheck,
+                    List.of(select, limits));
+                timeoutTargets.put(timeout, item);
+                hits.add(new SettingsSearchMatcher.Candidate<>(I18n.get("settings.ai.timeout.profile") + " " + name,
+                    I18n.get("settings.ai.timeout.global"), name, false, timeout));
+                hits.add(new SettingsSearchMatcher.Candidate<>(title("budget") + " · " + name, "", name, false,
+                    new SettingsSearchBar.Target(profile, null, List.of(select, profileSections.getTabs().get(3)))));
+            }
+            return hits;
+        }
     }
 }

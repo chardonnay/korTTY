@@ -8,7 +8,7 @@ import de.kortty.model.GlobalSettings;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ListView;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Spinner;
 
 import java.lang.reflect.Field;
@@ -46,14 +46,14 @@ public final class AiManagerRequestTimeoutSmoke {
                 AiProfile limited = timeoutProfile("p-limited", "Own limit", 45);
 
                 ObservableList<AiProfile> profiles = get(dialog, "profiles");
-                ListView<AiProfile> profileListView = get(dialog, "profileListView");
+                ComboBox<AiProfile> profileSelector = get(dialog, "profileSelector");
                 CheckBox overrideCheck = get(dialog, "profileRequestTimeoutOverrideCheck");
                 Spinner<Integer> timeoutSpinner = get(dialog, "profileRequestTimeoutSpinner");
 
                 profiles.addAll(inheriting, unlimited, limited);
 
                 // --- A: a profile without an override shows an unchecked box. ---
-                profileListView.getSelectionModel().select(inheriting);
+                profileSelector.getSelectionModel().select(inheriting);
                 System.out.println("A: checked=" + overrideCheck.isSelected()
                     + " spinner=" + timeoutSpinner.getValue());
                 if (overrideCheck.isSelected()) {
@@ -66,7 +66,7 @@ public final class AiManagerRequestTimeoutSmoke {
                 }
 
                 // --- B: an explicit 0 means "never time out" and must not read as "inherit". ---
-                profileListView.getSelectionModel().select(unlimited);
+                profileSelector.getSelectionModel().select(unlimited);
                 System.out.println("B: checked=" + overrideCheck.isSelected()
                     + " spinner=" + timeoutSpinner.getValue());
                 if (!overrideCheck.isSelected() || timeoutSpinner.getValue() != 0) {
@@ -80,7 +80,7 @@ public final class AiManagerRequestTimeoutSmoke {
                 }
 
                 // --- C: switching profiles must not leak the previous profile's value. ---
-                profileListView.getSelectionModel().select(limited);
+                profileSelector.getSelectionModel().select(limited);
                 System.out.println("C: checked=" + overrideCheck.isSelected()
                     + " spinner=" + timeoutSpinner.getValue());
                 if (!overrideCheck.isSelected() || timeoutSpinner.getValue() != 45) {

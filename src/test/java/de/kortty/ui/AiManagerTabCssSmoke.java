@@ -107,10 +107,24 @@ public final class AiManagerTabCssSmoke {
                 pane.applyCss();
                 pane.layout();
                 TabPane tabs = (TabPane) pane.lookup(".ai-manager-primary-navigation");
-                for (int index : new int[] {0, 1}) {
+                for (int index : new int[] {0, 1, 2, 3, 4, 5, 6}) {
                     tabs.getSelectionModel().select(index);
                     pane.applyCss();
                     pane.layout();
+                    if (index == 4) {
+                        for (var page : LocalModelManagerPane.Page.values()) {
+                            var id = "#local-" + page.name().toLowerCase(java.util.Locale.ROOT);
+                            var button = (javafx.scene.control.Button) pane.lookup(id);
+                            button.fire();
+                            pane.applyCss();
+                            pane.layout();
+                            Border marker = button.getBorder();
+                            if (marker == null || marker.getStrokes().stream().noneMatch(stroke ->
+                                stroke.getWidths().getBottom() >= 2 && !Color.TRANSPARENT.equals(stroke.getBottomStroke()))) {
+                                problems.add(design + ": missing local model marker for " + page);
+                            }
+                        }
+                    }
                     Node header = tabs.lookupAll(".tab").stream()
                         .filter(node -> node.getStyleClass().contains("ai-manager-primary-tab")
                             && node.getPseudoClassStates().stream()

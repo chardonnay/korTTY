@@ -13,7 +13,6 @@ import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 
 import java.lang.reflect.Field;
@@ -53,7 +52,7 @@ public final class AiManagerInternetLockSmoke {
                 LanguageManager.getInstance().initialize(new GlobalSettings());
                 AiManagerDialog dialog = new AiManagerDialog(null);
                 ObservableList<AiProfile> profiles = get(dialog, "profiles");
-                ListView<AiProfile> profileListView = get(dialog, "profileListView");
+                ComboBox<AiProfile> profileSelector = get(dialog, "profileSelector");
                 ComboBox<AiInternetAccessMode> internetCombo = get(dialog, "internetAccessModeCombo");
                 Label hint = get(dialog, "internetUnsupportedHintLabel");
                 TextField apiUrlField = get(dialog, "apiUrlField");
@@ -66,7 +65,7 @@ public final class AiManagerInternetLockSmoke {
                 profiles.addAll(legacyAnthropic, openAi, cliWithLeftoverUrl, openAiAfterCli);
 
                 // --- A: a stored Anthropic profile with a web mode from an older version. ---
-                profileListView.getSelectionModel().select(legacyAnthropic);
+                profileSelector.getSelectionModel().select(legacyAnthropic);
                 System.out.println("A: combo=" + internetCombo.getValue() + " disabled=" + internetCombo.isDisabled()
                     + " hint=" + hint.isVisible() + " profile=" + legacyAnthropic.getInternetAccessMode());
                 expect(internetCombo.getValue() == AiInternetAccessMode.DISABLED, "A: combo not forced to Disabled");
@@ -76,7 +75,7 @@ public final class AiManagerInternetLockSmoke {
                     "A: profile keeps the ignored mode " + legacyAnthropic.getInternetAccessMode());
 
                 // --- B: an OpenAI-compatible profile keeps its mode and an enabled combo. ---
-                profileListView.getSelectionModel().select(openAi);
+                profileSelector.getSelectionModel().select(openAi);
                 System.out.println("B: combo=" + internetCombo.getValue() + " disabled=" + internetCombo.isDisabled()
                     + " hint=" + hint.isVisible() + " profile=" + openAi.getInternetAccessMode());
                 expect(internetCombo.getValue() == WEB_MODE, "B: combo lost the stored mode");
@@ -98,12 +97,12 @@ public final class AiManagerInternetLockSmoke {
                 expect(!internetCombo.isDisabled() && !hint.isVisible(), "C2: lock not lifted for an OpenAI URL");
 
                 // --- D: loading must not force Disabled from the previous profile's URL. ---
-                profileListView.getSelectionModel().select(cliWithLeftoverUrl);
+                profileSelector.getSelectionModel().select(cliWithLeftoverUrl);
                 System.out.println("D1: combo=" + internetCombo.getValue() + " disabled=" + internetCombo.isDisabled()
                     + " hint=" + hint.isVisible() + " profile=" + cliWithLeftoverUrl.getInternetAccessMode());
                 expect(!hint.isVisible(), "D1: CLI profile shows the Anthropic hint");
                 expect(cliWithLeftoverUrl.getInternetAccessMode() == WEB_MODE, "D1: CLI profile mode was forced");
-                profileListView.getSelectionModel().select(openAiAfterCli);
+                profileSelector.getSelectionModel().select(openAiAfterCli);
                 System.out.println("D2: combo=" + internetCombo.getValue() + " disabled=" + internetCombo.isDisabled()
                     + " hint=" + hint.isVisible() + " profile=" + openAiAfterCli.getInternetAccessMode());
                 expect(openAiAfterCli.getInternetAccessMode() == WEB_MODE,

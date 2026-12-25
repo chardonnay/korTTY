@@ -4,6 +4,12 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.29.0
 
+### AI Manager
+
+- Check token budgets, assign roles, compare profiles, preview request paths and test connections in one window. Search by model or profile and edit timeouts directly from the results.
+
+- Manage local models in tiles or a list, compare configurations, monitor memory and queue downloads.
+
 ### Snippet Manager
 
 - Switch between Editor, Analysis, Compare, Send and Flow in each tab. The compact library groups favorites and folders, with the sortable table still available. Toggle properties to make room for code.

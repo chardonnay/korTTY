@@ -4,6 +4,12 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.29.0
 
+### KI-Manager
+
+- Prüfen Sie Token-Budgets, weisen Sie Rollen zu, vergleichen Sie Profile und testen Sie Verbindungen im selben Fenster. Der Anfrageweg zeigt das Ziel vorab. Suchen Sie nach Modell oder Profil und bearbeiten Sie Zeitlimits direkt in der Suche.
+
+- Verwalten Sie lokale Modelle als Kacheln oder Liste, vergleichen Sie Konfigurationen, beobachten Sie die Speicherauslastung und reihen Sie Downloads in die Warteschlange ein.
+
 ### Snippet-Manager
 
 - Wechseln Sie in jedem Tab zwischen Editor, Analyse, Vergleich, Senden und Ablauf. Die kompakte Bibliothek gruppiert Favoriten und Ordner. Die sortierbare Tabelle bleibt verfügbar. Blenden Sie die Eigenschaften aus, um mehr Platz für den Code zu schaffen.

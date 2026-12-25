@@ -1,0 +1,28 @@
+/* Secondary pages have entries in the context menu. */
+.ai-manager-primary-navigation > .tab-header-area > .headers-region > .ai-side-tab,
+.ai-manager-primary-navigation > .tab-header-area > .headers-region > .ai-side-tab .tab-label {
+    -fx-padding: 0;
+    -fx-min-width: 0;
+    -fx-pref-width: 0;
+    -fx-max-width: 0;
+    -fx-opacity: 0;
+    -fx-border-width: 0;
+}
+.ai-manager-primary-navigation > .tab-header-area > .headers-region > .ai-manager-primary-tab {
+    -fx-padding: 0.65em 0.62em;
+}
+
+.ai-manager-primary-navigation > .tab-header-area > .headers-region > .ai-manager-primary-tab .tab-label {
+    -fx-font-weight: bold;
+    -fx-padding: 0 0.2em;
+}
+
+.local-model-tile {
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-border-width: 1;
+}
+.local-model-tile:selected {
+    -fx-border-width: 2;
+    -fx-padding: 11;
+}

@@ -56,7 +56,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class LocalModelsTabScreenshotGenerator {
 
     private static final double WIDTH = 1180;
-    private static final double HEIGHT = 1120;
+    private static final double HEIGHT = 910;
     private static final List<String> OUTPUT_FILES = List.of(
         "app-docs/screenshots/ai/local-models.png");
 
@@ -125,6 +125,7 @@ public final class LocalModelsTabScreenshotGenerator {
         if (pane == null) {
             throw new IllegalStateException("Local Models pane was not built on tab selection");
         }
+        pane.selectPage(LocalModelManagerPane.Page.LIBRARY);
         fillDemoHubResults(pane);
         showDemoDownload(pane);
 
@@ -146,6 +147,24 @@ public final class LocalModelsTabScreenshotGenerator {
                 dialogPane.applyCss();
                 dialogPane.layout();
                 capture(dialogPane);
+                fillInstalled(pane);
+                pane.selectPage(LocalModelManagerPane.Page.MINE);
+                Object resources = rawField(rawField(pane, "workspace"), "resources");
+                for (String id : List.of("ram", "gpu", "disk")) {
+                    Object meter = rawField(resources, id);
+                    var show = meter.getClass().getDeclaredMethod("show", LocalModelResources.Usage.class);
+                    show.setAccessible(true);
+                    long total = switch (id) { case "ram" -> 32; case "gpu" -> 12; default -> 512; };
+                    long used = switch (id) { case "ram" -> 18; case "gpu" -> 7; default -> 193; };
+                    for (int sample = 0; sample < 16; sample++) {
+                        long variation = sample == 15 ? 0 : (sample * 7 % 11 - 5) * 112 * MIB;
+                        show.invoke(meter, new LocalModelResources.Usage(used * GIB + variation, total * GIB));
+                    }
+                }
+                ((javafx.scene.control.Label) rawField(pane, "status")).setText("");
+                dialogPane.applyCss();
+                dialogPane.layout();
+                captureTo(dialogPane, List.of("app-docs/screenshots/ai/local-model-cards.png"));
                 dialog.close();
             } catch (Throwable t) {
                 failure.compareAndSet(null, stack(t));
@@ -219,13 +238,35 @@ public final class LocalModelsTabScreenshotGenerator {
             java.time.Duration.ofSeconds(107), java.time.Duration.ofSeconds(67)));
     }
 
+    @SuppressWarnings("unchecked")
+    static void fillInstalled(LocalModelManagerPane pane) throws Exception {
+        var table = (TableView<LocalModelManagerPane.InstalledModel>) rawField(pane, "installedTable");
+        var sizes = (java.util.Map<LocalModelManagerPane.InstalledModel, Long>) rawField(
+            rawField(pane, "workspace"), "sizes");
+        String[] names = {"Qwen3 8B", "Mistral 7B", "Gemma 3 4B"};
+        long[] bytes = {5028 * MIB, 4102 * MIB, 2650 * MIB};
+        Path root = Path.of(System.getProperty("user.home"));
+        for (int i = 0; i < names.length; i++) {
+            var model = LocalModelManagerPane.InstalledModel.of(new de.kortty.ai.llama.LlamaModel(
+                "demo-" + i, names[i], root.resolve("model-" + i + "-Q4_K_M.gguf"),
+                root.resolve("llama-server"), de.kortty.ai.llama.LlamaBackend.AUTO, 32768, 0, 28, 10));
+            table.getItems().add(model);
+            sizes.put(model, bytes[i]);
+        }
+        table.getSelectionModel().selectFirst();
+    }
+
     private static void capture(DialogPane pane) throws Exception {
+        captureTo(pane, OUTPUT_FILES);
+    }
+
+    private static void captureTo(DialogPane pane, List<String> files) throws Exception {
         SnapshotParameters params = new SnapshotParameters();
         params.setFill(Color.web("#1e1e1e"));
         params.setTransform(Transform.scale(2, 2)); // match the Retina crispness of the other shots
         WritableImage image = pane.snapshot(params, null);
         BufferedImage buffered = SwingFXUtils.fromFXImage(image, null);
-        for (String outputFile : OUTPUT_FILES) {
+        for (String outputFile : files) {
             File outFile = new File(outputFile);
             File parent = outFile.getParentFile();
             if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {

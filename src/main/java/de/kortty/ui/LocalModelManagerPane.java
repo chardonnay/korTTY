@@ -183,6 +183,11 @@ final class LocalModelManagerPane extends VBox {
     private long hubSearchGeneration;
     private boolean hubSearchFailed;
     private HuggingFaceDownloadTask activeDownload;
+    private final Workspace workspace;
+    private record Transfer(HuggingFaceModel model, String quantization) {}
+    private final List<Transfer> waiting = new ArrayList<>();
+    private Transfer currentTransfer;
+    private final LocalModelResources.History speedHistory = new LocalModelResources.History();
     private boolean hubDownloadPreparing;
     private boolean downloadPaused;
     private volatile boolean closed;
@@ -201,7 +206,7 @@ final class LocalModelManagerPane extends VBox {
         this.mlxRuntimeLocator = MlxRuntimeLocator.inLlmDirectory(llmDirectory);
         this.runtimeCoordinator = LlamaRuntimeUpdateCoordinator.getDefault();
 
-        setSpacing(10);
+        setSpacing(7);
         setPadding(new Insets(8));
         Label intro = new Label(I18n.get("ai.local.models.intro"));
         intro.setWrapText(true);
@@ -221,9 +226,9 @@ final class LocalModelManagerPane extends VBox {
         hubTable.setPrefHeight(150);
         VBox.setVgrow(installedTable, Priority.ALWAYS);
         VBox.setVgrow(hubTable, Priority.ALWAYS);
-        getChildren().addAll(intro, runtimes, installed, hub, status, downloadStatusPanel);
-        VBox.setVgrow(installed, Priority.ALWAYS);
-        VBox.setVgrow(hub, Priority.ALWAYS);
+        workspace = new Workspace(installed, hub, runtimes, intro);
+        getChildren().addAll(workspace, status, downloadStatusPanel);
+        VBox.setVgrow(workspace, Priority.ALWAYS);
         runtimeStatusSubscription = runtimeCoordinator.addListener(update -> Platform.runLater(() -> {
             updateRuntimeLabel();
             renderRuntimeStatus(update);
@@ -292,8 +297,17 @@ final class LocalModelManagerPane extends VBox {
             mlxRegistry.reload();
             mlxRegistry.list().stream().map(InstalledModel::of).forEach(rows::add);
         }
+        List<String> selected = installedTable.getSelectionModel().getSelectedItems().stream()
+            .map(InstalledModel::id).toList();
+        installedTable.getSelectionModel().clearSelection();
         installedModels.setAll(rows);
+        rows.stream().filter(row -> selected.contains(row.id())).forEach(installedTable.getSelectionModel()::select);
         preselectDefaultModel();
+        if (!rows.isEmpty() && installedTable.getSelectionModel().isEmpty()) {
+            installedTable.getSelectionModel().selectFirst();
+        }
+        workspace.reload();
+
     }
 
     /**
@@ -393,7 +407,7 @@ final class LocalModelManagerPane extends VBox {
         runtimeRemove.setText(I18n.get("ai.local.models.runtime.remove"));
         runtimeRemove.setOnAction(event -> removeSelectedRuntime());
         ButtonIcons.apply(runtimeRemove, ButtonIcons.DELETE);
-        HBox buttons = new HBox(8, runtimeAction, runtimeVersions, runtimeImport, runtimeRemove);
+        FlowPane buttons = new FlowPane(8, 8, runtimeAction, runtimeVersions, runtimeImport, runtimeRemove);
         buttons.setAlignment(Pos.CENTER_LEFT);
         return new VBox(7, title, runtimeTable, buttons);
     }
@@ -768,9 +782,6 @@ final class LocalModelManagerPane extends VBox {
 
     private VBox buildInstalledSection() {
         Label title = sectionTitle(I18n.get("ai.local.models.installed"));
-        Button wizard = new Button(I18n.get("ai.local.models.setupWizard"));
-        wizard.setOnAction(event -> openSetupWizard());
-        ButtonIcons.apply(wizard, ButtonIcons.WIZARD);
         Button importModel = new Button(I18n.get("ai.local.models.import"));
         importModel.setOnAction(event -> importGguf());
         ButtonIcons.apply(importModel, ButtonIcons.FOLDER);
@@ -793,7 +804,7 @@ final class LocalModelManagerPane extends VBox {
         refreshButton.setOnAction(event -> refresh());
         ButtonIcons.apply(refreshButton, ButtonIcons.REFRESH);
         // Wraps onto a second row when the window is too narrow, instead of cutting the labels.
-        FlowPane buttons = new FlowPane(8, 8, wizard, importModel, configure, makeDefault, start, stop, remove,
+        FlowPane buttons = new FlowPane(8, 8, importModel, configure, makeDefault, start, stop, remove,
             refreshButton);
         buttons.setAlignment(Pos.CENTER_LEFT);
         return new VBox(7, title, installedTable, buttons);
@@ -866,14 +877,12 @@ final class LocalModelManagerPane extends VBox {
         downloadStatusPanel.setPadding(new Insets(8));
         downloadStatusPanel.getStyleClass().add("kortty-box-border");
         downloadStatusPanel.setStyle("-fx-border-radius: 4; -fx-background-radius: 4;");
-        downloadStatusPanel.getChildren().addAll(
-            title,
-            downloadModelDetails,
-            downloadFileDetails,
-            downloadProgress,
-            downloadAmountDetails,
-            downloadTimingDetails,
-            controls);
+        HBox.setHgrow(downloadProgress, Priority.ALWAYS);
+        downloadProgress.setMinWidth(64);
+        downloadAmountDetails.setMinWidth(Region.USE_PREF_SIZE);
+        controls.setMinWidth(Region.USE_PREF_SIZE);
+        downloadStatusPanel.getChildren().addAll(title, downloadModelDetails, downloadFileDetails,
+            row(downloadProgress, downloadAmountDetails, controls), downloadTimingDetails);
         downloadStatusPanel.setVisible(false);
         downloadStatusPanel.managedProperty().bind(downloadStatusPanel.visibleProperty());
     }
@@ -1160,6 +1169,9 @@ final class LocalModelManagerPane extends VBox {
     }
 
     private void searchHub() {
+        if (hubDownloadPreparing) {
+            return;
+        }
         hubSearchGeneration++;
         hubNextPages.clear();
         hubModels.clear();
@@ -1296,7 +1308,8 @@ final class LocalModelManagerPane extends VBox {
         }
         int visible = visibleHubModels.size();
         int hidden = hubModels.size() - visible;
-        status.setText(hidden > 0
+        status.setText(hidden > 0 && workspace != null && workspace.sizeFilterActive
+            ? I18n.get("ai.local.models.search.results", visible) : hidden > 0
             ? I18n.get("ai.local.models.search.filtered", visible, hidden)
             : I18n.get("ai.local.models.search.results", visible));
     }
@@ -1394,7 +1407,7 @@ final class LocalModelManagerPane extends VBox {
             show(Alert.AlertType.WARNING, I18n.get("ai.local.models.download.select"));
             return;
         }
-        if (hubDownloadPreparing || activeDownload != null) {
+        if (hubDownloadPreparing || hubTable.isDisabled()) {
             return;
         }
         hubDownloadPreparing = true;
@@ -1461,7 +1474,15 @@ final class LocalModelManagerPane extends VBox {
     }
 
     private void startVerifiedDownload(HuggingFaceModel selected, String selectedQuantization) {
-        if (closed) {
+        if (closed || !de.kortty.policy.PolicyManager.effective().modelDownloadsAllowed()) {
+            return;
+        }
+        Transfer requested = new Transfer(selected, selectedQuantization);
+        if (currentTransfer != null) {
+            if (!sameTransfer(currentTransfer, requested) && waiting.stream().noneMatch(t -> sameTransfer(t, requested))) {
+                waiting.add(requested);
+            }
+            workspace.show(Page.DOWNLOADS);
             return;
         }
         boolean mlxDownload = selected.format() == HuggingFaceModelFormat.MLX;
@@ -1474,10 +1495,15 @@ final class LocalModelManagerPane extends VBox {
             show(Alert.AlertType.ERROR, message(error));
             return;
         }
+        try {
+            activeDownload = new HuggingFaceModelDownloader(tokenProvider()).downloadAsync(plan,
+                this::queueDownloadProgress);
+        } catch (RuntimeException error) {
+            show(Alert.AlertType.ERROR, message(error));
+            return;
+        }
+        currentTransfer = requested;
         prepareDownloadStatus(selected, selectedQuantization, plan.totalBytes());
-        activeDownload = new HuggingFaceModelDownloader(tokenProvider()).downloadAsync(plan,
-            this::queueDownloadProgress);
-        downloadModel.setDisable(true);
         pauseDownload.setDisable(false);
         cancelDownload.setDisable(false);
         downloadPaused = false;
@@ -1488,9 +1514,13 @@ final class LocalModelManagerPane extends VBox {
             }
             pauseDownload.setDisable(true);
             cancelDownload.setDisable(true);
-            downloadModel.setDisable(false);
             downloadPaused = false;
             activeDownload = null;
+            currentTransfer = null;
+            if (closed) {
+                return;
+            }
+            Platform.runLater(this::nextTransfer);
             if (error != null) {
                 Throwable cause = rootCause(error);
                 if (cause instanceof CancellationException) {
@@ -1521,6 +1551,28 @@ final class LocalModelManagerPane extends VBox {
                 status.setText(I18n.get("ai.local.models.download.registerFailed") + ": " + message(registrationError));
             }
         }));
+    }
+
+    private static boolean sameTransfer(Transfer a, Transfer b) {
+        return a.model().id().equals(b.model().id()) && a.model().revision().equals(b.model().revision())
+            && a.model().format() == b.model().format() && a.quantization().equals(b.quantization());
+    }
+
+    private void nextTransfer() {
+        if (closed || currentTransfer != null) {
+            return;
+        }
+        if (!de.kortty.policy.PolicyManager.effective().modelDownloadsAllowed()) {
+            waiting.clear();
+        }
+        if (!waiting.isEmpty()) {
+            Transfer next = waiting.removeFirst();
+            startVerifiedDownload(next.model(), next.quantization());
+            if (currentTransfer == null && !waiting.isEmpty()) {
+                Platform.runLater(this::nextTransfer);
+            }
+        }
+        workspace.transfers();
     }
 
     private MlxModel registerDownloadedMlxModel(
@@ -1605,8 +1657,8 @@ final class LocalModelManagerPane extends VBox {
 
     void prepareDownloadStatus(String modelId, String selectedQuantization, long totalBytes) {
         pendingDownloadProgress.set(null);
+        speedHistory.clear();
         downloadPaused = false;
-        downloadModel.setDisable(true);
         pauseDownload.setDisable(false);
         cancelDownload.setDisable(false);
         updatePauseButton(false);
@@ -1620,6 +1672,7 @@ final class LocalModelManagerPane extends VBox {
         downloadTimingDetails.setText(I18n.get(
             "ai.local.models.download.panel.metrics", formatDuration(Duration.ZERO), "—", "—"));
         downloadStatusPanel.setVisible(true);
+        workspace.transfers();
     }
 
     /** Runs the final assistant step against the actual local chat or embedding route. */
@@ -1804,6 +1857,7 @@ final class LocalModelManagerPane extends VBox {
     void showDownloadProgress(HuggingFaceDownloadProgress progress) {
         downloadStatusPanel.setVisible(true);
         downloadProgress.setProgress(progress.fraction());
+        speedHistory.add(progress.bytesPerSecond());
         String phase = I18n.get("ai.local.models.download.phase."
             + progress.phase().name().toLowerCase(Locale.ROOT));
         String speed = formatTransferRate(progress.bytesPerSecond());
@@ -1998,6 +2052,15 @@ final class LocalModelManagerPane extends VBox {
             return;
         }
         installedTable.refresh();
+        workspace.reload();
+    }
+
+    private static Instant publication(String date) {
+        try {
+            return date == null || date.isBlank() ? null : Instant.parse(date);
+        } catch (java.time.format.DateTimeParseException invalid) {
+            return null;
+        }
     }
 
     private void configureSelected() {
@@ -2009,14 +2072,17 @@ final class LocalModelManagerPane extends VBox {
             configureMlxModel(selected.mlx());
             return;
         }
-        LlamaModel edited = editModel(selected.llama());
+        saveLlama(selected, editModel(selected.llama()));
+    }
+
+    private void saveLlama(InstalledModel selected, LlamaModel edited) {
         if (edited != null) {
             try {
                 if (!LlamaRuntimeManager.getDefault().stop(selected.id())) {
                     throw new IllegalStateException(
                         I18n.get("ai.local.models.configure.busy", selected.displayName()));
                 }
-                registry.register(edited);
+                registry.register(edited.withPublishedAt(publication(selected.llama().getPublishedAt())));
                 refresh();
                 modelsChanged.run();
             } catch (RuntimeException error) {
@@ -2065,14 +2131,17 @@ final class LocalModelManagerPane extends VBox {
         dialog.setResultConverter(button -> button == save ? new MlxModel(
             original.getId(), name.getText(), original.getModelDirectory(), original.getContextSize(),
             never.isSelected() ? 0 : idleMinutes.getValue(), original.getQuantizationLabel()) : null);
-        MlxModel edited = dialog.showAndWait().orElse(null);
+        saveMlx(original, dialog.showAndWait().orElse(null));
+    }
+
+    private void saveMlx(MlxModel original, MlxModel edited) {
         if (edited != null) {
             try {
                 if (!MlxRuntimeManager.getDefault().stop(original.getId())) {
                     throw new IllegalStateException(
                         I18n.get("ai.local.models.configure.busy", original.getDisplayName()));
                 }
-                mlxRegistry.register(edited);
+                mlxRegistry.register(edited.withPublishedAt(publication(original.getPublishedAt())));
                 refresh();
                 modelsChanged.run();
             } catch (RuntimeException error) {
@@ -2853,6 +2922,595 @@ final class LocalModelManagerPane extends VBox {
         };
     }
 
+    enum Page { MINE, LIBRARY, COMPARE, DOWNLOADS, RUNTIMES }
+
+    /** Move the persistent transfer controls outside the scrolling portion of this tab. */
+    VBox detachDownloadBar() {
+        getChildren().remove(downloadStatusPanel);
+        return downloadStatusPanel;
+    }
+
+    void selectPage(Page page) {
+        workspace.show(page);
+    }
+
+    private static String text(String key) {
+        return I18n.get("ai.local.workspace." + key);
+    }
+
+    private static String modelText(String key) {
+        return I18n.get("ai.local.models." + key);
+    }
+
+    private static HBox row(Node... children) {
+        HBox row = new HBox(10, children);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
+    }
+
+    private static Region space() {
+        Region region = new Region();
+        HBox.setHgrow(region, Priority.ALWAYS);
+        return region;
+    }
+
+    private static Button action(String title, String glyph, Runnable run) {
+        Button button = new Button(title);
+        button.setGraphic(ToolbarIcons.create(glyph, button.textFillProperty(), 16));
+        button.setGraphicTextGap(7);
+        button.setOnAction(event -> run.run());
+        button.setMinWidth(Region.USE_PREF_SIZE);
+        return button;
+    }
+
+    private static Label heading(String title) {
+        Label label = new Label(title);
+        label.setStyle("-fx-font-weight: bold; -fx-font-size: 1.25em;");
+        label.setWrapText(true);
+        return label;
+    }
+
+    private static void visible(Node node, boolean value) {
+        node.setManaged(value);
+        node.setVisible(value);
+    }
+
+    private static void selected(Node node, boolean value) {
+        node.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("selected"), value);
+    }
+
+    private static String purpose(InstalledModel model) {
+        return modelText("purpose." + (model.isMlx() ? LlamaModelPurpose.CHAT : model.llama().getPurpose())
+            .name().toLowerCase(Locale.ROOT));
+    }
+
+    private static int context(InstalledModel model) {
+        return model.isMlx() ? model.mlx().getContextSize() : model.llama().getContextSize();
+    }
+
+    private static String format(InstalledModel model) {
+        if (model.isMlx()) {
+            return "MLX · " + fallback(model.mlx().getQuantizationLabel());
+        }
+        var quant = java.util.regex.Pattern.compile("(?i)(?:^|[-.])(I?Q[0-9]+(?:_[A-Z0-9]+)*)(?=[.-])")
+            .matcher(model.fileName());
+        return quant.find() ? "GGUF · " + quant.group(1).toUpperCase(Locale.ROOT) : "GGUF";
+    }
+
+    /** The original tables remain the single selection models for all views and actions. */
+    private final class Workspace extends VBox {
+        private final LocalModelResources resources = new LocalModelResources(llmDirectory);
+        private final Map<Page, Button> navigation = new EnumMap<>(Page.class);
+        private final Map<Page, VBox> pages = new EnumMap<>(Page.class);
+        private final GridPane gallery = new GridPane();
+        private final VBox inspector = new VBox(12);
+        private final HBox cards = row(gallery, inspector);
+        private final VBox list;
+        private final VBox comparison = new VBox(12);
+        private final VBox queue = new VBox(10);
+        private final VBox downloads = new VBox(12);
+        private final FlowPane runtimeCards = new FlowPane(12, 12);
+        private final CheckBox differences = new CheckBox(I18n.get("ai.manager.workspace.differences"));
+        private final Button tilesButton = action(text("tiles"), "group", () -> switchList(false));
+        private final Button listButton = action(text("list"), "connectionManager", () -> switchList(true));
+        private final Map<InstalledModel, Long> sizes = new LinkedHashMap<>();
+        private final javafx.animation.Timeline timer = new javafx.animation.Timeline(
+            new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> updateStates()));
+        private final Deque<String> events = new ArrayDeque<>();
+        private final Label log = new Label();
+        private List<String> states = List.of();
+        private Page page = Page.MINE;
+        private int generation;
+        private boolean sizeFilterActive;
+
+        Workspace(VBox installed, VBox hub, VBox runtimes, Label intro) {
+            super(12);
+            list = installed;
+            FlowPane bar = new FlowPane(6, 6);
+            String[] labels = {text("mine"), text("library"), I18n.get("ai.manager.workspace.compare"),
+                text("downloads"), modelText("runtimes")};
+            String[] icons = {"server", "journal", "sessionProcesses", "sftp", "gear"};
+            for (Page target : Page.values()) {
+                Button button = action(labels[target.ordinal()], icons[target.ordinal()], () -> show(target));
+                button.getStyleClass().add("ai-manager-primary-tab");
+                button.setId("local-" + target.name().toLowerCase(Locale.ROOT));
+                navigation.put(target, button);
+                bar.getChildren().add(button);
+            }
+            Button assistant = action(modelText("setupWizard"), "ai", LocalModelManagerPane.this::openSetupWizard);
+            assistant.setDisable(isLocalAiSetupForbidden());
+            assistant.setId("local-assistant");
+            bar.getChildren().add(assistant);
+            HBox.setHgrow(gallery, Priority.ALWAYS);
+            gallery.setHgap(12);
+            gallery.setVgap(12);
+            gallery.setMinWidth(240);
+            gallery.setPrefWidth(670);
+            gallery.widthProperty().addListener((o, before, now) -> {
+                if ((before.doubleValue() < 505) != (now.doubleValue() < 505)) {
+                    drawGallery();
+                }
+            });
+            inspector.setPrefWidth(305);
+            inspector.setMinWidth(275);
+            inspector.setPadding(new Insets(10));
+            cards.setAlignment(Pos.TOP_LEFT);
+            installed.getChildren().removeFirst();
+            installedTable.setPrefHeight(280);
+            installedTable.getSelectionModel().selectedItemProperty().addListener((o, was, item) -> {
+                inspect(item);
+                drawGallery();
+            });
+            installedTable.setOnMouseClicked(e -> {
+                if (e.getClickCount() == 2 && !installedTable.getSelectionModel().isEmpty()) {
+                    switchList(false);
+                }
+            });
+            log.setWrapText(true);
+            javafx.scene.control.TitledPane eventLog = new javafx.scene.control.TitledPane(text("log"), log);
+            eventLog.setExpanded(false);
+            installed.getChildren().add(eventLog);
+            status.textProperty().addListener((o, old, message) -> {
+                if (message != null && !message.isBlank()) {
+                    events.addFirst(java.time.LocalTime.now().withNano(0) + "   " + message);
+                    if (events.size() > 8) {
+                        events.removeLast();
+                    }
+                    log.setText(String.join(System.lineSeparator(), events));
+                }
+            });
+            VBox mine = new VBox(14, row(heading(text("mine")), space(), tilesButton, listButton),
+                cards, installed);
+            VBox.setVgrow(installed, Priority.ALWAYS);
+            pages.put(Page.MINE, mine);
+            enhanceLibrary(hub);
+            pages.put(Page.LIBRARY, hub);
+            differences.setOnAction(e -> compare());
+            pages.put(Page.COMPARE, new VBox(15, row(heading(text("compare")), space(), differences), comparison));
+            speedHistory.setPrefHeight(70);
+            downloads.getChildren().addAll(heading(text("downloads")), speedHistory, queue);
+            pages.put(Page.DOWNLOADS, downloads);
+            runtimeTable.setVisible(false);
+            runtimeTable.setManaged(false);
+            runtimes.getChildren().add(1, runtimeCards);
+            runtimes.getChildren().add(intro);
+            runtimeRows.addListener((ListChangeListener<RuntimeRow>) change -> drawRuntimes());
+            runtimeTable.getSelectionModel().selectedItemProperty().addListener((o, old, item) -> drawRuntimes());
+            pages.put(Page.RUNTIMES, runtimes);
+            getChildren().addAll(bar, resources);
+            for (VBox content : pages.values()) {
+                VBox.setVgrow(content, Priority.ALWAYS);
+                getChildren().add(content);
+            }
+            tilesButton.getStyleClass().add("ai-manager-primary-tab");
+            listButton.getStyleClass().add("ai-manager-primary-tab");
+            switchList(false);
+            show(Page.MINE);
+            timer.setCycleCount(javafx.animation.Animation.INDEFINITE);
+            timer.play();
+        }
+
+        void close() {
+            resources.close();
+            timer.stop();
+        }
+
+        private void show(Page target) {
+            page = target;
+            pages.forEach((key, content) -> visible(content, key == target));
+            navigation.forEach((key, button) -> selected(button, key == target));
+            visible(resources, target == Page.MINE || target == Page.COMPARE);
+            if (target == Page.COMPARE) {
+                compare();
+            }
+            if (target == Page.DOWNLOADS) {
+                transfers();
+            }
+            if (target == Page.MINE) {
+                drawGallery();
+            }
+            if (target == Page.MINE || target == Page.COMPARE) {
+                Platform.runLater(resources::sample);
+            }
+            // Keep pause and cancel accessible in every view; full file details live in Downloads.
+            visible(downloadStatusPanel.getChildren().getFirst(), target == Page.DOWNLOADS);
+            visible(downloadFileDetails, target == Page.DOWNLOADS);
+        }
+
+        private void switchList(boolean value) {
+            visible(list, value);
+            visible(cards, !value);
+            selected(listButton, value);
+            selected(tilesButton, !value);
+
+        }
+
+        private void enhanceLibrary(VBox hub) {
+            CheckBox fit = new CheckBox(text("fit"));
+            fit.setSelected(true);
+            ComboBox<String> size = new ComboBox<>();
+            size.getItems().addAll(I18n.get("ai.workflow.options.all"), "≤ 4 GiB", "4 – 8 GiB", "> 8 GiB");
+            size.getSelectionModel().selectFirst();
+            Runnable filter = () -> {
+                int group = size.getSelectionModel().getSelectedIndex();
+                sizeFilterActive = group != 0;
+                long memory = detectedMemory();
+                visibleHubModels.setPredicate(model -> {
+                    long bytes = model.smallestQuantizationBytes();
+                    return (!fit.isSelected() || usableOnThisMachine(model, memory)) && switch (group) {
+                        case 1 -> bytes > 0 && bytes <= (4L << 30);
+                        case 2 -> bytes > (4L << 30) && bytes <= (8L << 30);
+                        case 3 -> bytes > (8L << 30);
+                        default -> true;
+                    };
+                });
+                updateHubResultCount();
+            };
+            fit.setOnAction(event -> filter.run());
+            size.setOnAction(event -> filter.run());
+            hub.getChildren().add(2, row(new Label(modelText("column.size")), size, fit));
+            hubTable.setPrefHeight(265);
+            Label summary = new Label();
+            summary.setWrapText(true);
+            Runnable update = () -> {
+                HuggingFaceModel model = hubTable.getSelectionModel().getSelectedItem();
+                if (model == null || quantization.getValue() == null) {
+                    summary.setText("");
+                    return;
+                }
+                long bytes = model.bytesForQuantization(quantization.getValue());
+                var estimate = HuggingFaceHardwareEstimator.estimate(bytes, detectedMemory());
+                summary.setText(model.id() + "  ·  " + formatBytes(bytes) + "  ·  RAM ≈ "
+                    + formatBytes(estimate.estimatedWorkingSetBytes()) + "  ·  "
+                    + modelText("hardware." + estimate.suitability().name().toLowerCase(Locale.ROOT)));
+            };
+            hubTable.getSelectionModel().selectedItemProperty().addListener((o, old, model) -> update.run());
+            quantization.valueProperty().addListener((o, old, value) -> update.run());
+            hub.getChildren().add(hub.getChildren().size() - 1, summary);
+        }
+
+        private void drawRuntimes() {
+            runtimeCards.getChildren().clear();
+            for (RuntimeRow runtime : runtimeRows) {
+                Button card = action(runtime.kind().label(), "gear",
+                    () -> runtimeTable.getSelectionModel().select(runtime));
+                card.setText(runtime.kind().label() + "   " + runtime.version() + System.lineSeparator()
+                    + runtime.backend() + "  ·  " + runtime.state());
+                card.setPadding(new Insets(16));
+                card.getStyleClass().add("ai-manager-primary-tab");
+                selected(card, runtime.equals(runtimeTable.getSelectionModel().getSelectedItem()));
+                runtimeCards.getChildren().add(card);
+            }
+        }
+
+        private void updateStates() {
+            if (closed || getScene() == null || !isVisible() || (page != Page.MINE && page != Page.COMPARE)) {
+                return;
+            }
+            List<String> next = installedModels.stream().map(LocalModelManagerPane.this::runtimeState).toList();
+            if (!next.equals(states)) {
+                states = next;
+                installedTable.refresh();
+                drawGallery();
+                if (page == Page.COMPARE) {
+                    compare();
+                }
+            }
+        }
+
+        private void reload() {
+            sizes.clear();
+            drawGallery();
+            inspect(installedTable.getSelectionModel().getSelectedItem());
+            if (page == Page.COMPARE) {
+                compare();
+            }
+            int request = ++generation;
+            List<InstalledModel> snapshot = List.copyOf(installedModels);
+            if (snapshot.isEmpty()) {
+                return;
+            }
+            CompletableFuture.supplyAsync(() -> {
+                Map<InstalledModel, Long> result = new LinkedHashMap<>();
+                for (InstalledModel model : snapshot) {
+                    try {
+                        if (model.isMlx()) {
+                            try (var files = Files.list(model.mlx().getModelDirectory())) {
+                                result.put(model, files.filter(Files::isRegularFile).mapToLong(f -> f.toFile().length()).sum());
+                            }
+                        } else {
+                            result.put(model, Files.size(model.llama().getModelPath()));
+                        }
+                    } catch (IOException | RuntimeException ignored) {
+                        // An external file may have moved. Its size remains unknown.
+                    }
+                }
+                return result;
+            }).thenAccept(result -> Platform.runLater(() -> {
+                if (!closed && request == generation) {
+                    sizes.putAll(result);
+                    drawGallery();
+                    if (page == Page.COMPARE) {
+                        compare();
+                    }
+                }
+            }));
+        }
+
+        private String fileSize(InstalledModel model) {
+            long bytes = sizes.getOrDefault(model, 0L);
+            return bytes > 0 ? formatBytes(bytes) : "—";
+        }
+
+        private void choose(InstalledModel model) {
+            if (model.equals(installedTable.getSelectionModel().getSelectedItem())
+                && installedTable.getSelectionModel().getSelectedIndices().size() == 1) {
+                return;
+            }
+            installedTable.getSelectionModel().clearAndSelect(installedModels.indexOf(model));
+        }
+
+        private void drawGallery() {
+            gallery.getChildren().clear();
+            gallery.getColumnConstraints().clear();
+            int cols = gallery.getWidth() > 0 && gallery.getWidth() < 505 ? 1 : 2;
+            for (int c = 0; c < cols; c++) {
+                var column = new javafx.scene.layout.ColumnConstraints();
+                column.setPercentWidth(100.0 / cols);
+                gallery.getColumnConstraints().add(column);
+            }
+            int index = 0;
+            for (InstalledModel item : installedModels) {
+                String state = runtimeState(item);
+                boolean running = switch (state) {
+                    case "READY", "BUSY", "LOADING", "STARTING", "SLEEPING" -> true;
+                    default -> false;
+                };
+                Button title = action(installedDisplayLabel(item, defaultLocalModelId()), item.isMlx() ? "ai" : "server",
+                    () -> choose(item));
+                title.setWrapText(true);
+                title.setMinWidth(0);
+                title.setMaxWidth(Double.MAX_VALUE);
+                title.setAlignment(Pos.CENTER_LEFT);
+                title.setStyle("-fx-font-weight: bold; -fx-font-size: 1.15em; -fx-background-color: transparent;");
+                String icon = item.isMlx() ? "ai" : item.llama().getPurpose() == LlamaModelPurpose.EMBEDDING
+                    ? "group" : "terminal";
+                title.setGraphic(ToolbarIcons.create(icon, title.textFillProperty(), 26));
+                title.setTooltip(new Tooltip(item.fileName()));
+                Label detail = new Label(fileSize(item) + "  ·  " + format(item) + "  ·  " + backendCell(item));
+                detail.setWrapText(true);
+                Label badge = new Label(switch (state) {
+                    case "READY" -> I18n.get("ai.agent.collapsed.running");
+                    case "STOPPED" -> modelText("runtime.state.ready");
+                    default -> state;
+                });
+                badge.setGraphic(ToolbarIcons.create(running ? "check" : "clock", badge.textFillProperty(), 15));
+                Button power = action(I18n.get(running ? "ai.agent.run.stop" : "ai.agent.start"),
+                    running ? "sessionProcesses" : "terminal", () -> {
+                        choose(item);
+                        if (running) {
+                            stopSelected();
+                        } else {
+                            startSelected();
+                        }
+                        updateStates();
+                    });
+                VBox tile = new VBox(12, title, detail, row(badge, space(), power));
+                tile.setPadding(new Insets(12));
+                tile.getStyleClass().addAll("kortty-box-border", "local-model-tile");
+                tile.setOnMouseClicked(event -> {
+                    if (event.isStillSincePress()) {
+                        choose(item);
+                    }
+                });
+                selected(tile, item.equals(installedTable.getSelectionModel().getSelectedItem()));
+                gallery.add(tile, index % cols, index / cols);
+                index++;
+            }
+            if (downloadStatusPanel.isVisible() && !cancelDownload.isDisabled()) {
+                Label transfer = new Label();
+                transfer.setWrapText(true);
+                transfer.textProperty().bind(downloadModelDetails.textProperty());
+                ProgressBar progress = new ProgressBar();
+                progress.progressProperty().bind(downloadProgress.progressProperty());
+                progress.setMaxWidth(Double.MAX_VALUE);
+                VBox tile = new VBox(10, transfer, progress, action(text("downloads"), "sftp", () -> show(Page.DOWNLOADS)));
+                tile.setPadding(new Insets(12));
+                tile.getStyleClass().addAll("kortty-box-border", "local-model-tile");
+                gallery.add(tile, index % cols, index / cols);
+                index++;
+            }
+            if (index == 0) {
+                Label empty = heading(modelText("empty"));
+                gallery.add(new VBox(14, empty, action(text("library"), "journal", () -> show(Page.LIBRARY))),
+                    0, 0, cols, 1);
+            }
+        }
+
+        private Spinner<Integer> slider(String label, int min, int max, int value, int range, int step) {
+            Spinner<Integer> input = new Spinner<>(min, max, value, step);
+            input.setPrefWidth(113);
+            input.setEditable(true);
+            javafx.scene.control.Slider slider = new javafx.scene.control.Slider(min, Math.max(value, range), value);
+            slider.setAccessibleText(label);
+            input.setAccessibleText(label);
+            slider.setBlockIncrement(step);
+            slider.valueProperty().addListener((o, old, updated) -> {
+                int next = (int) Math.round(updated.doubleValue() / step) * step;
+                if (next != input.getValue()) {
+                    input.getValueFactory().setValue(next);
+                }
+            });
+            input.valueProperty().addListener((o, old, next) -> {
+                slider.setMax(Math.max(range, next));
+                slider.setValue(next);
+            });
+            Label caption = new Label(label);
+            caption.setWrapText(true);
+            HBox.setHgrow(caption, Priority.ALWAYS);
+            inspector.getChildren().addAll(row(caption, space(), input), slider);
+            return input;
+        }
+
+        private void inspect(InstalledModel item) {
+            inspector.getChildren().clear();
+            FlowPane tools = new FlowPane(8, 8,
+                action(modelText("import"), "sftp", LocalModelManagerPane.this::importGguf),
+                action(I18n.get("ai.manager.refresh"), "clock", LocalModelManagerPane.this::refresh));
+            if (item == null) {
+                inspector.getChildren().add(tools);
+                return;
+            }
+            Label metadata = new Label(format(item) + "  ·  " + purpose(item));
+            inspector.getChildren().addAll(heading(item.displayName()), metadata, new javafx.scene.control.Separator());
+            Spinner<Integer> context = item.isMlx() ? null : slider(modelText("context"), 512, 2097152,
+                context(item) > 0 ? context(item) : LlamaModel.DEFAULT_CONTEXT_SIZE, 65536, 512);
+            Spinner<Integer> gpu = item.isMlx() ? null : slider(modelText("gpuLayers"), -1, 10000,
+                item.llama().getGpuLayers(), 128, 1);
+            Spinner<Integer> idle = slider(modelText("unloadAfter") + " (" + modelText("minuteUnit")
+                + ", 0 = " + modelText("never") + ")", 0, 1440, item.idleTimeoutMinutes(), 60, 1);
+            Button save = action(I18n.get("settings.save"), "check", () -> {
+                try {
+                    idle.commitValue();
+                    if (item.isMlx()) {
+                        MlxModel m = item.mlx();
+                        saveMlx(m, new MlxModel(m.getId(), m.getDisplayName(), m.getModelDirectory(),
+                            m.getContextSize(), idle.getValue(), m.getQuantizationLabel()));
+                    } else {
+                        context.commitValue();
+                        gpu.commitValue();
+                        LlamaModel m = item.llama();
+                        saveLlama(item, new LlamaModel(m.getId(), m.getDisplayName(), m.getModelPath(),
+                            m.getServerExecutable(), m.getBackend(), m.getPurpose(), context.getValue(),
+                            m.getThreadCount(), gpu.getValue(), idle.getValue()));
+                    }
+                } catch (IllegalArgumentException error) {
+                    status.setText(message(error));
+                }
+            });
+            Button more = action(modelText("configure"), "gear", LocalModelManagerPane.this::configureSelected);
+            Button star = action(modelText(isDefaultModel(item) ? "clearDefault" : "setDefault"), "star", () -> {
+                if (isDefaultModel(item)) {
+                    clearDefaultModel();
+                } else {
+                    markSelectedAsDefault();
+                }
+            });
+            inspector.getChildren().addAll(new FlowPane(8, 8, more, save, star), new javafx.scene.control.Separator(), tools);
+        }
+
+        private void compare() {
+            comparison.getChildren().clear();
+            var selection = installedTable.getSelectionModel().getSelectedItems();
+            List<InstalledModel> models = List.copyOf(selection.size() > 1 ? selection : installedModels);
+            if (models.isEmpty()) {
+                comparison.getChildren().add(new Label(modelText("empty")));
+                return;
+            }
+            GridPane grid = new GridPane();
+            grid.setHgap(20);
+            grid.setVgap(16);
+            Map<String, Function<InstalledModel, String>> rows = new LinkedHashMap<>();
+            rows.put("state", LocalModelManagerPane.this::runtimeState);
+            rows.put("backend", LocalModelManagerPane.this::backendCell);
+            rows.put("format", LocalModelManagerPane::format);
+            rows.put("size", this::fileSize);
+            rows.put("hardware", item -> {
+                long bytes = sizes.getOrDefault(item, 0L);
+                return bytes <= 0 ? "—" : "RAM ≈ " + formatBytes(HuggingFaceHardwareEstimator
+                    .estimate(bytes, detectedMemory()).estimatedWorkingSetBytes());
+            });
+            rows.put("context", item -> String.valueOf(context(item)));
+            rows.put("purpose", LocalModelManagerPane::purpose);
+            rows.put("idle", item -> item.idleTimeoutMinutes() == 0 ? modelText("never")
+                : I18n.get("ai.local.models.minutes", item.idleTimeoutMinutes()));
+            int col = 1;
+            for (InstalledModel item : models) {
+                Button name = action(item.displayName(), "server", () -> {
+                    choose(item);
+                    switchList(false);
+                    show(Page.MINE);
+                });
+                name.setTooltip(new Tooltip(item.fileName()));
+                name.setMinWidth(165);
+                name.setMaxWidth(230);
+                name.setWrapText(true);
+                grid.add(name, col++, 0);
+            }
+            int line = 1;
+            for (var entry : rows.entrySet()) {
+                List<String> values = models.stream().map(entry.getValue()).toList();
+                if (differences.isSelected() && values.stream().distinct().count() == 1) {
+                    continue;
+                }
+                grid.add(sectionTitle(modelText("column." + entry.getKey())), 0, line);
+                for (int i = 0; i < values.size(); i++) {
+                    grid.add(new Label(values.get(i)), i + 1, line);
+                }
+                line++;
+            }
+            col = 1;
+            for (InstalledModel item : models) {
+                Button star = action(modelText("setDefault"), "star", () -> persistDefaultLocalModelId(item.id()));
+                star.setDisable(isDefaultModel(item));
+                grid.add(star, col++, line);
+            }
+            var scroll = new javafx.scene.control.ScrollPane(grid);
+            scroll.setFitToHeight(true);
+            scroll.setMinHeight(Region.USE_PREF_SIZE);
+            comparison.getChildren().add(scroll);
+        }
+
+        private void transfers() {
+            int count = waiting.size() + (cancelDownload.isDisabled() ? 0 : 1);
+            navigation.get(Page.DOWNLOADS).setText(text("downloads") + (count > 0 ? " (" + count + ")" : ""));
+            visible(speedHistory, downloadStatusPanel.isVisible());
+            queue.getChildren().clear();
+            if (count == 0 && !downloadStatusPanel.isVisible()) {
+                queue.getChildren().add(action(text("library"), "journal", () -> show(Page.LIBRARY)));
+            }
+            if (!waiting.isEmpty()) {
+                queue.getChildren().add(sectionTitle(text("queue")));
+            }
+            for (Transfer transfer : waiting) {
+                Label name = new Label(transfer.model().id() + "  ·  " + transfer.quantization());
+                name.setWrapText(true);
+                Button first = action(text("first"), "flag", () -> {
+                    waiting.remove(transfer);
+                    waiting.addFirst(transfer);
+                    transfers();
+                });
+                first.setDisable(transfer == waiting.getFirst());
+                Button remove = action(modelText("cancel"), "tab", () -> {
+                    waiting.remove(transfer);
+                    transfers();
+                });
+                queue.getChildren().add(row(name, space(), first, remove));
+            }
+            drawGallery();
+        }
+    }
+
     private String runtimeState(InstalledModel model) {
         if (model.isMlx()) {
             return MlxRuntimeManager.getDefault().status(model.id())
@@ -2868,6 +3526,8 @@ final class LocalModelManagerPane extends VBox {
 
     void close() {
         closed = true;
+        workspace.close();
+        waiting.clear();
         hubSearchGeneration++;
         HuggingFaceDownloadTask download = activeDownload;
         if (download != null) {

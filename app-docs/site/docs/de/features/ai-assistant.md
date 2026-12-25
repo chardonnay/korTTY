@@ -287,13 +287,18 @@ $$a^2 + b^2 = c^2$$
 
 Öffnen Sie **KI > KI-Manager** oder drücken Sie ++Ctrl+Shift+Y++ (++Cmd+Shift+Y++ unter macOS).
 
-![KI-Manager with Local Models selected and persistently underlined](../assets/screenshots/ai/local-models.png)
+![KI-Manager overview with profile roles and the selected token budget](../assets/screenshots/ai/ai-manager-overview.png)
 
 Der KI-Manager ist ein modales Fenster: Sie können es geöffnet lassen, während Sie im Hauptfenster weiterarbeiten. Durch erneutes Aufrufen von **KI-Manager** wird derselbe Manager für dieses Hauptfenster wiederhergestellt und fokussiert, anstatt ein Duplikat zu öffnen. Der aktive primäre Abschnitt bleibt durch eine fette Akzentunterstreichung gekennzeichnet, nachdem der Fokus auf die Steuerelemente des Abschnitts verschoben wurde.
 
-Der Manager kombiniert Profil, lokale Inferenz, Abruf und Skill-Management:
+Wählen Sie oben ein Profil aus. Der Stern kennzeichnet das Standardprofil. Unter **Profile** bearbeiten Sie die Auswahl. Mit **+** erstellen Sie ein Profil. **Kontext** öffnet die weiteren Einstellungen.
 
-* **Profiles** - Create, edit, test, save, and remove AI profiles. The profile list shows the current quota/usage status for each profile. The editor keeps **Profile name** and **Use as default profile** at the top and groups the fields into four sections: **Connection**, **Model & capabilities**, **Limits & timeouts** and **Budget & usage**. The Connection and Model sections show only the rows of the selected connection mode (the URL and key rows for **HTTP API**, the CLI rows for **Local CLI**, a note for the integrated runtimes). **Setup wizard**, **Add** and **Refresh** act on the list and sit above it; **Test AI Connection**, **Delete** and **Save** act on the selected profile and sit under the editor.
+* Die **Übersicht** zeigt das Token-Budget des gewählten Profils. Mit **Budget anpassen** bearbeiten Sie es. Wählen Sie hier oder unter **Rollen** das Standardprofil und speichern Sie die Rollenzuweisungen.
+* **Rollen** zeigt Modell und Verbindung für Text, Coding, KI-Agent und Journal. Ohne eigene Zuweisung verwendet der Agent das Coding-Profil und danach das Standardprofil.
+* Der **Vergleich** zeigt die Profile nebeneinander. Aktivieren Sie **Nur Unterschiede**, um gleiche Zeilen auszublenden.
+* Der **Anfrageweg** zeigt Profil und Modell für eine Aufgabe an, ohne eine Anfrage zu senden. Wählen Sie eine Verbindung mit eigenem Profil, um deren Vorgabe zu prüfen. Das Journal verwendet seine eigene Rolle oder das Standardprofil.
+* In der **Diagnose** bearbeiten Sie die Verbindung und testen ungespeicherte Änderungen. **KI-Verbindung testen** führt einen echten Test durch und zeigt das Ergebnis an.
+* **Profile** – Erstellen, bearbeiten, testen, speichern und entfernen Sie KI-Profile. Zeigen Sie mit der Maus auf ein Profil, um den Token-Verbrauch zu sehen. Oben im Editor stehen **Profilname** und **Als Standardprofil verwenden**. Darunter finden Sie **Verbindung**, **Modell & Fähigkeiten**, **Grenzen & Zeitlimits** und **Budget & Nutzung**. Je nach Verbindung sehen Sie URL und Schlüssel für die HTTP-API, CLI-Felder oder einen Hinweis für integrierte Laufzeiten. **KI-Verbindung testen** zeigt das Ergebnis unter dem Profilnamen in Grün oder die Fehlermeldung in Rot. Über dem Editor finden Sie den Einrichtungsassistenten, **Hinzufügen** und **Aktualisieren**. Unter dem Editor können Sie das gewählte Profil testen, löschen oder speichern.
 * **Lokale Modelle** – Hugging Face durchsuchen, GGUF-Dateien importieren/herunterladen/konfigurieren, den Funktionstest nach der Installation ausführen und mehrere llama.cpp-Sidecars starten oder stoppen.
 * **Wissensspeicher** – Erstellen Sie lokale HNSW-Speicher, fügen Sie überprüfte Dateien oder rekursive Ordner hinzu, synchronisieren Sie Quellen und führen Sie eine Testsuche durch.
 * **KI-Skills** – Verwalten Sie die Skill-Bibliothek, die unter [KI-Skills](#ki-skills) beschrieben wird, sowie deren [Statistiken](../reference/settings/ai-skills.md#skill-statistik).

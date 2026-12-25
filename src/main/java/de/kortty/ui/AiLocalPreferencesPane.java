@@ -203,16 +203,38 @@ final class AiLocalPreferencesPane extends VBox {
             runtimeBackend.getValue(), huggingFaceToken.getText(), clearHuggingFaceToken.isSelected());
     }
 
+    private List<ComboBox<ProfileChoice>> roles() {
+        return List.of(textProfile, codingProfile, agentProfile, journalProfile);
+    }
+
+    String roleId(int index) {
+        return selectedId(roles().get(index));
+    }
+
+    void assignRole(int index, String id) {
+        select(roles().get(index), id);
+    }
+
+    // The dashboard saves only role assignments, leaving pending runtime and vault edits alone.
+    void applyRoles(GlobalSettings settings) {
+        settings.setTextAiProfileId(selectedId(textProfile));
+        settings.setCodingAiProfileId(selectedId(codingProfile));
+        settings.setTerminalAgentAiProfileId(selectedId(agentProfile));
+        settings.setSessionJournalAiProfileId(selectedId(journalProfile));
+    }
+
+    void markRolesSaved() {
+        savedState = new FormState(roleId(0), roleId(1), roleId(2), roleId(3), savedState.embedding(),
+            savedState.policy(), savedState.backend(), savedState.token(), savedState.clearToken());
+    }
+
     private void save() {
         GlobalSettings settings = settings();
         if (settings == null) {
             status.setText(I18n.get("ai.local.preferences.save.failed"));
             return;
         }
-        settings.setTextAiProfileId(selectedId(textProfile));
-        settings.setCodingAiProfileId(selectedId(codingProfile));
-        settings.setTerminalAgentAiProfileId(selectedId(agentProfile));
-        settings.setSessionJournalAiProfileId(selectedId(journalProfile));
+        applyRoles(settings);
         settings.setRagEmbeddingModelId(trimToNull(embeddingModelId.getText()));
         settings.setLlamaRuntimeUpdatePolicy(updatePolicy.getValue());
         settings.setPreferredLlamaRuntimeBackend(runtimeBackend.getValue());

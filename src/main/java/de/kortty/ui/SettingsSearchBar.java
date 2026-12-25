@@ -72,6 +72,11 @@ final class SettingsSearchBar {
     }
 
     private final TabPane tabPane;
+    private java.util.function.Supplier<List<SettingsSearchMatcher.Candidate<Target>>> shortcuts = List::of;
+
+    void setShortcuts(java.util.function.Supplier<List<SettingsSearchMatcher.Candidate<Target>>> shortcuts) {
+        this.shortcuts = shortcuts;
+    }
     private final TextField field = new TextField();
     private final Button clearButton = new Button("✕");
     private final StackPane fieldBox;
@@ -224,6 +229,7 @@ final class SettingsSearchBar {
     /** Every searchable text on every page, in tab and row order. */
     List<SettingsSearchMatcher.Candidate<Target>> candidates() {
         List<SettingsSearchMatcher.Candidate<Target>> candidates = new ArrayList<>();
+        candidates.addAll(shortcuts.get());
         for (Tab tab : tabPane.getTabs()) {
             String title = tab.getText();
             // The keywords stand in for the page's detail text, so a page not built yet is still found by them.
@@ -405,7 +411,9 @@ final class SettingsSearchBar {
         clearHighlight();
         tabPane.getSelectionModel().select(target.section());
         for (Object step : target.path()) {
-            if (step instanceof Tab nested && nested.getTabPane() != null) {
+            if (step instanceof Runnable action) {
+                action.run();
+            } else if (step instanceof Tab nested && nested.getTabPane() != null) {
                 nested.getTabPane().getSelectionModel().select(nested);
             } else if (step instanceof TitledPane titled) {
                 titled.setExpanded(true);

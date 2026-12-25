@@ -4,7 +4,10 @@ import de.kortty.ai.huggingface.HuggingFaceDownloadProgress;
 import de.kortty.ai.huggingface.HuggingFaceModel;
 import de.kortty.ai.huggingface.HuggingFaceModelFile;
 import de.kortty.core.LanguageManager;
+import de.kortty.model.AiProfile;
+import de.kortty.model.AiTokenLimitUnit;
 import de.kortty.model.GlobalSettings;
+import javafx.scene.control.Label;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
@@ -102,8 +105,10 @@ public final class AiManagerNavigationSmoke {
             check(navigationNode instanceof TabPane,
                 "AI Manager primary navigation style class is missing");
             TabPane navigation = (TabPane) navigationNode;
-            check(navigation.getTabs().size() == 8,
-                "expected eight primary AI Manager tabs, got " + navigation.getTabs().size());
+            check(navigation.getTabs().stream().filter(t -> t.getStyleClass().contains("ai-manager-primary-tab")).count() == 7,
+                "expected seven primary AI Manager tabs, got " + navigation.getTabs().size());
+
+            checkWorkspace(dialog, navigation);
 
             Tab localModels = navigation.getTabs().stream()
                 .filter(tab -> I18n.get("ai.local.models.tab").equals(tab.getText()))
@@ -113,6 +118,8 @@ public final class AiManagerNavigationSmoke {
             navigation.getSelectionModel().select(localModels);
 
             LocalModelManagerPane modelsPane = field(dialog, "localModelManagerPane");
+            checkModelWorkspace(dialogPane, modelsPane);
+            modelsPane.selectPage(LocalModelManagerPane.Page.LIBRARY);
             TextField searchField = field(modelsPane, "hubQuery");
             configureDownloadDemo(modelsPane);
 
@@ -138,7 +145,7 @@ public final class AiManagerNavigationSmoke {
                     check(bottomBorderWidth(headerAfterFocusMove) >= 2.0,
                         "selected tab lost its visible bottom marker after focus moved");
                     snapshot(dialogPane, "ai-manager-navigation.png");
-                    snapshot(modelsPane, "local-model-download-status.png");
+                    snapshot(localModels.getContent(), "local-model-download-status.png");
                     checkLocalModelsScrolling(stage, finalDialog, localModels, modelsPane, failure, done);
                 } catch (Throwable error) {
                     failure.compareAndSet(null, stack(error));
@@ -156,10 +163,37 @@ public final class AiManagerNavigationSmoke {
         }
     }
 
+    private static void checkModelWorkspace(DialogPane dialog, LocalModelManagerPane pane) throws Exception {
+        LocalModelsTabScreenshotGenerator.fillInstalled(pane);
+        dialog.applyCss();
+        dialog.layout();
+        check(pane.lookupAll(".local-model-tile").size() == 3, "Missing model tiles");
+        var workspace = field(pane, "workspace");
+        javafx.scene.control.Button list = field(workspace, "listButton");
+        javafx.scene.control.Button cards = field(workspace, "tilesButton");
+        javafx.scene.control.TableView<?> table = field(pane, "installedTable");
+        list.fire();
+        table.getSelectionModel().selectIndices(0, 1);
+        pane.selectPage(LocalModelManagerPane.Page.COMPARE);
+        dialog.applyCss();
+        dialog.layout();
+        javafx.scene.layout.VBox comparison = field(workspace, "comparison");
+        check(!comparison.getChildren().isEmpty(), "Compare did not render");
+        check(table.getSelectionModel().getSelectedIndices().size() == 2, "Lost model selection");
+        pane.selectPage(LocalModelManagerPane.Page.MINE);
+        cards.fire();
+        check(table.getSelectionModel().getSelectedIndex() == 1, "Gallery lost the last selected model");
+        pane.selectPage(LocalModelManagerPane.Page.RUNTIMES);
+        javafx.scene.layout.FlowPane runtimes = field(workspace, "runtimeCards");
+        check(!runtimes.getChildren().isEmpty(), "Missing runtime cards");
+        pane.selectPage(LocalModelManagerPane.Page.DOWNLOADS);
+    }
+
     private static void checkLocalModelsScrolling(Stage stage, AiManagerDialog dialog, Tab tab,
                                                   LocalModelManagerPane modelsPane,
                                                   AtomicReference<String> failure, CountDownLatch done) throws Exception {
-        ScrollPane scroll = (ScrollPane) tab.getContent();
+        javafx.scene.layout.BorderPane browser = (javafx.scene.layout.BorderPane) tab.getContent();
+        ScrollPane scroll = (ScrollPane) browser.getCenter();
         Node cancelDownload = field(modelsPane, "cancelDownload");
         check(scroll.getViewportBounds().getHeight() + 1 >= modelsPane.getHeight(),
             "Local Models needs scrolling in a " + stage.getHeight() + "px window: "
@@ -174,11 +208,10 @@ public final class AiManagerNavigationSmoke {
                 scroll.setVvalue(scroll.getVmin());
                 cancelDownload.requestFocus();
                 dialog.getDialogPane().layout();
-                check(scroll.getScene().getFocusOwner() == cancelDownload && scroll.getVvalue() > scroll.getVmin(),
-                    "Keyboard focus did not scroll to the download controls");
+                check(scroll.getScene().getFocusOwner() == cancelDownload && scroll.getVvalue() == scroll.getVmin(),
+                    "Pinned download controls should take focus without scrolling");
                 Bounds button = cancelDownload.localToScene(cancelDownload.getLayoutBounds());
-                Node viewport = scroll.lookup(".viewport");
-                Bounds visible = viewport.localToScene(viewport.getLayoutBounds());
+                Bounds visible = browser.localToScene(browser.getLayoutBounds());
                 check(button.getMaxY() <= visible.getMaxY() + 1,
                     "Cancel Download is clipped below the viewport after scrolling");
             } catch (Throwable error) {
@@ -201,6 +234,69 @@ public final class AiManagerNavigationSmoke {
         }
         throw new IllegalStateException("selected primary tab header not found; headers="
             + navigation.lookupAll(".ai-manager-primary-tab"));
+    }
+
+    private static void checkWorkspace(AiManagerDialog dialog, TabPane navigation) throws Exception {
+        Tab overview = navigation.getSelectionModel().getSelectedItem();
+        check(overview.getText().equals(I18n.get("ai.manager.workspace.overview")), "Overview must open first");
+        AiProfile workstation = new AiProfile();
+        workstation.setId("local");
+        workstation.setName("Workstation");
+        workstation.setModel("Qwen3 8B");
+        workstation.setTokenLimitAmount(1000L);
+        workstation.setTokenLimitUnit(AiTokenLimitUnit.THOUSANDS);
+        workstation.setUsedTotalTokens(680000L);
+        AiProfile coding = new AiProfile();
+        coding.setId("code");
+        coding.setName("Code");
+        coding.setModel("Qwen3 Coder");
+        ComboBox<AiProfile> list = field(dialog, "profileSelector");
+        list.getItems().setAll(workstation, coding);
+        AiLocalPreferencesPane prefs = field(dialog, "localPreferencesPane");
+        prefs.refresh(list.getItems());
+        prefs.assignRole(1, coding.getId());
+        list.getSelectionModel().select(workstation);
+        DialogPane pane = dialog.getDialogPane();
+        pane.applyCss();
+        pane.layout();
+        check(overview.getContent().lookupAll(".label").stream()
+            .filter(node -> node instanceof Label l && "Qwen3 Coder".equals(l.getText())).count() == 2,
+            "The agent must inherit the coding profile");
+        check(overview.getContent().lookupAll(".label").stream()
+            .anyMatch(node -> node instanceof Label l && "68 %".equals(l.getText())), "Wrong selected budget");
+        snapshot(pane, "ai-manager-overview.png");
+        check(list.getScene() == pane.getScene() && list.isVisible(), "Missing profile selector in header");
+        list.show();
+        check(list.isShowing(), "Profile picker did not open");
+        list.hide();
+        javafx.scene.control.MenuButton context =
+            (javafx.scene.control.MenuButton) pane.lookup("#ai-manager-context");
+        check(context != null && context.getItems().size() == 7, "Missing context pages");
+        context.getItems().getLast().fire();
+        check(navigation.getSelectionModel().getSelectedItem() == navigation.getTabs().getLast(),
+            "Context menu did not open Local AI");
+        check(list.getValue() == workstation, "Context navigation changed the profile");
+        navigation.getSelectionModel().select(overview);
+        for (int index : new int[] {2, 3, 5, 6}) {
+            navigation.getSelectionModel().select(index);
+            pane.applyCss();
+            pane.layout();
+            check(navigation.getSelectionModel().getSelectedItem().getContent() != null, "Missing view " + index);
+        }
+        SettingsSearchBar search = dialog.aiManagerSearch();
+        var match = search.search("timeout").stream()
+            .filter(hit -> hit.candidate().label().endsWith("Code")).findFirst().orElseThrow();
+        search.field().setText("timeout");
+        search.results().getSelectionModel().select(search.results().getItems().stream()
+            .filter(hit -> hit.candidate().label().endsWith("Code")).findFirst().orElseThrow());
+        check(pane.lookup("#ai-timeout-quick-edit").isVisible(), "Missing timeout editor");
+        search.choose(match);
+        search.field().clear();
+        check(list.getSelectionModel().getSelectedItem() == coding, "Search opened the wrong profile");
+        TabPane sections = field(dialog, "profileSections");
+        check(sections.getSelectionModel().getSelectedIndex() == 2, "Search missed Limits");
+        Node connection = field(dialog, "connectionGrid");
+        check(connection.getParent() == field(dialog, "connectionSlot"), "Diagnostics did not return the connection form");
     }
 
     private static double bottomBorderWidth(Region region) {

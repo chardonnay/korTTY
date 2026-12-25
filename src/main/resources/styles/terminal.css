@@ -43,6 +43,12 @@
  * while Modena is the user-agent stylesheet, and during a live switch away from an AtlantaFX
  * design it resolved to a String and logged a CssStyleHelper ClassCastException.
  */
+.local-model-tile:selected { -fx-border-color: #0093ff; }
+
+.ai-budget-arc {
+    -fx-stroke: #0093ff;
+}
+
 .ai-manager-primary-tab:selected {
     -fx-border-color: #0093ff;
     -fx-border-width: 0 0 3 0;

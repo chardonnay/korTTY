@@ -8,7 +8,6 @@ import de.kortty.model.GlobalSettings;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ListView;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -51,11 +50,11 @@ public final class AiManagerModelComboSmoke {
                 local.setModelSelectionMode(AiModelSelectionMode.AUTO);
 
                 ObservableList<AiProfile> profiles = get(dialog, "profiles");
-                ListView<AiProfile> profileListView = get(dialog, "profileListView");
+                ComboBox<AiProfile> profileSelector = get(dialog, "profileSelector");
                 ComboBox<String> modelCombo = get(dialog, "modelCombo");
 
                 profiles.add(local);
-                profileListView.getSelectionModel().select(local);
+                profileSelector.getSelectionModel().select(local);
 
                 // Simulate the live result arriving from the model-list endpoint.
                 invoke(dialog, "preserveModelItems", new Class<?>[] {List.class}, List.of(LIVE_MODEL));

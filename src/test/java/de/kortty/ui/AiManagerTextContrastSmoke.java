@@ -14,7 +14,7 @@ import javafx.scene.SnapshotParameters;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
+import javafx.scene.control.ComboBox;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
@@ -96,9 +96,8 @@ public final class AiManagerTextContrastSmoke {
                 profile("AI Profile", 2_800_000L, 20_000L),
                 profile("Research budget", 8_200_000L, 10_000L),
                 profile("Nightly agent", 9_600_000L, 10_000L));
-            ListView<AiProfile> profileList = (ListView<AiProfile>) field(dialog, "profileListView");
+            ComboBox<AiProfile> profileList = (ComboBox<AiProfile>) field(dialog, "profileSelector");
             profileList.getSelectionModel().selectFirst();
-            profileList.refresh();
 
             dialogPane.applyCss();
             dialogPane.layout();

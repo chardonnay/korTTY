@@ -6,6 +6,12 @@
  */
 
 /* The AI Manager's primary section stays identifiable after focus moves into its content. */
+.local-model-tile:selected { -fx-border-color: -color-accent-emphasis; }
+
+.ai-budget-arc {
+    -fx-stroke: -color-accent-emphasis;
+}
+
 .ai-manager-primary-tab:selected {
     -fx-border-color: -color-accent-emphasis;
     -fx-border-width: 0 0 3 0;

@@ -172,7 +172,7 @@ public final class AiManagerSearchSmoke {
         check(!fx(() -> LazyTabContent.isPending(localModels)), "the chosen page is built on its selection");
 
         // "Zeitlimit": a limit option inside the Profiles tab, possibly under a nested section tab.
-        query(search, scene, "Zeitlimit");
+        query(search, scene, "en".equals(lang) ? "timeout" : "Zeitlimit");
         List<SettingsSearchMatcher.Match<SettingsSearchBar.Target>> limits = results(search);
         printHits("Zeitlimit", limits);
         SettingsSearchMatcher.Match<SettingsSearchBar.Target> limit = limits.stream()
