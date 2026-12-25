@@ -12,6 +12,21 @@ import static com.google.common.truth.Truth.assertThat;
 
 public class IconToolbarSettingsTest {
     @Test
+    void sectionWidthsSurviveCopyAndXmlReload() throws Exception {
+        var settings = new GlobalSettings();
+        var layout = settings.getIconToolbar();
+        assertThat(layout.sectionWidth(Section.TOOLS)).isEqualTo(0);
+        layout.setSectionWidth(Section.TOOLS, 430);
+        layout.setSectionWidth(Section.SETTINGS, 185);
+        settings.setIconToolbar(layout);
+        layout.setSectionWidth(Section.TOOLS, 0);
+        var restored = roundTrip(settings).getIconToolbar();
+        assertThat(restored.sectionWidth(Section.TOOLS)).isEqualTo(430);
+        assertThat(restored.sectionWidth(Section.SETTINGS)).isEqualTo(185);
+        assertThat(restored.sectionWidth(Section.TERMINAL)).isEqualTo(0);
+    }
+
+    @Test
     void defaultLayoutMatchesApprovedGroupsAndOrder() {
         var entries = IconToolbarSettings.defaults(false).entries();
         assertThat(entries.stream().map(Entry::target).toList()).containsExactly(

@@ -600,6 +600,17 @@ public class GlobalSettings {
     @XmlElement
     private boolean appDesignAnimationsEnabled = true; // Subtle design animations (glow pulse / blink); doubles as reduce-motion switch
 
+    @XmlElement
+    private String settingsFavorites = "appDesign,cursorBlink,scrollbackLines,autoBackupInterval";
+
+    @XmlElement
+    private String settingsLastView;
+
+    public String getSettingsFavorites() { return settingsFavorites; }
+    public void setSettingsFavorites(String favorites) { settingsFavorites = favorites; }
+    public String getSettingsLastView() { return settingsLastView; }
+    public void setSettingsLastView(String view) { settingsLastView = view; }
+
     /**
      * UI chrome font size in percent (menus, dialogs, labels). Boxed so a settings file written
      * before this setting existed deserializes to null and falls back to the default.

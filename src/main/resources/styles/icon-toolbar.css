@@ -8,8 +8,17 @@
     -fx-border-color: transparent transparent -toolbar-hover transparent;
 }
 .icon-toolbar .toolbar-heading { -fx-text-fill: -toolbar-foreground; -fx-opacity: 0.8; -fx-font-size: 0.85em; }
-.icon-toolbar .toolbar-task-group { -fx-padding: 0 8 0 0; -fx-border-color: transparent -toolbar-hover transparent transparent; }
-.icon-toolbar .toolbar-task-group > .toolbar-heading { -fx-padding: 0 0 0 8; }
+.icon-toolbar .toolbar-width-grip {
+    -fx-background-color: -toolbar-foreground;
+    -fx-background-insets: 4 5;
+    -fx-background-radius: 2;
+    -fx-opacity: 0.3;
+}
+.icon-toolbar .toolbar-width-grip:hover, .icon-toolbar .toolbar-width-grip:pressed {
+    -fx-background-insets: 2 4;
+    -fx-opacity: 0.95;
+}
+.icon-toolbar .toolbar-task-group .toolbar-heading { -fx-padding: 0 0 0 8; }
 .icon-toolbar .tool-bar { -fx-background-color: transparent; -fx-padding: 0; -fx-spacing: 6; }
 .icon-toolbar .toolbar-action {
     -fx-background-color: transparent;

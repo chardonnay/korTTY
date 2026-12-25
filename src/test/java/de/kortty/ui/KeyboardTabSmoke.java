@@ -95,8 +95,11 @@ public final class KeyboardTabSmoke {
         tabs.getSelectionModel().select(keyboardTab);
         Node content = LazyTabContent.ensureContent(keyboardTab);
         KeyboardSettingsPage page = (KeyboardSettingsPage) field(dialog, "keyboardPage");
-        check(page != null && content == page.node(), "the page is built on selection");
-        TextField recorder = (TextField) content.lookup("#" + KeyboardSettingsPage.RECORDER_ID);
+        check(page != null && content instanceof SettingsForm form
+            && form.getChildren().getFirst() instanceof javafx.scene.control.TitledPane section
+            && section.getContent() == page.node() && section.getGraphic() == page.badge(),
+            "the editor and conflict badge are mounted together on selection");
+        TextField recorder = (TextField) page.node().lookup("#" + KeyboardSettingsPage.RECORDER_ID);
         Label badge = (Label) page.badge();
         check(!badge.isVisible(), "no badge without a conflict");
 
@@ -123,6 +126,10 @@ public final class KeyboardTabSmoke {
         check(!page.canSave(), "a shared chord blocks saving");
         check(badge.isVisible() && "1".equals(badge.getText()), "the badge counts the conflict: " + badge.getText());
 
+        SettingsWorkspace workspace = (SettingsWorkspace) field(dialog, "workspace");
+        workspace.show(SettingsWorkspace.Page.CONFLICTS);
+        check(((Button) workspace.lookup("#settings-view-CONFLICTS")).getText().contains("(1)"),
+            "The workspace counts the same conflict as the keyboard editor");
         tabs.getSelectionModel().select(0);
         Button save = saveButton(dialog);
         save.fireEvent(new ActionEvent());

@@ -6,6 +6,8 @@ title: Keyboard
 
 This tab lets you choose your own shortcuts for korTTY's commands: give a menu command other keys, give a command without a shortcut one, or remove a shortcut you keep pressing by accident. Open via **Configuration → Global Settings → Keyboard**; stored in `~/.kortty/global-settings.xml`.
 
+Open **Conflicts** and choose the action whose shortcut you want to change. Record a different shortcut or remove it in the keyboard editor. Resolve all conflicts before saving.
+
 ![Keyboard settings tab](../../assets/screenshots/settings/keyboard.png)
 
 | Setting | Type | Values | Default | Stored as |

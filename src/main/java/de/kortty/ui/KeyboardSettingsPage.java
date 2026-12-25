@@ -122,7 +122,7 @@ final class KeyboardSettingsPage {
         label.setWrapText(true);
         VBox box = new VBox(label);
         box.setPadding(new Insets(20));
-        return box;
+        return SettingsForm.expanding(KeyboardSettingsModel.HEADER_KEY, box, null);
     }
 
     @NotNull Node node() {
@@ -137,7 +137,7 @@ final class KeyboardSettingsPage {
         return showMacMenuShortcuts.isSelected();
     }
 
-    /** The red count of conflicting chords for the tab header; hidden while there is none. */
+    /** The red count of conflicting chords for the section header; hidden while there is none. */
     @NotNull Node badge() {
         return badge;
     }
@@ -146,7 +146,16 @@ final class KeyboardSettingsPage {
         return model;
     }
 
+    private Runnable refreshListener = () -> {};
+
+    void onRefresh(Runnable listener) { refreshListener = listener; }
+
+    void focusRecorder() { recorder.requestFocus(); }
+
+    int conflictCount() { return model.conflicts().size(); }
+
     /** Whether saving may go ahead: no chord is used by two actions. */
+
     boolean canSave() {
         return model.canSave();
     }
@@ -178,12 +187,9 @@ final class KeyboardSettingsPage {
 
     private void build() {
         root.setId(ROOT_ID);
-        root.setPadding(new Insets(20));
-
-        Label header = new Label(I18n.get(KeyboardSettingsModel.HEADER_KEY));
-        header.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
         Label description = new Label(I18n.get(KeyboardSettingsModel.DESCRIPTION_KEY));
         description.setWrapText(true);
+        description.setMinHeight(Region.USE_PREF_SIZE);
         description.setStyle(HINT_STYLE);
 
         conflictsBanner.setId(CONFLICTS_ID);
@@ -235,9 +241,10 @@ final class KeyboardSettingsPage {
 
         Label info = new Label(I18n.get(INFO_KEY));
         info.setWrapText(true);
+        info.setMinHeight(Region.USE_PREF_SIZE);
         info.setStyle("-fx-font-size: 0.7692em; -fx-text-fill: gray;");
 
-        root.getChildren().addAll(header, description, showMacMenuShortcuts, showTerminalContextMenuShortcuts,
+        root.getChildren().addAll(description, showMacMenuShortcuts, showTerminalContextMenuShortcuts,
             conflictsBanner, unknownNotice, toolbar, table, editor, info);
     }
 
@@ -381,6 +388,7 @@ final class KeyboardSettingsPage {
         badge.setText(Integer.toString(count));
         badge.setAccessibleText(conflicts);
         show(badge, count > 0);
+        refreshListener.run();
         String unknown = model.unknownActionsText();
         unknownNotice.setText(unknown);
         show(unknownNotice, !unknown.isEmpty());

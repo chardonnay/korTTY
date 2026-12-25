@@ -2,6 +2,21 @@
 
 Die Einstellungen von korTTY sind unter **Konfiguration → Globale Einstellungen…** verfügbar. Sie werden in `~/.kortty/global-settings.xml` gespeichert. Diese Referenz dokumentiert **jede** Einstellung, geordnet nach Registerkarten.
 
+Die **Übersicht** verteilt 21 Seiten auf sechs Kacheln. Wählen Sie eine Kachel und wechseln Sie über die Schaltflächen neben dem Gruppenmenü zwischen den Seiten. **Bereiche** öffnet die Live-Vorschau. Wählen Sie über dem Beispiel **Terminal** oder **Snippet-Editor**, um die Vorschau zu wechseln. Darunter öffnet **Terminal-Einstellungen** alle Terminaloptionen neben der Vorschau. Klappen Sie die einzelnen Gruppen auf, um zusammengehörige Optionen zu bearbeiten. Der **Themenbaum** zeigt dieselben Eingabefelder mit den Gruppen auf der linken Seite. **?** öffnet die kontextbezogene Hilfe.
+
+![Global settings overview](../../assets/screenshots/settings/overview.png)
+
+![Live preview](../../assets/screenshots/settings/live-preview.png)
+
+Über den Stern fügen Sie einen **Favoriten** hinzu oder entfernen ihn. Mit dem Pfeil verschieben Sie einen Favoriten nach oben. Die **Liste** filtert Schnellzugriffe nach Seite, Name oder Schlüssel. Wählen Sie eine Seite im Filter und folgen Sie dem Pfeil, um alle Optionen einschließlich der speziellen Editoren zu erreichen. **Nur Abweichungen** vergleicht Werte mit bekannten Standards. Ein Strich bedeutet, dass kein Standard angeboten wird. **Änderungen** vergleicht die Schnellzugriffe mit ihren Werten beim Öffnen des Dialogs. Dort können Sie einzelne Änderungen rückgängig machen. **Konflikte** öffnet betroffene Felder für Tastatur oder Schnellauswahl.
+
+Mit **Strg+F** oder **Cmd+F** durchsuchen Sie alle Seiten. Ein passender Schnellzugriff erscheint zur direkten Bearbeitung über den Treffern. **Speichern** übernimmt auch die Favoriten und die optionale Einstellung **Letzte Ansicht merken**. **Abbrechen** verwirft den Entwurf.
+
+| Einstellung | Typ | Werte | Standard | Gespeichert als |
+| --- | --- | --- | --- | --- |
+| Favoriten | Sterne | Schlüssel der Schnellzugriffe | App-Design, Cursorblinken, Zurückscrollen, automatische Sicherung | `settingsFavorites` |
+| Letzte Ansicht merken | Schalter | Übersicht, Bereiche, Favoriten, Themenbaum, Liste | Aus | `settingsLastView` |
+
 Auf jeder Registerkartenseite werden die Einstellungen als Tabelle aufgeführt:
 
 | Spalte | Bedeutung |
@@ -18,7 +33,7 @@ Das [Symbolleiste](../../getting-started/main-window.md#anpassung-der-symbolleis
 
 Die Suchzeile oben im Einstellungsfenster durchsucht alle Tabs auf einmal: die Beschriftungen, Kontrollkästchen, Schaltflächen und Abschnittsüberschriften, einschließlich Tabs, die Sie noch nicht geöffnet haben. Geben Sie mindestens zwei Zeichen ein, und die passenden Einstellungen werden unter dem Feld aufgelistet, jeweils mit dem Tab, auf dem sie sich befinden; ein ganzer Tab wird als **Seite** aufgelistet, wenn sein Name übereinstimmt. Groß-/Kleinschreibung, Akzente und Umlautschreibungen sind egal (`schriftgroesse` findet **Schriftgröße**), und jedes Wort muss übereinstimmen, daher findet `terminal scroll` **Zurückscrollen** auf dem Terminal-Tab. Einstellungen, die im aktuellen Zustand ausgeblendet sind, wie z. B. Felder eines anderen KI-Verbindungsmodus, werden nicht angeboten.
 
-Klicken Sie auf ein Ergebnis oder wählen Sie es mit ++up++ / ++down++ aus und drücken Sie ++enter++: Der Dialog wechselt zu diesem Tab, scrollt die Einstellung in den sichtbaren Bereich, hebt sie zusammen mit den Bedienelementen in ihrer Zeile farblich hervor und setzt den Tastaturfokus auf ihr Bedienelement, sodass Sie es sofort ändern können. Die Hervorhebung verblasst nach wenigen Sekunden oder wenn Sie erneut suchen. Das **✕** am rechten Ende der Suchzeile leert diese mit einem Klick. ++cmd+f++ (++ctrl+f++ unter Windows und Linux) springt von überall im Dialog zur Suchzeile, und ++esc++ dort löscht zunächst die Suche, bevor der Dialog geschlossen wird; ++enter++ in der Suchzeile speichert die Einstellungen nie.
+Klicken Sie auf ein Ergebnis oder wählen Sie es mit ++up++ / ++down++ aus und drücken Sie ++enter++. Der Dialog öffnet die Seite, klappt die passende Gruppe auf und scrollt zur Einstellung. Er hebt die Zeile hervor und setzt den Fokus auf das Eingabefeld. Die Hervorhebung verschwindet nach einigen Sekunden oder bei einer neuen Suche. Das **✕** leert die Suche. Mit ++cmd+f++ (unter Windows und Linux ++ctrl+f++) springen Sie zur Suchzeile. Dort löscht ++esc++ zuerst die Suchanfrage, bevor der Dialog geschlossen wird. ++enter++ in der Suchzeile speichert keine Einstellungen.
 
 ![Searching the settings for "scroll"](../../assets/screenshots/settings/search.png)
 
@@ -26,7 +41,7 @@ Klicken Sie auf ein Ergebnis oder wählen Sie es mit ++up++ / ++down++ aus und d
 
 ## Anleitung für jeden Tab { #manual-for-each-tab }
 
-**Anleitung zu dieser Seite** rechts in der Navigationsleiste öffnet die integrierte Anleitung auf der Seite, die den aktuell angezeigten Tab dokumentiert – zum Beispiel die [Terminal](terminal.md)-Seite dieser Referenz, wenn der Terminal-Tab angezeigt wird, und die [Anonyme Daten](../../about/anonymous-data.md)-Seite für den Datenschutz-Tab. Der Tooltip benennt den Tab. Die Anleitung öffnet sich in der Sprache der Benutzeroberfläche.
+**Anleitung zu dieser Seite** neben den Navigationspfeilen öffnet das integrierte Anleitung zur aktuellen Seite, zum Beispiel [Terminal](terminal.md) oder [Anonyme Daten](../../about/anonymous-data.md) für Datenschutz. Der Tooltip nennt die Seite. Die Anleitung öffnet sich in der Sprache der Benutzeroberfläche.
 
 ## Einstellungsregisterkarten
 

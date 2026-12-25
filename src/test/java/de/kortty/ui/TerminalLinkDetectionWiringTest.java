@@ -45,7 +45,7 @@ public class TerminalLinkDetectionWiringTest {
         assertThat(dialog).contains(
             "tracked.add(new TrackedSetting(\"terminal\", \"link_detection\", gs::isTerminalLinkDetectionEnabled, true));");
         // Under its own Links header, ahead of the SSH keep-alive section.
-        int header = dialog.indexOf("new Label(I18n.get(\"settings.terminal.links.header\"))");
+        int header = dialog.indexOf("terminalGrid.section(\"settings.terminal.links.header\", false)");
         int checkbox = dialog.indexOf("terminalGrid.add(terminalLinkDetectionCheck, 0, terminalRow++, 2, 1);");
         int keepAlive = dialog.indexOf("terminalGrid.add(sshKeepAliveCheck, 0, terminalRow++, 2, 1);");
         assertThat(header).isAtLeast(0);

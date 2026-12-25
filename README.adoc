@@ -33,6 +33,7 @@ The complete feature list; each feature is explained in detail in the link:https
 * *Encrypted Passwords*: AES-256-GCM encryption with master password
 * *SSH Key Management*: Centralized management of private SSH keys with encrypted passphrases
 * *Customizable Display*: Font size, colors, terminal color-sequence handling, and terminal scrollbars (global or per connection where applicable)
+* *Global Settings*: 21 pages in six groups, expandable sections, searchable quick controls, favorites, live previews, a topic tree, a list with defaults, change review, conflict resolution and a backup assistant
 * *Theme Profiles*: Multiple built-in color profiles (including IntelliJ-inspired themes) with live preview, one-click apply in Global Settings, editable built-in/custom themes, new theme creation, and dedicated Terminal AI agent panel colors
 * *App Designs*: Choose among all seven AtlantaFX 2.1.0 themes or korTTY's built-in designs in *Settings → Appearance* for JavaFX windows and dialogs without changing terminal-session or editor-content colors; new installations start with *AtlantaFX Primer Dark*
 * *Theme Font Control*: Themes apply colors by default; font family/size are applied only when explicitly enabled in settings

@@ -1,0 +1,54 @@
+.settings-topics {
+    -fx-padding: 12 10;
+    -fx-alignment: center-left;
+}
+.settings-topics > .button,
+.settings-topics > .menu-button {
+    -fx-min-height: 3.15em;
+    -fx-font-size: 1.08em;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-graphic-text-gap: 8;
+    -fx-cursor: hand;
+}
+.settings-topics > .menu-button {
+    -fx-font-weight: bold;
+    -fx-padding: 0 6;
+}
+.settings-topics > .button {
+    -fx-padding: 8 15;
+    -fx-min-width: 8em;
+}
+.settings-topics > .button:selected {
+    -fx-font-weight: bold;
+    -fx-border-width: 0 0 3 0;
+}
+.settings-footer {
+    -fx-padding: 8 4 5 4;
+}
+.settings-footer .settings-section-nav-bar {
+    -fx-border-width: 0;
+}
+.settings-footer .settings-section-nav-button {
+    -fx-min-width: 3.4em;
+    -fx-min-height: 2.6em;
+    -fx-font-size: 1.1em;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+.settings-footer .settings-section-nav-label {
+    -fx-font-size: 1.1em;
+    -fx-font-weight: bold;
+    -fx-padding: 0 6;
+}
+.settings-block > .title {
+    -fx-padding: 9 12;
+    -fx-font-weight: bold;
+}
+.settings-block > .content {
+    -fx-padding: 12 14;
+}
+.settings-fields .settings-pin {
+    -fx-padding: 3 8;
+    -fx-background-radius: 5;
+}

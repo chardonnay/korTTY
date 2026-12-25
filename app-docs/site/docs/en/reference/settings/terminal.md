@@ -4,7 +4,7 @@ title: Terminal
 
 # Terminal
 
-Configure terminal display and behavior settings, including dimensions, scrollback, character encoding, keyword highlighting, links, paste protection, shell integration, and SSH connection management. Open via **Configuration → Global Settings → Terminal**; stored in `~/.kortty/global-settings.xml`.
+Open **Configuration → Global Settings → Terminal & windows → Terminal**, or select **Terminal settings** below the live preview. Expand a heading to edit the controls inside it. The preview shows the selected dimensions, font and scrollback memory. Search results and validation errors open the matching group automatically. Settings are stored in `~/.kortty/global-settings.xml`.
 
 ![Terminal settings tab](../../assets/screenshots/settings/terminal.png)
 

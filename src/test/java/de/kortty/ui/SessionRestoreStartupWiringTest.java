@@ -96,7 +96,7 @@ class SessionRestoreStartupWiringTest {
         assertThat(dialog).contains("sessionRestoreModeCombo.getItems().setAll(SessionRestoreMode.values());");
         assertThat(dialog).contains("? globalSettings.getSessionRestoreMode() : SessionRestoreMode.DEFAULT);");
         assertThat(dialog).contains("globalSettings.setSessionRestoreMode(sessionRestoreModeCombo.getValue());");
-        assertThat(dialog).contains("new Label(I18n.get(\"settings.window.restore.header\"))");
+        assertThat(dialog).contains("windowGrid.section(\"settings.window.restore.header\")");
         assertWithMessage("after the Tabs section, before the fixed geometry")
             .that(dialog.indexOf("settings.window.restore.header\""))
             .isGreaterThan(dialog.indexOf("settings.window.tabSwitchMostRecentFirst.info\""));

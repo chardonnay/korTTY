@@ -151,7 +151,7 @@ public final class KeyboardTabScreenshotGenerator {
     }
 
     /** A menu bar shaped like the main window's: real labels, ids and default shortcuts. */
-    private static List<Menu> demoMenus() {
+    static List<Menu> demoMenus() {
         Menu file = menu("menu.file",
             item("menu.file.newTab", combo(KeyCode.T, KeyCombination.SHORTCUT_DOWN)),
             item("menu.file.newWindow", combo(KeyCode.N, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN)),

@@ -77,7 +77,7 @@ pages:
     owns_code: [src/main/java/de/kortty/ui/MainWindow.java, src/main/java/de/kortty/ui/DashboardView.java, src/main/resources/styles/dashboard-tree.css, src/main/java/de/kortty/ui/IconToolbar.java, src/main/java/de/kortty/ui/ToolbarCatalog.java, src/main/java/de/kortty/ui/ToolbarEditorModel.java, src/main/java/de/kortty/ui/ToolbarIcons.java, src/main/java/de/kortty/ui/SettingsSection.java, src/main/java/de/kortty/model/IconToolbarSettings.java, src/main/resources/styles/icon-toolbar.css, src/main/java/de/kortty/core/LocalShellTtyConnector.java]
     diagrams: [architecture.svg, mainwindow-layout.svg]
     screenshots: [main/main-window.png, main/dashboard-groups.png, main/icon-toolbar.png, main/icon-toolbar-customize.png, main/icon-toolbar-context-menu.png]
-    last_synced_ref: "da87ce20"
+    last_synced_ref: "217aa459"
 
   # ---- Reference: menus & shortcuts ------------------------------------------
   - path: app-docs/site/docs/en/reference/menu.md
@@ -97,14 +97,16 @@ pages:
   # file exists, doc-coverage.py reports its settings.* keys as undocumented.
   - path: app-docs/site/docs/en/reference/settings/index.md
     owns_i18n: [settings.preview., settings.nav., settings.tab.]
-    owns_code: [src/main/java/de/kortty/ui/SettingsDialog.java, src/main/java/de/kortty/model/GlobalSettings.java, src/main/java/de/kortty/ui/SettingsSearchBar.java, src/main/java/de/kortty/ui/SettingsSearchMatcher.java, src/main/java/de/kortty/ui/SettingsGuideLinks.java]
+    owns_code: [src/main/java/de/kortty/ui/SettingsWorkspace.java, src/main/java/de/kortty/ui/SettingsForm.java, src/main/java/de/kortty/ui/SettingsEntry.java, src/main/resources/styles/settings-workspace.css, src/main/java/de/kortty/ui/SettingsDialog.java, src/main/java/de/kortty/model/GlobalSettings.java, src/main/java/de/kortty/ui/SettingsSearchBar.java, src/main/java/de/kortty/ui/SettingsSearchMatcher.java, src/main/java/de/kortty/ui/SettingsGuideLinks.java]
     screenshots:
       - settings/colors.png
       - settings/terminal.png
       - settings/backup.png
+      - settings/overview.png
+      - settings/live-preview.png
       - settings/search.png
       - settings/search-hit.png
-    last_synced_ref: "19851614"
+    last_synced_ref: "217aa459"
   - path: app-docs/site/docs/en/reference/settings/appearance.md
     owns_i18n: [settings.appearance., settings.font., theme.]
     owns_code: [src/main/java/de/kortty/ui/SettingsDialog.java, src/main/java/de/kortty/core/ThemeManager.java, src/main/java/de/kortty/model/AppDesign.java, src/main/java/de/kortty/ui/AppDesignStyleSupport.java, src/main/java/de/kortty/ui/AppDesignNavigation.java, src/main/java/de/kortty/ui/ChatColorProfileSupport.java, src/main/java/de/kortty/ui/UiFontScaleSupport.java, src/main/java/de/kortty/ui/GuideViewer.java, src/main/java/de/kortty/model/ConnectionSettings.java, src/main/java/de/kortty/model/GlobalSettings.java]
@@ -124,7 +126,7 @@ pages:
     owns_code: [src/main/java/de/kortty/ui/SettingsDialog.java, src/main/java/de/kortty/model/GlobalSettings.java, src/main/java/de/kortty/core/TerminalEncodingSupport.java, src/main/java/de/kortty/ui/HighlightSettingsSupport.java, src/main/java/de/kortty/ui/QuickSelectSettingsSupport.java]
     screenshots:
       - settings/terminal.png
-    last_synced_ref: "f8e06604"
+    last_synced_ref: "217aa459"
   - path: app-docs/site/docs/en/reference/settings/messaging.md
     owns_i18n: [settings.messaging.]
     owns_code: [src/main/java/de/kortty/ui/SettingsDialog.java, src/main/java/de/kortty/ui/SettingsSection.java, src/main/java/de/kortty/model/GlobalSettings.java]
@@ -141,7 +143,7 @@ pages:
     owns_code: [src/main/java/de/kortty/ui/KeyboardSettingsModel.java, src/main/java/de/kortty/ui/KeyboardSettingsPage.java, src/main/java/de/kortty/ui/KeymapSupport.java, src/main/java/de/kortty/core/KeymapOverrides.java, src/main/java/de/kortty/core/KeyChord.java, src/main/java/de/kortty/ui/SettingsDialog.java, src/main/java/de/kortty/model/GlobalSettings.java]
     screenshots:
       - settings/keyboard.png
-    last_synced_ref: "44cda2b6"
+    last_synced_ref: "217aa459"
   - path: app-docs/site/docs/en/reference/settings/resources.md
     owns_i18n: [settings.resources.]
     owns_code: [src/main/java/de/kortty/model/JvmResourceProfile.java, src/main/java/de/kortty/JvmRelauncher.java]
@@ -166,7 +168,7 @@ pages:
     owns_code: [src/main/java/de/kortty/core/BackupManager.java, src/main/java/de/kortty/core/AutoBackupService.java, src/main/java/de/kortty/ui/AutoBackupStatusText.java]
     screenshots:
       - settings/backup.png
-    last_synced_ref: "9dbd70a2"
+    last_synced_ref: "217aa459"
   - path: app-docs/site/docs/en/reference/settings/updates.md
     owns_i18n: [settings.updates.]
     owns_code: [src/main/java/de/kortty/update, src/main/java/de/kortty/platform/FlatpakSupport.java]
@@ -624,7 +626,7 @@ pages:
   - path: app-docs/site/docs/en/reference/config-files.md
     owns_i18n: []
     owns_code: [src/main/java/de/kortty/persistence, src/main/java/de/kortty/model/ServerConnection.java, src/main/java/de/kortty/model/EnvironmentColor.java, src/main/java/de/kortty/model/SnippetDiagram.java, src/main/java/de/kortty/model/GlobalSettings.java, src/main/java/de/kortty/model/IconToolbarSettings.java, src/main/java/de/kortty/ai/llama/LlamaModelRegistry.java, src/main/java/de/kortty/rag/RagConfigurationManager.java, src/main/java/de/kortty/core/SessionSnapshotStore.java]
-    last_synced_ref: "26da9656"
+    last_synced_ref: "217aa459"
   - path: app-docs/site/docs/en/reference/control-api.md
     owns_i18n: [settings.controlApi., controlApi.]
     owns_code:

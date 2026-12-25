@@ -43,6 +43,7 @@ final class IconToolbar extends VBox {
     private IconToolbarSettings settings;
     private ToolbarEditorModel editor;
     private Entry dragged;
+    private boolean resetWidths;
 
     IconToolbar(IconToolbarSettings settings, ToolbarCatalog catalog, BiConsumer<IconToolbarSettings, Consumer<Boolean>> save) {
         this.settings = new IconToolbarSettings(settings);
@@ -144,6 +145,7 @@ final class IconToolbar extends VBox {
 
     void beginEditing() {
         if (editor != null) return;
+        resetWidths = false;
         editor = new ToolbarEditorModel(settings);
         rebuildRows();
         updateEditorVisibility();
@@ -169,8 +171,6 @@ final class IconToolbar extends VBox {
         stateUpdates.clear();
         rows.getChildren().clear();
         List<Entry> entries = editor == null ? settings.displayedEntries() : editor.entries();
-        // Groups keep their full width and wrap onto another line when the window is too narrow, so
-        // every button stays one click away instead of disappearing into a group's overflow menu.
         FlowPane actions = new FlowPane(8, 4);
         actions.getStyleClass().add("toolbar-tasks");
         for (Section section : List.of(Section.TERMINAL, Section.TOOLS, Section.SETTINGS)) {
@@ -179,12 +179,23 @@ final class IconToolbar extends VBox {
             Label heading = new Label(sectionLabel(section));
             heading.getStyleClass().add("toolbar-heading");
             ToolBar bar = sectionBar(section, members);
-            VBox group = new VBox(2, heading, bar);
-            group.setAlignment(Pos.TOP_LEFT);
+            VBox content = new VBox(2, heading, bar);
+            content.setMinWidth(40);
+            HBox.setHgrow(content, Priority.ALWAYS);
+            HBox group = new HBox(content) {
+                @Override protected double computePrefWidth(double height) {
+                    // ToolBarSkin rounds each item while deciding what fits. Reserve the rounding
+                    // margin in automatic mode, including on fractional display scales.
+                    return super.computePrefWidth(height) + bar.getItems().size() + 2;
+                }
+            };
             group.getStyleClass().add("toolbar-task-group");
-            group.setMinWidth(56);
-            // FlowPane lays groups out at their preferred width; only a group wider than the whole
-            // row is narrowed to it and falls back to the toolbar's overflow menu.
+            group.setMinWidth(64);
+            // Show every drop target during customization, even in a normally collapsed group.
+            if (editor == null) {
+                if (settings.sectionWidth(section) > 0) group.setPrefWidth(settings.sectionWidth(section));
+                group.getChildren().add(new WidthGrip(section, group, actions));
+            }
             group.maxWidthProperty().bind(actions.widthProperty());
             actions.getChildren().add(group);
         }
@@ -210,6 +221,47 @@ final class IconToolbar extends VBox {
             Button customize = new Button(I18n.get("toolbar.customize"));
             customize.setOnAction(event -> beginEditing());
             rows.getChildren().add(customize);
+        }
+    }
+
+    private final class WidthGrip extends Region {
+        private double startX;
+        private double startWidth;
+        private boolean moved;
+
+        WidthGrip(Section section, HBox group, FlowPane actions) {
+            getStyleClass().add("toolbar-width-grip");
+            setCursor(javafx.scene.Cursor.H_RESIZE);
+            setMinWidth(12);
+            setPrefWidth(12);
+            setMaxWidth(12);
+            Tooltip.install(this, new Tooltip(I18n.get("toolbar.resize")));
+            setOnMousePressed(event -> {
+                if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY) return;
+                startX = event.getScreenX();
+                startWidth = group.getWidth();
+                moved = false;
+                event.consume();
+            });
+            setOnMouseDragged(event -> {
+                if (!event.isPrimaryButtonDown()) return;
+                double delta = event.getScreenX() - startX;
+                if (!moved && Math.abs(delta) < 3) return;
+                moved = true;
+                group.setPrefWidth(Math.max(group.getMinWidth(), Math.min(actions.getWidth(),
+                    Math.round(startWidth + delta))));
+                event.consume();
+            });
+            setOnMouseReleased(event -> {
+                if (event.getButton() != javafx.scene.input.MouseButton.PRIMARY) return;
+                event.consume();
+                if (!moved && event.getClickCount() != 2) return;
+                int width = moved ? (int) group.getPrefWidth() : 0;
+                if (width == settings.sectionWidth(section)) return;
+                IconToolbarSettings changed = new IconToolbarSettings(settings);
+                changed.setSectionWidth(section, width);
+                save.accept(changed, success -> reload(success ? changed : settings));
+            });
         }
     }
 
@@ -370,13 +422,16 @@ final class IconToolbar extends VBox {
         addSeparator.setOnAction(event -> { editor.place(Entry.create(Kind.SEPARATOR, Section.TOOLS, ""), Section.TOOLS, null); rebuildRows(); });
         installDrag(addSeparator, separator, true);
         Button defaults = new Button(I18n.get("toolbar.reset"));
-        defaults.setOnAction(event -> { editor.reset(); rebuildRows(); });
+        defaults.setOnAction(event -> { editor.reset(); resetWidths = true; rebuildRows(); });
         Button cancel = new Button(I18n.get("toolbar.cancel"));
         cancel.setOnAction(event -> { editor = null; reload(settings); });
         Button finish = new Button(I18n.get("toolbar.finish"));
         finish.getStyleClass().add("toolbar-finish");
         finish.setOnAction(event -> {
             IconToolbarSettings changed = editor.finish(settings.isVisible());
+            if (!resetWidths) {
+                for (Section section : Section.values()) changed.setSectionWidth(section, settings.sectionWidth(section));
+            }
             changed.setConnectionsVisible(settings.isConnectionsVisible());
             changed.setBeginnerMode(settings.isBeginnerMode());
             save.accept(changed, success -> {

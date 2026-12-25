@@ -6,6 +6,8 @@ title: Sicherung
 
 Konfigurieren Sie die Sicherungsaufbewahrung, die Verschlüsselungsmethode und die automatische Sicherung. Öffnen Sie über **Konfiguration → Globale Einstellungen → Sicherung**; gespeichert in `~/.kortty/global-settings.xml`.
 
+Wählen Sie in den globalen Einstellungen oben **Assistent**, um Zielordner, Verschlüsselung und Zeitplan festzulegen. Wählen Sie gespeicherte Anmeldedaten oder einen GPG-Schlüssel aus. Mit **Übernehmen** übertragen Sie die Auswahl zur Prüfung auf die Seite „Sicherung“. Mit **Speichern** bestätigen Sie die Einstellungen.
+
 ![Backup settings tab](../../assets/screenshots/settings/backup.png)
 
 | Einstellung | Typ | Werte | Standard | Gespeichert als |

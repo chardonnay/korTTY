@@ -33,7 +33,7 @@ Die erste Zeile gruppiert **Neuer Tab** und **Neue lokale Shell** unter Terminal
 
 Auf Windows mit installiertem Git for Windows bietet der Katalog auch **Neue Git Bash** im Terminal-Bereich an. Sein Symbol ist das Terminal von **Neue lokale Shell** mit dem Prompt in Orange, der Farbe des Git-Logos, und die Schaltfläche öffnet sofort Git Bash in einem neuen Tab. Ohne Git Bash wird die Schaltfläche nicht angeboten.
 
-Wenn das Fenster zu schmal für die Aktionszeile ist, werden ganze Gruppen in eine neue Zeile verschoben anstatt zusammengedrückt zu werden, sodass jeder Button direkt anklickbar bleibt. Das Überlaufmenü, dargestellt als doppelter Pfeil (»), wird nur von der Verbindungszeile und einer Gruppe verwendet, die breiter als das gesamte Fenster ist.
+Ziehen Sie den rechten Rand von Terminal, Werkzeuge oder Einstellungen, um die Anzahl der sichtbaren Symbole zu bestimmen. Ein Doppelklick auf die Trennlinie stellt die automatische Breite dieser Gruppe wieder her. Der Doppelpfeil (») öffnet die übrigen Aktionen. korTTY merkt sich die Breite jeder Gruppe für alle Fenster und nach einem Neustart. Bei Platzmangel rutschen Gruppen in die nächste Zeile. Während der Anpassung der Symbolleiste erhalten die Gruppen automatisch ihre volle Breite, damit Sie die Ablageziele erreichen.
 
 Auf Windows verfügt der Terminalbereich des Standardlayouts ebenfalls über die Schaltflächen **Neue PowerShell** und **Neue Eingabeaufforderung**, direkt nach der Schaltfläche **Neue lokale Shell**. Beide Schaltflächen haben ihr eigenes Symbol. PowerShell zeigt einen blauen Prompt in einem schrägen Rahmen. Die Eingabeaufforderung zeigt `C:\` in einem Konsolenfenster.
 

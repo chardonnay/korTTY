@@ -13,7 +13,11 @@ import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -86,8 +90,15 @@ public final class SettingsSearchSmoke {
         GlobalSettings settings = manager.getSettings();
         settings.setLanguage(lang);
         LanguageManager.getInstance().initialize(settings);
-        SettingsDialog dialog = new SettingsDialog(null, null, new ConfigurationManager(home), settings,
+        if (Boolean.getBoolean("kortty.smoke.screens")) {
+            settings.setLogDirectoryPath("C:/Demo/korTTY/logs");
+        }
+        var application = Boolean.getBoolean("kortty.smoke.screens")
+            ? SettingsTabScreenshotStage.applicationWithThemes(home.resolve(".kortty")) : null;
+        SettingsDialog dialog = new SettingsDialog(null, application, new ConfigurationManager(home), settings,
             new CredentialManager(home), new GPGKeyManager(home));
+        dialog.setKeymapCatalogSource(() -> KeymapSupport.catalog(
+            KeyboardTabScreenshotGenerator.demoMenus(), de.kortty.core.KeyChord.Os.current()));
         DialogThemeHelper.applyTheme(dialog);
         // Without a running application the helper falls back to the Normal design's terminal.css;
         // give the dark run the AtlantaFX components sheet korTTY loads for that design.
@@ -114,10 +125,74 @@ public final class SettingsSearchSmoke {
         System.out.println("candidates=" + search.candidates().size() + " pendingTabs=" + pendingAfter);
         require(pendingAfter == pendingBefore, "searching attaches no page");
 
-        dialog.getDialogPane().setPrefSize(1120, 1000);
+        dialog.getDialogPane().setPrefSize(1160, 850);
         dialog.show();
         Scene scene = dialog.getDialogPane().getScene();
 
+        SettingsWorkspace workspace = field(dialog, "workspace", SettingsWorkspace.class);
+        if (Boolean.getBoolean("kortty.smoke.workspace")) {
+            for (var design : de.kortty.model.AppDesign.values()) {
+                AppDesignStyleSupport.applyUserAgentStylesheet(design);
+                AppDesignStyleSupport.applyToOpenWindows(design);
+                for (var page : SettingsWorkspace.Page.values()) {
+                    workspace.show(page);
+                    scene.getRoot().applyCss();
+                    scene.getRoot().layout();
+                    var button = (javafx.scene.control.Button) workspace.lookup("#settings-view-" + page);
+                    require(button != null && button.getBorder() != null
+                        && button.getBorder().getStrokes().stream().anyMatch(stroke ->
+                            stroke.getWidths().getBottom() >= 2 && !Color.TRANSPARENT.equals(stroke.getBottomStroke())),
+                        design + " missing navigation marker on " + page);
+                }
+                workspace.show(SettingsWorkspace.Page.AREAS);
+                layout(scene);
+                ((Button) workspace.lookup("#settings-open-terminal")).fire();
+                layout(scene);
+                require(workspace.lookup("#settings-topic-TERMINAL") != null
+                    && workspace.lookup(".settings-block") != null && workspace.lookup("#settings-preview-panel") != null,
+                    design + " opens integrated terminal settings");
+                System.out.println("Workspace OK " + design);
+            }
+            AppDesignStyleSupport.applyUserAgentStylesheet(de.kortty.model.AppDesign.NORMAL);
+            AppDesignStyleSupport.applyToOpenWindows(de.kortty.model.AppDesign.NORMAL);
+        }
+        for (var page : java.util.List.of(SettingsWorkspace.Page.AREAS, SettingsWorkspace.Page.HOME)) {
+            workspace.show(page);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            CodingAgentSmokeFixture.writePng(CodingAgentSmokeFixture.snapshot(scene, 2, Color.web("#1e1e1e")),
+                output.resolve("settings-" + page.name().toLowerCase(Locale.ROOT) + ".png").toFile());
+        }
+
+        for (int i = 0; i < 6; i++) {
+            workspace.show(SettingsWorkspace.Page.HOME);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            ((javafx.scene.control.Button) workspace.lookup("#settings-group-" + i)).fire();
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+        }
+        workspace.show(SettingsWorkspace.Page.HOME);
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        var size = (javafx.scene.control.Spinner<?>) workspace.lookup("#workspace-fontSize");
+        Object initial = size.getValue();
+        size.increment();
+        require(!initial.equals(size.getValue()), "Quick access changes the font size");
+        workspace.show(SettingsWorkspace.Page.AREAS);
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        var shared = (javafx.scene.control.Spinner<?>) workspace.lookup("#workspace-fontSize");
+        require(shared.getValue().equals(size.getValue()), "The preview shares the draft");
+        workspace.show(SettingsWorkspace.Page.CHANGES);
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        var undo = workspace.lookupAll(".button").stream()
+            .filter(node -> node instanceof javafx.scene.control.Button b && "↶".equals(b.getText()))
+            .map(javafx.scene.control.Button.class::cast).findFirst().orElseThrow();
+        undo.fire();
+        require(initial.equals(size.getValue()), "Undo restores the original value");
+        workspace.show(SettingsWorkspace.Page.HOME);
         String query = System.getProperty("kortty.smoke.query", "scroll");
         search.field().requestFocus();
         search.field().setText(query);
@@ -183,12 +258,98 @@ public final class SettingsSearchSmoke {
                 Hyperlink guide = (Hyperlink) scene.lookup("#settings-guide-link");
                 require(guide != null && guide.isVisible(), "the manual link is shown");
                 require(guide.getTooltip().getText().contains(target.section().getText()), "the link names the page");
+                verifyAssistant(dialog, workspace, home);
+                verifySectionEditors(dialog, workspace, tabs, scene);
+                if (Boolean.getBoolean("kortty.smoke.screens")) {
+                    for (SettingsSection section : SettingsSection.values()) {
+                        dialog.selectSection(section);
+                        scene.getRoot().applyCss();
+                        scene.getRoot().layout();
+                        require(tabs.getSelectionModel().getSelectedItem().getUserData() == section,
+                            "Shortcut opens " + section);
+                        CodingAgentSmokeFixture.writePng(CodingAgentSmokeFixture.snapshot(scene, 2, Color.web("#1e1e1e")),
+                            output.resolve("global-" + section.name().toLowerCase(Locale.ROOT) + ".png").toFile());
+                    }
+                }
             } catch (Throwable problem) {
                 failure.set(problem);
             } finally {
                 done.countDown();
             }
         }));
+    }
+
+    private static void verifySectionEditors(SettingsDialog dialog, SettingsWorkspace workspace, TabPane tabs,
+                                             Scene scene) throws Exception {
+        workspace.show(SettingsWorkspace.Page.AREAS);
+        layout(scene);
+        ((Button) workspace.lookup("#settings-preview-snippet")).fire();
+        ((Button) workspace.lookup("#settings-preview-terminal")).fire();
+        require(workspace.lookup("#workspace-fontSize") != null, "Switching samples keeps the design controls");
+        ((Button) workspace.lookup("#settings-open-terminal")).fire();
+        layout(scene);
+        require(workspace.lookup("#settings-topic-TERMINAL") != null
+            && workspace.lookup("#settings-preview-panel") != null, "Terminal opens beside the live preview");
+        require(tabs.getScene() == null, "The legacy tab strip is not mounted");
+        var columns = field(dialog, "columnsSpinner", Spinner.class);
+        Object previous = columns.getValue();
+        columns.increment();
+        require(((javafx.scene.control.Label) workspace.lookup("#settings-preview-details")).getText()
+            .startsWith(columns.getValue() + " × "), "Preview responds to the actual terminal field");
+        ((Button) workspace.lookup("#settings-topic-WINDOW")).fire();
+        layout(scene);
+        ((Button) workspace.lookup("#settings-topic-TERMINAL")).fire();
+        layout(scene);
+        require(columns.getScene() == scene && !previous.equals(columns.getValue()), "Draft survives section switches");
+        workspace.show(SettingsWorkspace.Page.TREE);
+        layout(scene);
+        require(columns.getScene() == scene && !previous.equals(columns.getValue()), "Tree uses the same editor");
+        columns.decrement();
+        for (SettingsSection section : SettingsSection.values()) {
+            workspace.show(SettingsWorkspace.Page.HOME);
+            dialog.selectSection(section);
+            layout(scene);
+            Node content = tabs.getSelectionModel().getSelectedItem().getContent();
+            require(content != null && content.getScene() == scene
+                    && workspace.lookup("#settings-topic-" + section) != null,
+                section + " attached in the workspace");
+            Node editor = content instanceof ScrollPane pane ? pane.getContent() : content;
+            require(editor instanceof SettingsForm form && form.getChildren().stream().anyMatch(TitledPane.class::isInstance),
+                section + " uses groups");
+        }
+        dialog.selectSection(SettingsSection.TERMINAL);
+        layout(scene);
+        var alphabet = field(dialog, "quickSelectAlphabetField", TextField.class);
+        var search = dialog.settingsSearch();
+        var target = search.candidates().stream().map(SettingsSearchMatcher.Candidate::target)
+            .filter(t -> t.node() != null && SettingsSearchBar.rowOf(t.node()).contains(alphabet))
+            .findFirst().orElseThrow(() -> new AssertionError("Closed quick selection group not indexed"));
+        var block = target.path().stream().filter(TitledPane.class::isInstance).map(TitledPane.class::cast)
+            .findFirst().orElseThrow();
+        block.setExpanded(false);
+        workspace.show(SettingsWorkspace.Page.HOME);
+        search.reveal(target);
+        layout(scene);
+        require(block.isExpanded() && alphabet.getScene() == scene, "Search expands the destination group");
+        block.setExpanded(false);
+        String original = alphabet.getText();
+        alphabet.setText("aaaa");
+        workspace.show(SettingsWorkspace.Page.HOME);
+        var pane = dialog.getDialogPane();
+        var save = pane.getButtonTypes().stream().filter(t -> t.getButtonData().isDefaultButton()).findFirst().orElseThrow();
+        ((Button) pane.lookupButton(save)).fire();
+        layout(scene);
+        require(dialog.isShowing() && block.isExpanded() && alphabet.getScene() == scene,
+            "Validation reveals the invalid field inside a closed group");
+        alphabet.setText(original);
+        block.setExpanded(false);
+        ((ScrollPane) target.section().getContent()).setVvalue(0);
+        System.out.println("Section editors OK");
+    }
+
+    private static void layout(Scene scene) {
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
     }
 
     private static void press(Node node, KeyCode code) {
@@ -199,6 +360,37 @@ public final class SettingsSearchSmoke {
         if (!condition) {
             throw new AssertionError(message);
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void verifyAssistant(SettingsDialog dialog, SettingsWorkspace workspace, Path home) throws Exception {
+        var folder = field(dialog, "autoBackupDirectoryField", javafx.scene.control.TextField.class);
+        var credentials = (javafx.scene.control.ComboBox<de.kortty.model.StoredCredential>)
+            field(dialog, "backupCredentialCombo", javafx.scene.control.ComboBox.class);
+        var demo = new de.kortty.model.StoredCredential();
+        demo.setName("Demo");
+        demo.setUsername("demo");
+        credentials.getItems().add(demo);
+        String previous = folder.getText();
+        workspace.show(SettingsWorkspace.Page.ASSISTANT);
+        workspace.applyCss();
+        ((javafx.scene.control.TextField) workspace.lookup("#settings-assistant-folder")).setText(home.toString());
+        for (int step = 0; step < 4; step++) {
+            workspace.applyCss();
+            if (step == 1) {
+                var choice = (javafx.scene.control.ComboBox<?>) workspace.lookup("#settings-assistant-credential");
+                choice.getSelectionModel().selectFirst();
+            }
+            require(previous.equals(folder.getText()), "Wizard edits are staged");
+            var next = (javafx.scene.control.Button) workspace.lookup("#settings-assistant-next");
+            require(!next.isDisabled(), "Valid assistant step " + step);
+            next.fire();
+        }
+        require(folder.getText().equals(home.toString()) && credentials.getValue() == demo,
+            "Assistant transfers the choices to Backup");
+        folder.setText(previous);
+        credentials.getSelectionModel().clearSelection();
+        credentials.getItems().remove(demo);
     }
 
     private static <T> T field(Object owner, String name, Class<T> type) throws ReflectiveOperationException {

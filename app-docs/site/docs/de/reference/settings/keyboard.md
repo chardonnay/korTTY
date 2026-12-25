@@ -6,6 +6,8 @@ title: Tastatur
 
 Auf dieser Registerkarte wählen Sie eigene Tastaturkürzel für die Befehle von korTTY: Sie geben einem Menübefehl andere Tasten, einem Befehl ohne Kürzel eines oder entfernen ein Kürzel, das Sie immer wieder versehentlich drücken. Öffnen über **Konfiguration → Globale Einstellungen → Tastatur**; in `~/.kortty/global-settings.xml` gespeichert.
 
+Öffnen Sie **Konflikte** und wählen Sie die Aktion, deren Kürzel Sie ändern möchten. Nehmen Sie im Tastatureditor ein anderes Kürzel auf oder entfernen Sie das bisherige. Lösen Sie vor dem Speichern alle Konflikte.
+
 ![Keyboard settings tab](../../assets/screenshots/settings/keyboard.png)
 
 | Einstellung | Typ | Werte | Standard | Gespeichert als |

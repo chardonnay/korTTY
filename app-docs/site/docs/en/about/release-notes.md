@@ -4,6 +4,11 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.29.0
 
+### Global Settings and toolbar
+
+- Use the same grouped editors for all 21 pages from the overview, live preview, topic tree, search and toolbar. Preview terminal colors and fonts, pin favorites and review changes. Search for individual options, resolve conflicts and set up automatic backups with the assistant.
+- Drag the right edge of a toolbar group to resize it. Double-click to restore automatic width.
+
 ### AI Manager
 
 - Check token budgets, assign roles, compare profiles, preview request paths and test connections in one window. Search by model or profile and edit timeouts directly from the results.

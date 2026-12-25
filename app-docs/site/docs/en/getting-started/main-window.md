@@ -33,7 +33,7 @@ The first row groups **New Tab** and **New local shell** under Terminal; Connect
 
 On Windows with Git for Windows installed, the catalog also offers **New Git Bash** in the Terminal section. Its icon is the terminal of **New local shell** with the prompt in orange, the colour of the Git logo, and the button immediately opens Git Bash in a new tab. Without Git Bash the button is not offered.
 
-When the window is too narrow for the action row, whole groups move to another line instead of being squeezed, so every button stays directly clickable. The overflow menu, shown as a double arrow (»), is only used by the connection row and by a group that is wider than the whole window.
+Drag the right edge of Terminal, Tools or Settings to choose how many buttons are visible. Double-click the divider to restore automatic width for that group. The double arrow (») opens the remaining actions. korTTY remembers each width across windows and restarts. Groups wrap when space runs out. During customization, groups use automatic widths so you can reach the drop targets.
 
 On Windows, the Terminal section of the default layout also has the buttons **New PowerShell** and **New Command Prompt**, right after the **New local shell** button. Both buttons have their own icon. PowerShell shows a blue prompt in a slanted frame. The Command Prompt shows `C:\` in a console window.
 

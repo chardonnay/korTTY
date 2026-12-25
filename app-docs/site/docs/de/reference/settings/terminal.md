@@ -4,7 +4,7 @@ title: Terminal
 
 # Terminal
 
-Konfigurieren Sie die Terminalanzeige- und Verhaltens-Einstellungen, einschließlich Abmessungen, Scrollback, Zeichenkodierung, Schlüsselwort-Hervorhebung, Links, Einfüge-Schutz, Shell-Integration und SSH-Verbindungsverwaltung. Öffnen Sie über **Konfiguration → Globale Einstellungen → Terminal**; gespeichert in `~/.kortty/global-settings.xml`.
+Öffnen Sie **Konfiguration → Globale Einstellungen → Terminal & Fenster → Terminal** oder wählen Sie **Terminal-Einstellungen** unterhalb der Live-Vorschau. Klappen Sie eine Gruppe auf, um die darin enthaltenen Optionen zu bearbeiten. Die Vorschau zeigt die gewählten Abmessungen, die Schrift und den Scrollback-Speicher an. Suchtreffer und Eingabefehler öffnen automatisch die passende Gruppe. Die Einstellungen werden in `~/.kortty/global-settings.xml` gespeichert.
 
 ![Terminal settings tab](../../assets/screenshots/settings/terminal.png)
 

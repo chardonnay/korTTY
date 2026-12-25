@@ -215,7 +215,7 @@ public final class SettingsTabScreenshotStage {
      * start the real services — and every other application getter the dialog reaches while it is
      * built is null-guarded, so the remaining tabs render exactly as without an application.
      */
-    private static KorTTYApplication applicationWithThemes(Path configDir) throws Exception {
+    static KorTTYApplication applicationWithThemes(Path configDir) throws Exception {
         Files.createDirectories(configDir);
         ThemeManager themeManager = new ThemeManager(configDir);
         themeManager.load();

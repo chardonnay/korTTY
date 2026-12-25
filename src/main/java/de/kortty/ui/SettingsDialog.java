@@ -329,6 +329,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
     private TabPane mainTabPane;
     private SettingsSearchBar settingsSearch;
+    private SettingsWorkspace workspace;
 
     // Keyboard page: built on first selection from the actions of the window that opened the dialog.
     private Tab keyboardTab;
@@ -380,7 +381,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         this.applyThemeFontsProperty = new SimpleBooleanProperty(globalSettings != null && globalSettings.isApplyThemeFonts());
         
         setTitle(I18n.get("settings.title"));
-        setHeaderText(I18n.get("settings.header"));
+        setHeaderText(null);
         initOwner(owner);
         initModality(Modality.WINDOW_MODAL);
         setResizable(true);
@@ -530,9 +531,6 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             ? "-fx-font-size: 0.8462em; -fx-text-fill: gray;"
             : "-fx-font-size: 0.8462em;");
 
-        Label appDesignPreviewLabel = new Label(I18n.get("settings.appearance.preview"));
-        appDesignPreviewLabel.getStyleClass().add("settings-info-label");
-
         ImageView appDesignPreviewImage = createAppDesignPreviewImage();
         // Shown centered in place of the image for designs without a preview (e.g. Default).
         Label appDesignPreviewPlaceholder = new Label(I18n.get("settings.appearance.preview.none"));
@@ -550,36 +548,29 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         appDesignPreviewArea.setPrefHeight(APP_DESIGN_PREVIEW_MAX_HEIGHT + 16);
         appDesignPreviewArea.setMaxWidth(452);
 
-        VBox appDesignPreviewBox = new VBox(6, appDesignPreviewLabel, appDesignPreviewArea);
+        VBox appDesignPreviewBox = new VBox(6, appDesignPreviewArea);
         appDesignPreviewBox.setMaxWidth(460);
         appDesignPreviewBox.setPadding(new Insets(6));
         appDesignCombo.valueProperty().addListener((obs, oldDesign, newDesign) ->
             updateAppDesignPreview(appDesignPreviewImage, appDesignPreviewPlaceholder, appDesignPreviewBox, newDesign));
         updateAppDesignPreview(appDesignPreviewImage, appDesignPreviewPlaceholder, appDesignPreviewBox, appDesignCombo.getValue());
 
-        // Plain top-to-bottom stack: controls row, the info text, then the fixed preview box below.
-        VBox appearanceContent = new VBox(14, appDesignControls, appDesignAnimationsCheck,
-            uiFontScaleControls, uiFontScaleInfo, chatColorProfileControls, appearanceInfo, appDesignPreviewBox);
-        appearanceContent.setPadding(new Insets(20));
-        // This tab holds a fixed-height preview box below its controls, so it is the one tab with no
-        // slack left: at a large UI font size the stack outgrows the dialog. Scrolling keeps every
-        // control reachable instead of pushing the preview off the bottom edge.
-        ScrollPane appearanceScroll = new ScrollPane(appearanceContent);
-        appearanceScroll.setFitToWidth(true);
-        appearanceScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        appearanceScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        // Tab contents are attached on first selection (LazyTabContent): TabPaneSkin keeps every
-        // tab's content in the scene graph, so with 20 eager tabs the dialog's show() styled and laid
-        // out ~700 controls of which one tab's worth is visible. The controls themselves are still
-        // built here, so applySettings() reads every field exactly as before.
-        LazyTabContent.defer(appearanceTab, appearanceScroll);
+
+        SettingsForm appearance = new SettingsForm();
+        appearance.section("settings.tab.appearance");
+        appearance.add(appDesignControls, 0, 0, 2, 1);
+        appearance.add(appDesignAnimationsCheck, 0, 1, 2, 1);
+        appearance.add(uiFontScaleControls, 0, 2, 2, 1);
+        appearance.add(uiFontScaleInfo, 0, 3, 2, 1);
+        appearance.add(chatColorProfileControls, 0, 4, 2, 1);
+        appearance.add(appearanceInfo, 0, 5, 2, 1);
+        appearance.section("settings.appearance.preview");
+        appearance.add(appDesignPreviewBox, 0, 6, 2, 1);
+        LazyTabContent.defer(appearanceTab, scrollablePage(appearance));
         
         // Font tab
         Tab fontTab = sectionTab(SettingsSection.FONT);
-        GridPane fontGrid = new GridPane();
-        fontGrid.setHgap(10);
-        fontGrid.setVgap(10);
-        fontGrid.setPadding(new Insets(20));
+        SettingsForm fontGrid = new SettingsForm();
         
         fontFamilyCombo = new ComboBox<>();
         fontFamilyCombo.getItems().addAll(MonospaceFontFamilies.monospaceFirst());
@@ -590,6 +581,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         fontSizeSpinner.setEditable(true);
         fontSizeSpinner.setPrefWidth(80);
         
+        fontGrid.section("settings.tab.font");
         fontGrid.add(new Label(I18n.get("settings.font.family")), 0, 0);
         fontGrid.add(fontFamilyCombo, 1, 0);
         fontGrid.add(new Label(I18n.get("settings.font.size")), 0, 1);
@@ -611,10 +603,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         
         // Colors tab
         Tab colorsTab = sectionTab(SettingsSection.COLORS);
-        GridPane colorsGrid = new GridPane();
-        colorsGrid.setHgap(10);
-        colorsGrid.setVgap(10);
-        colorsGrid.setPadding(new Insets(20));
+        SettingsForm colorsGrid = new SettingsForm();
         
         ThemeManager colorThemeManager = app != null ? app.getThemeManager() : null;
         ConnectionSettings displaySettings = settings;
@@ -668,22 +657,24 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         });
         HBox profileBox = new HBox(8, colorProfileCombo);
         
+        colorsGrid.section("settings.tab.colors");
         colorsGrid.add(new Label(I18n.get("settings.colors.profile")), 0, 0);
         colorsGrid.add(profileBox, 1, 0);
         colorsGrid.add(new Label(I18n.get("settings.colors.foreground")), 0, 1);
         colorsGrid.add(foregroundColorPicker, 1, 1);
         colorsGrid.add(new Label(I18n.get("settings.colors.background")), 0, 2);
         colorsGrid.add(backgroundColorPicker, 1, 2);
+        colorsGrid.section("settings.colors.cursor");
         colorsGrid.add(new Label(I18n.get("settings.colors.cursor")), 0, 3);
         colorsGrid.add(cursorColorPicker, 1, 3);
         colorsGrid.add(cursorBlinkCheck, 0, 4, 2, 1);
         colorsGrid.add(new Label(I18n.get("settings.colors.selection")), 0, 5);
         colorsGrid.add(selectionColorPicker, 1, 5);
-        colorsGrid.add(terminalColorsEnabledCheck, 0, 6, 2, 1);
+
         
         // ANSI Colors section
-        colorsGrid.add(new Separator(), 0, 7, 2, 1);
-        colorsGrid.add(new Label(I18n.get("settings.colors.ansi")), 0, 8, 2, 1);
+        colorsGrid.section("settings.colors.ansi");
+        colorsGrid.add(terminalColorsEnabledCheck, 0, 8, 2, 1);
         
         String[] colorNames = {I18n.get("color.black"), I18n.get("color.red"), I18n.get("color.green"), I18n.get("color.yellow"), I18n.get("color.blue"), I18n.get("color.magenta"), I18n.get("color.cyan"), I18n.get("color.white")};
         HBox normalColorsBox = new HBox(5);
@@ -717,10 +708,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         
         // Terminal tab
         terminalTab = sectionTab(SettingsSection.TERMINAL);
-        GridPane terminalGrid = new GridPane();
-        terminalGrid.setHgap(10);
-        terminalGrid.setVgap(10);
-        terminalGrid.setPadding(new Insets(20));
+        SettingsForm terminalGrid = new SettingsForm();
         
         columnsSpinner = new Spinner<>(40, 500, settings.getTerminalColumns());
         columnsSpinner.setEditable(true);
@@ -1091,10 +1079,12 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         // anywhere without renumbering every row below it.
         int terminalRow = 0;
 
+        terminalGrid.section("settings.nav.workspace.size");
         terminalGrid.add(new Label(I18n.get("settings.terminal.columns")), 0, terminalRow);
         terminalGrid.add(columnsSpinner, 1, terminalRow++);
         terminalGrid.add(new Label(I18n.get("settings.terminal.rows")), 0, terminalRow);
         terminalGrid.add(rowsSpinner, 1, terminalRow++);
+        terminalGrid.section("settings.terminal.scrollback");
         terminalGrid.add(new Label(I18n.get("settings.terminal.scrollback")), 0, terminalRow);
         terminalGrid.add(scrollbackSpinner, 1, terminalRow++);
         Label scrollbackMemoryLabel = new Label(I18n.get("settings.terminal.scrollbackMemory"));
@@ -1106,23 +1096,21 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         // Line the label up with the dropdown, not with the middle of dropdown and hint.
         GridPane.setValignment(encodingLabel, VPos.BASELINE);
         GridPane.setValignment(encodingBox, VPos.BASELINE);
+        terminalGrid.section("settings.nav.workspace.display");
         terminalGrid.add(encodingLabel, 0, terminalRow);
         terminalGrid.add(encodingBox, 1, terminalRow++);
         terminalGrid.add(new Label(I18n.get("settings.terminal.boldText")), 0, terminalRow);
         terminalGrid.add(boldTextModeCombo, 1, terminalRow++);
         terminalGrid.add(showTerminalScrollbarCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(commandTimestampsCheck, 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.nav.workspace.clipboard", false);
         terminalGrid.add(terminalDragDropCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(terminalCopyOnSelectCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(osc52ClipboardWriteCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(osc5522ClipboardReadCheck, 0, terminalRow++, 2, 1);
-        terminalGrid.add(closeActiveTerminalWindowsWithoutConfirmationCheck, 0, terminalRow++, 2, 1);
 
         // Keyword highlighting section
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        Label highlightingHeader = new Label(I18n.get(HighlightSettingsSupport.HEADER_KEY));
-        highlightingHeader.setStyle("-fx-font-weight: bold;");
-        terminalGrid.add(highlightingHeader, 0, terminalRow++, 2, 1);
+        terminalGrid.section(HighlightSettingsSupport.HEADER_KEY, false);
         terminalGrid.add(terminalHighlightingEnabledCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(terminalHighlightAlternateScreenCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(new Label(I18n.get(HighlightSettingsSupport.DEFAULT_SET_KEY)), 0, terminalRow);
@@ -1141,10 +1129,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         terminalGrid.add(highlightingInfo, 0, terminalRow++, 2, 1);
 
         // Links section
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        Label linksHeader = new Label(I18n.get("settings.terminal.links.header"));
-        linksHeader.setStyle("-fx-font-weight: bold;");
-        terminalGrid.add(linksHeader, 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.terminal.links.header", false);
         terminalGrid.add(terminalLinkDetectionCheck, 0, terminalRow++, 2, 1);
         Label quickSelectAlphabetLabel = new Label(I18n.get(QuickSelectSettingsSupport.ALPHABET_KEY));
         GridPane.setValignment(quickSelectAlphabetLabel, VPos.TOP);
@@ -1162,10 +1147,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         terminalGrid.add(quickSelectInfo, 0, terminalRow++, 2, 1);
 
         // Paste protection section
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        Label pasteProtectionHeader = new Label(I18n.get("settings.terminal.paste.header"));
-        pasteProtectionHeader.setStyle("-fx-font-weight: bold;");
-        terminalGrid.add(pasteProtectionHeader, 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.terminal.paste.header", false);
         terminalGrid.add(new Label(I18n.get("settings.terminal.paste.warningMode")), 0, terminalRow);
         terminalGrid.add(pasteWarningModeCombo, 1, terminalRow++);
         terminalGrid.add(new Label(I18n.get("settings.terminal.paste.largeWarning")), 0, terminalRow);
@@ -1184,10 +1166,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         terminalGrid.add(pasteProtectionInfo, 0, terminalRow++, 2, 1);
 
         // Shell integration section
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        Label shellIntegrationHeader = new Label(I18n.get("settings.terminal.shellIntegration.header"));
-        shellIntegrationHeader.setStyle("-fx-font-weight: bold;");
-        terminalGrid.add(shellIntegrationHeader, 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.terminal.shellIntegration.header", false);
         terminalGrid.add(shellIntegrationCheck, 0, terminalRow++, 2, 1);
         // Reachable with the checkbox off too: the snippets can be put on the servers first.
         Button shellIntegrationSetupButton = new Button(I18n.get("settings.terminal.shellIntegration.setup"));
@@ -1204,8 +1183,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         terminalGrid.add(remoteSidebarPositionCombo, 1, terminalRow++);
 
         // SSH Keep-Alive section
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        terminalGrid.add(new Label(I18n.get("settings.terminal.sshKeepAlive")), 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.terminal.sshKeepAlive", false);
         terminalGrid.add(sshKeepAliveCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(new Label(I18n.get("settings.terminal.sshKeepAliveInterval")), 0, terminalRow);
         HBox keepAliveBox = new HBox(10);
@@ -1213,8 +1191,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         terminalGrid.add(keepAliveBox, 1, terminalRow++);
 
         // SSH host-key verification (global, insecure opt-out)
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        terminalGrid.add(new Label(I18n.get("settings.terminal.hostKeyCheck")), 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.terminal.hostKeyCheck", false);
         disableHostKeyCheckAllCheck.setSelected(globalSettings != null && globalSettings.isHostKeyCheckDisabledForAllConnections());
         disableHostKeyCheckAllCheck.setTooltip(new Tooltip(I18n.get("settings.terminal.hostKeyCheck.disableAll.tooltip")));
         terminalGrid.add(disableHostKeyCheckAllCheck, 0, terminalRow++, 2, 1);
@@ -1224,18 +1201,13 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         terminalGrid.add(hostKeyWarn, 0, terminalRow++, 2, 1);
 
         // Connection section
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        Label connectionHeader = new Label(I18n.get("settings.connection.header"));
-        connectionHeader.setStyle("-fx-font-weight: bold;");
-        terminalGrid.add(connectionHeader, 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.connection.header", false);
+        terminalGrid.add(closeActiveTerminalWindowsWithoutConfirmationCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(connectionRetriesEnabledCheck, 0, terminalRow++, 2, 1);
         terminalGrid.add(autoReconnectEnabledCheck, 0, terminalRow++, 2, 1);
 
         // Coding agents section
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        Label codingAgentHeader = new Label(I18n.get("settings.codingAgent.header"));
-        codingAgentHeader.setStyle("-fx-font-weight: bold;");
-        terminalGrid.add(codingAgentHeader, 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.codingAgent.header", false);
         terminalGrid.add(codingAgentDetectionCheck, 0, terminalRow++, 2, 1);
         Label codingAgentInfo = new Label(I18n.get("settings.codingAgent.detectionEnabled.info"));
         codingAgentInfo.setStyle("-fx-font-size: 0.7692em; -fx-text-fill: gray;");
@@ -1245,10 +1217,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         terminalGrid.add(codingAgentAppBadgeCheck, 0, terminalRow++, 2, 1);
 
         // Control API section
-        terminalGrid.add(new Separator(), 0, terminalRow++, 2, 1);
-        Label controlApiHeader = new Label(I18n.get("settings.controlApi.header"));
-        controlApiHeader.setStyle("-fx-font-weight: bold;");
-        terminalGrid.add(controlApiHeader, 0, terminalRow++, 2, 1);
+        terminalGrid.section("settings.controlApi.header", false);
         terminalGrid.add(controlApiEnabledCheck, 0, terminalRow++, 2, 1);
         Label controlApiInfo = new Label(I18n.get("settings.controlApi.enabled.info"));
         controlApiInfo.setStyle("-fx-font-size: 0.7692em; -fx-text-fill: gray;");
@@ -1272,10 +1241,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
         // Video tab
         Tab videoTab = sectionTab(SettingsSection.VIDEO);
-        GridPane videoGrid = new GridPane();
-        videoGrid.setHgap(10);
-        videoGrid.setVgap(10);
-        videoGrid.setPadding(new Insets(20));
+        SettingsForm videoGrid = new SettingsForm();
 
         terminalRecordingAlwaysEnabledCheck = new CheckBox(I18n.get("settings.video.recordingAlwaysEnabled"));
         terminalRecordingAlwaysEnabledCheck.setSelected(globalSettings != null && globalSettings.isTerminalRecordingEnabled());
@@ -1289,22 +1255,18 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             globalSettings != null && globalSettings.isTerminalRecordingCaptureColorsEnabled());
         terminalRecordingCaptureColorsCheck.setTooltip(new Tooltip(I18n.get("settings.video.captureColors.tooltip")));
 
+        videoGrid.section("settings.tab.video");
         videoGrid.add(terminalRecordingAlwaysEnabledCheck, 0, 0, 2, 1);
         videoGrid.add(terminalRecordingCaptureColorsCheck, 0, 1, 2, 1);
         LazyTabContent.defer(videoTab, scrollablePage(videoGrid));
         
         // Backup tab
         Tab backupTab = sectionTab(SettingsSection.BACKUP);
-        GridPane backupGrid = new GridPane();
-        backupGrid.setHgap(10);
-        backupGrid.setVgap(10);
-        backupGrid.setPadding(new Insets(20));
+        SettingsForm backupGrid = new SettingsForm();
         
         int backupRow = 0;
         
-        Label backupHeader = new Label(I18n.get("settings.backup.header"));
-        backupHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        backupGrid.add(backupHeader, 0, backupRow++, 2, 1);
+        backupGrid.section("settings.backup.header");
         
         // Max backup count
         Label maxBackupLabel = new Label(I18n.get("settings.backup.maxCount"));
@@ -1323,9 +1285,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         backupGrid.add(infoLabel, 0, backupRow++, 2, 1);
         
         // Encryption (REQUIRED!)
-        Label encryptionHeader = new Label(I18n.get("settings.backup.encryption.header"));
-        encryptionHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 0.9231em;");
-        backupGrid.add(encryptionHeader, 0, backupRow++, 2, 1);
+        backupGrid.section("settings.backup.encryption.header");
         
         javafx.scene.control.ToggleGroup encryptionGroup = new javafx.scene.control.ToggleGroup();
         
@@ -1445,14 +1405,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
         // Logging tab
         Tab loggingTab = sectionTab(SettingsSection.LOGGING);
-        GridPane loggingGrid = new GridPane();
-        loggingGrid.setHgap(10);
-        loggingGrid.setVgap(10);
-        loggingGrid.setPadding(new Insets(20));
+        SettingsForm loggingGrid = new SettingsForm();
         int loggingRow = 0;
 
-        loggingGrid.add(sectionHeader("settings.logging.header", "reference/settings/logging.html#application-log"),
-            0, loggingRow++, 2, 1);
+        loggingGrid.section("settings.logging.header", docLink("reference/settings/logging.html#application-log"));
         Label loggingScopeLabel = new Label(I18n.get("settings.logging.scope.info"));
         loggingScopeLabel.setWrapText(true);
         loggingScopeLabel.setMaxWidth(640);
@@ -1514,10 +1470,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         loggingGrid.add(logCompressionInfo, 0, loggingRow++, 2, 1);
 
         // Session journal section (journal capture is logging-adjacent, so it lives on this tab)
-        loggingGrid.add(new Separator(), 0, loggingRow++, 2, 1);
-        Label journalHeader = new Label(I18n.get("settings.journal.section"));
-        journalHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        loggingGrid.add(journalHeader, 0, loggingRow++, 2, 1);
+        loggingGrid.section("settings.journal.section");
 
         de.kortty.policy.EffectivePolicy journalPolicy = de.kortty.policy.PolicyManager.effective();
         sessionJournalStoragePathField = new TextField();
@@ -1653,15 +1606,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
         // Export tab: watermark and footer for exported documents (journals and AI chats)
         Tab exportTab = sectionTab(SettingsSection.EXPORT);
-        GridPane exportGrid = new GridPane();
-        exportGrid.setHgap(10);
-        exportGrid.setVgap(10);
-        exportGrid.setPadding(new Insets(20));
+        SettingsForm exportGrid = new SettingsForm();
         int exportRow = 0;
 
-        Label exportHeader = new Label(I18n.get("settings.export.header"));
-        exportHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        exportGrid.add(exportHeader, 0, exportRow++, 2, 1);
+        exportGrid.section("settings.export.header");
 
         Label exportIntro = new Label(I18n.get("settings.export.intro"));
         exportIntro.setWrapText(true);
@@ -1695,10 +1643,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         watermarkInfo.setStyle("-fx-font-size: 0.7692em; -fx-text-fill: gray;");
         exportGrid.add(watermarkInfo, 1, exportRow++);
 
-        exportGrid.add(new Separator(), 0, exportRow++, 2, 1);
 
         exportFooterEnabledCheck = new CheckBox(I18n.get("settings.export.footer"));
         exportFooterEnabledCheck.setSelected(globalSettings == null || globalSettings.isExportFooterEnabled());
+        exportGrid.section("settings.nav.workspace.footer");
         exportGrid.add(exportFooterEnabledCheck, 0, exportRow++, 2, 1);
 
         exportFooterTextField = new TextField();
@@ -1720,15 +1668,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
         // Updates tab
         Tab updatesTab = sectionTab(SettingsSection.UPDATES);
-        GridPane updatesGrid = new GridPane();
-        updatesGrid.setHgap(10);
-        updatesGrid.setVgap(10);
-        updatesGrid.setPadding(new Insets(20));
+        SettingsForm updatesGrid = new SettingsForm();
         int updatesRow = 0;
 
-        Label updatesHeader = new Label(I18n.get("settings.updates.header"));
-        updatesHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        updatesGrid.add(updatesHeader, 0, updatesRow++, 2, 1);
+        updatesGrid.section("settings.updates.header");
 
         updateChecksEnabledCheck = new CheckBox(I18n.get("settings.updates.automatic"));
         updateChecksEnabledCheck.setSelected(globalSettings == null || globalSettings.isUpdateChecksEnabled());
@@ -1773,16 +1716,11 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         
         // Window tab
         Tab windowTab = sectionTab(SettingsSection.WINDOW);
-        GridPane windowGrid = new GridPane();
-        windowGrid.setHgap(10);
-        windowGrid.setVgap(10);
-        windowGrid.setPadding(new Insets(20));
+        SettingsForm windowGrid = new SettingsForm();
         
         int windowRow = 0;
         
-        Label windowHeader = new Label(I18n.get("settings.window.header"));
-        windowHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        windowGrid.add(windowHeader, 0, windowRow++, 2, 1);
+        windowGrid.section("settings.window.header");
 
         toolbarIconSizeSlider = new Slider(GlobalSettings.MIN_TOOLBAR_ICON_SIZE,
             GlobalSettings.MAX_TOOLBAR_ICON_SIZE,
@@ -1839,11 +1777,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         windowGrid.add(toolWindowTabsInfoLabel, 0, windowRow++, 2, 1);
 
         // Tabs section
-        windowGrid.add(new Separator(), 0, windowRow++, 2, 1);
 
-        Label tabsHeader = new Label(I18n.get("settings.window.tabs.header"));
-        tabsHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 0.9231em;");
-        windowGrid.add(tabsHeader, 0, windowRow++, 2, 1);
+        windowGrid.section("settings.window.tabs.header");
 
         tabGroupingCheck = new CheckBox(I18n.get("settings.window.tabGrouping"));
         tabGroupingCheck.setSelected(globalSettings == null || globalSettings.isTabGroupingEnabled());
@@ -1882,11 +1817,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         windowGrid.add(tabSwitchMostRecentFirstInfoLabel, 0, windowRow++, 2, 1);
 
         // Session restore section: what korTTY does at startup with the session before this start.
-        windowGrid.add(new Separator(), 0, windowRow++, 2, 1);
 
-        Label sessionRestoreHeader = new Label(I18n.get("settings.window.restore.header"));
-        sessionRestoreHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 0.9231em;");
-        windowGrid.add(sessionRestoreHeader, 0, windowRow++, 2, 1);
+        windowGrid.section("settings.window.restore.header");
 
         sessionRestoreModeCombo = new ComboBox<>();
         sessionRestoreModeCombo.getItems().setAll(SessionRestoreMode.values());
@@ -1944,11 +1876,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         windowGrid.add(sessionRestoreScrollbackInfoLabel, 0, windowRow++, 2, 1);
 
         // Fixed geometry section
-        windowGrid.add(new Separator(), 0, windowRow++, 2, 1);
         
-        Label fixedGeometryHeader = new Label(I18n.get("settings.window.fixedGeometry.header"));
-        fixedGeometryHeader.setStyle("-fx-font-weight: bold; -fx-font-size: 0.9231em;");
-        windowGrid.add(fixedGeometryHeader, 0, windowRow++, 2, 1);
+        windowGrid.section("settings.window.fixedGeometry.header");
         
         useFixedGeometryCheck = new CheckBox(I18n.get("settings.window.fixedGeometry"));
         useFixedGeometryCheck.setSelected(globalSettings != null && globalSettings.isUseFixedWindowGeometry());
@@ -2014,15 +1943,11 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         
         // Security tab
         Tab securityTab = sectionTab(SettingsSection.SECURITY);
-        GridPane securityGrid = new GridPane();
-        securityGrid.setHgap(10);
-        securityGrid.setVgap(10);
-        securityGrid.setPadding(new Insets(20));
+        SettingsForm securityGrid = new SettingsForm();
         
         int securityRow = 0;
         
-        securityGrid.add(sectionHeader("settings.security.masterPassword", "reference/settings/security.html#master-password"),
-            0, securityRow++, 2, 1);
+        securityGrid.section("settings.security.masterPassword", docLink("reference/settings/security.html#master-password"));
         
         Label passwordInfoLabel = new Label(I18n.get("settings.security.masterPassword.info"));
         passwordInfoLabel.setWrapText(true);
@@ -2034,7 +1959,6 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         securityGrid.add(changePasswordButton, 0, securityRow++, 2, 1);
         
         // Separator
-        securityGrid.add(new Separator(), 0, securityRow++, 2, 1);
         
         // Master password on startup option
         requireMasterPasswordOnStartupCheck = new CheckBox(I18n.get("settings.security.masterPassword.requireOnStartup"));
@@ -2115,9 +2039,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         securityGrid.add(skipPromptWarningLabel, 0, securityRow++, 2, 1);
 
         // Temporary SSH key (Connection Manager + Quick Connect): its own section, not a master-password option
-        securityGrid.add(new Separator(), 0, securityRow++, 2, 1);
-        securityGrid.add(sectionHeader("settings.security.temporarySshKey.header",
-            "reference/settings/security.html#temporary-ssh-keys"), 0, securityRow++, 2, 1);
+        securityGrid.section("settings.security.temporarySshKey.header", docLink("reference/settings/security.html#temporary-ssh-keys"));
         Label temporarySshKeyInfoLabel = new Label(I18n.get("settings.security.temporarySshKey.info"));
         temporarySshKeyInfoLabel.setWrapText(true);
         temporarySshKeyInfoLabel.setMaxWidth(640);
@@ -2129,22 +2051,17 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         securityGrid.add(temporarySshKeyEnabledCheck, 0, securityRow++, 2, 1);
 
         // Session isolation section
-        securityGrid.add(new Separator(), 0, securityRow++, 2, 1);
         securityRow = addIsolationSection(securityGrid, securityRow);
         
         LazyTabContent.defer(securityTab, scrollablePage(securityGrid));
 
         // Privacy tab (anonymous usage statistics: opt-in, EU servers, GDPR)
         Tab privacyTab = sectionTab(SettingsSection.PRIVACY);
-        GridPane privacyGrid = new GridPane();
-        privacyGrid.setHgap(10);
-        privacyGrid.setVgap(10);
-        privacyGrid.setPadding(new Insets(20));
+        SettingsForm privacyGrid = new SettingsForm();
 
         int privacyRow = 0;
 
-        privacyGrid.add(sectionHeader("settings.telemetry.header", de.kortty.telemetry.TelemetryEvents.GUIDE_LOCATION),
-            0, privacyRow++, 2, 1);
+        privacyGrid.section("settings.telemetry.header", docLink(de.kortty.telemetry.TelemetryEvents.GUIDE_LOCATION));
 
         Label privacySummaryLabel = new Label(I18n.get("settings.telemetry.summary"));
         privacySummaryLabel.setWrapText(true);
@@ -2159,7 +2076,6 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         telemetryEnabledCheck.setTooltip(new Tooltip(I18n.get("settings.telemetry.enable.tooltip")));
         privacyGrid.add(telemetryEnabledCheck, 0, privacyRow++, 2, 1);
 
-        privacyGrid.add(new Separator(), 0, privacyRow++, 2, 1);
 
         Label telemetryCollectedLabel = new Label(I18n.get("settings.telemetry.collected"));
         telemetryCollectedLabel.setWrapText(true);
@@ -2186,10 +2102,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
         // Language tab
         Tab languageTab = sectionTab(SettingsSection.LANGUAGE);
-        GridPane languageGrid = new GridPane();
-        languageGrid.setHgap(10);
-        languageGrid.setVgap(10);
-        languageGrid.setPadding(new Insets(20));
+        SettingsForm languageGrid = new SettingsForm();
         
         languageCombo = new ComboBox<>();
         languageCombo.getItems().add(I18n.get("settings.language.autoDetect"));
@@ -2239,6 +2152,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             languageCombo.setValue(I18n.get("settings.language.autoDetect"));
         }
         
+        languageGrid.section("settings.tab.language");
         languageGrid.add(new Label(I18n.get("settings.language.select")), 0, 0);
         languageGrid.add(languageCombo, 1, 0);
         
@@ -2251,32 +2165,28 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         
         // Translation tab: translation profiles (one default), "Translate now…", generated files
         Tab translationTab = sectionTab(SettingsSection.TRANSLATION);
-        VBox translationRoot = new VBox(14);
-        translationRoot.setPadding(new Insets(20));
+        SettingsForm translationRoot = new SettingsForm();
         HBox systemLanguageRow = new HBox(10, new Label(I18n.get("settings.translation.systemLanguage")),
             new Label(java.util.Locale.getDefault().getDisplayLanguage()));
         systemLanguageRow.setAlignment(Pos.CENTER_LEFT);
         translationRoot.getChildren().add(systemLanguageRow);
 
-        translationRoot.getChildren().add(sectionHeader("settings.translation.profiles.header",
-            "reference/settings/translation.html#translation-profiles"));
+        translationRoot.section("settings.translation.profiles.header", docLink("reference/settings/translation.html#translation-profiles"));
         Label profilesHint = new Label(I18n.get("settings.translation.profiles.hint"));
         profilesHint.setWrapText(true);
         profilesHint.setPrefWidth(760);
         profilesHint.setMaxWidth(760);
         profilesHint.setMinHeight(Region.USE_PREF_SIZE);
         profilesHint.setStyle("-fx-font-size: 0.8462em; -fx-text-fill: gray;");
-        translationRoot.getChildren().add(profilesHint);
+        translationRoot.add(profilesHint, 0, 0, 2, 1);
         if (globalSettings != null) {
             translationProfilesPane = new TranslationProfilesPane(globalSettings, translationSecrets(),
                 () -> getDialogPane().getScene() != null ? getDialogPane().getScene().getWindow() : null,
                 app != null ? this::openAiManagerForTranslation : null);
-            translationRoot.getChildren().add(translationProfilesPane);
+            translationRoot.add(translationProfilesPane, 0, 1, 2, 1);
         }
 
-        translationRoot.getChildren().add(new javafx.scene.control.Separator());
-        translationRoot.getChildren().add(sectionHeader("settings.translation.run.header",
-            "reference/settings/translation.html#translate-now"));
+        translationRoot.section("settings.translation.run.header", docLink("reference/settings/translation.html#translate-now"));
         Label runHint = new Label(I18n.get("settings.translation.run.hint"));
         runHint.setWrapText(true);
         runHint.setPrefWidth(760);
@@ -2289,10 +2199,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         translationRunIndicator.setStyle("-fx-font-size: 0.8462em;");
         HBox runRow = new HBox(12, translateNowButton, translationRunIndicator);
         runRow.setAlignment(Pos.CENTER_LEFT);
-        translationRoot.getChildren().addAll(runHint, runRow);
+        translationRoot.add(runHint, 0, 0, 2, 1);
+        translationRoot.add(runRow, 0, 1, 2, 1);
         installTranslationRunIndicator();
 
-        translationRoot.getChildren().add(new javafx.scene.control.Separator());
         GridPane generatedGrid = new GridPane();
         generatedGrid.setHgap(10);
         generatedGrid.setVgap(10);
@@ -2342,7 +2252,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         guideDeleteButton.setOnAction(e -> deleteSelectedGuideTranslation(owner));
         generatedGrid.add(new VBox(5, guideTranslationList, guideDeleteButton), 1, transRow++);
         refreshGuideTranslationList();
-        translationRoot.getChildren().add(generatedGrid);
+        translationRoot.section("settings.translation.generatedLanguages");
+        translationRoot.add(generatedGrid, 0, 0, 2, 1);
 
         ScrollPane translationScroll = new ScrollPane(translationRoot);
         translationScroll.setFitToWidth(true);
@@ -2351,17 +2262,12 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
         // SFTP tab
         Tab sftpTab = sectionTab(SettingsSection.SFTP);
-        GridPane sftpGrid = new GridPane();
-        sftpGrid.setHgap(10);
-        sftpGrid.setVgap(10);
-        sftpGrid.setPadding(new Insets(20));
+        SettingsForm sftpGrid = new SettingsForm();
         
         int sftpRow = 0;
         
         // SFTP Manager title
-        Label sftpTitle = new Label(I18n.get("settings.sftp.title"));
-        sftpTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        sftpGrid.add(sftpTitle, 0, sftpRow++, 2, 1);
+        sftpGrid.section("settings.sftp.title");
         
         // Auto-close enabled checkbox
         sftpAutoCloseEnabledCheck = new CheckBox(I18n.get("settings.sftp.autoCloseEnabled"));
@@ -2394,10 +2300,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         sftpGrid.add(sftpInfo, 0, sftpRow++, 2, 1);
 
         // Transfers: parallel channels, conflict default, partial files ([rule.sftp] caps and pins them)
-        sftpGrid.add(new Separator(), 0, sftpRow++, 2, 1);
-        Label transfersTitle = new Label(I18n.get("settings.sftp.transfersTitle"));
-        transfersTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        sftpGrid.add(transfersTitle, 0, sftpRow++, 2, 1);
+        sftpGrid.section("settings.sftp.transfersTitle");
         GlobalSettings sftpValues = globalSettings != null ? globalSettings : new GlobalSettings();
         de.kortty.policy.EffectivePolicy sftpPolicy = de.kortty.policy.PolicyManager.effective();
         Integer parallelCap = sftpPolicy.sftpMaxParallelTransfers();
@@ -2472,12 +2375,9 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         transfersInfo.setMaxWidth(400);
         sftpGrid.add(transfersInfo, 0, sftpRow++, 2, 1);
 
-        sftpGrid.add(new Separator(), 0, sftpRow++, 2, 1);
 
         // External editor for remote files ("Edit in External Editor").
-        Label externalEditorTitle = new Label(I18n.get("settings.sftp.externalEditorTitle"));
-        externalEditorTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        sftpGrid.add(externalEditorTitle, 0, sftpRow++, 2, 1);
+        sftpGrid.section("settings.sftp.externalEditorTitle");
 
         Label externalEditorLabel = new Label(I18n.get("settings.sftp.externalEditorCommand"));
         sftpExternalEditorCommandField = new TextField(globalSettings.getSftpExternalEditorCommand());
@@ -2499,12 +2399,9 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         sftpGrid.add(externalEditorInfo, 0, sftpRow++, 2, 1);
 
         // Separator
-        sftpGrid.add(new Separator(), 0, sftpRow++, 2, 1);
         
         // ZIP settings title
-        Label zipTitle = new Label(I18n.get("settings.sftp.zipTitle"));
-        zipTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        sftpGrid.add(zipTitle, 0, sftpRow++, 2, 1);
+        sftpGrid.section("settings.sftp.zipTitle");
         
         // Default ZIP path
         Label zipPathLabel = new Label(I18n.get("settings.sftp.defaultZipPath"));
@@ -2530,11 +2427,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         zipInfo.setMaxWidth(400);
         sftpGrid.add(zipInfo, 0, sftpRow++, 2, 1);
 
-        sftpGrid.add(new Separator(), 0, sftpRow++, 2, 1);
 
-        Label rsyncTitle = new Label(I18n.get("settings.sftp.rsyncTitle"));
-        rsyncTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        sftpGrid.add(rsyncTitle, 0, sftpRow++, 2, 1);
+        sftpGrid.section("settings.sftp.rsyncTitle");
 
         Label rsyncBinaryLabel = new Label(I18n.get("settings.sftp.rsyncBinaryPath"));
         jobSchedulerRsyncBinaryPathField = new TextField(globalSettings.getJobSchedulerRsyncBinaryPath());
@@ -2556,17 +2450,12 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         
         // Editor tab
         Tab editorTab = sectionTab(SettingsSection.EDITOR);
-        GridPane editorGrid = new GridPane();
-        editorGrid.setHgap(10);
-        editorGrid.setVgap(10);
-        editorGrid.setPadding(new Insets(20));
+        SettingsForm editorGrid = new SettingsForm();
         
         int editorRow = 0;
         
         // Editor settings title
-        Label editorTitle = new Label(I18n.get("settings.editor.title"));
-        editorTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        editorGrid.add(editorTitle, 0, editorRow++, 2, 1);
+        editorGrid.section("settings.editor.title");
         
         // Info about editor using terminal settings
         Label editorInfo = new Label(I18n.get("settings.editor.info"));
@@ -2606,16 +2495,11 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         
         // Snippet Editor tab
         Tab snippetEditorTab = sectionTab(SettingsSection.SNIPPET_EDITOR);
-        GridPane snippetEditorGrid = new GridPane();
-        snippetEditorGrid.setHgap(10);
-        snippetEditorGrid.setVgap(10);
-        snippetEditorGrid.setPadding(new Insets(20));
+        SettingsForm snippetEditorGrid = new SettingsForm();
         
         int snippetRow = 0;
         
-        Label snippetTitle = new Label(I18n.get("settings.snippetEditor.title"));
-        snippetTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        snippetEditorGrid.add(snippetTitle, 0, snippetRow++, 2, 1);
+        snippetEditorGrid.section("settings.snippetEditor.title");
         
         Label snippetInfo = new Label(I18n.get("settings.snippetEditor.info"));
         snippetInfo.setStyle("-fx-font-size: 0.8462em; -fx-text-fill: gray;");
@@ -2662,6 +2546,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         String savedSnippetCursorStyle = globalSettings.getSnippetCursorStyle();
         snippetCursorStyleCombo.setValue(savedSnippetCursorStyle != null ? savedSnippetCursorStyle : "");
         snippetCursorStyleCombo.setPrefWidth(150);
+        snippetEditorGrid.section("settings.colors.cursor");
         snippetEditorGrid.add(new Label(I18n.get("settings.snippetEditor.cursorStyle")), 0, snippetRow);
         snippetEditorGrid.add(snippetCursorStyleCombo, 1, snippetRow++);
         
@@ -2708,6 +2593,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         });
         HBox snippetCompletionShortcutBox =
             new HBox(10, snippetCompletionShortcutField, snippetCompletionShortcutReset);
+        snippetEditorGrid.section("settings.nav.workspace.completion");
         snippetEditorGrid.add(new Label(I18n.get("settings.snippetEditor.completionShortcut")), 0, snippetRow);
         snippetEditorGrid.add(snippetCompletionShortcutBox, 1, snippetRow++);
 
@@ -2759,8 +2645,10 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
                 ? globalSettings.getSnippetAnalysisMaxStoredContentBytes()
                 : de.kortty.core.SnippetAnalysisContentLimit.DEFAULT_BYTES,
             de.kortty.policy.PolicyManager.effective().snippetAnalysisMaxStoredContentBytes());
-        snippetRow = snippetAnalysisContentLimit.addTo(snippetEditorGrid,
-            new Label(I18n.get("settings.snippetEditor.analysisContentLimit")), snippetRow);
+        GridPane analysisLimit = new GridPane(12, 10);
+        snippetAnalysisContentLimit.addTo(analysisLimit,
+            new Label(I18n.get("settings.snippetEditor.analysisContentLimit")), 0);
+        snippetEditorGrid.add(analysisLimit, 0, snippetRow++, 2, 1);
 
         LazyTabContent.defer(snippetEditorTab, scrollablePage(snippetEditorGrid));
 
@@ -2779,31 +2667,30 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         // the UI font scale or the tabs would crowd inside an unchanged frame. scaleDimension caps
         // each against the screen — the minimums especially: an unclamped 960 minimum height at a
         // large scale would exceed a 1080p panel and leave the dialog unusable.
-        final double defaultContentWidth = UiFontScaleSupport.scaleDimension(1000, true);
-        final double minimumContentWidth = UiFontScaleSupport.scaleDimension(860, true);
-        final double defaultContentHeight = UiFontScaleSupport.scaleDimension(920, false);
-        final double minimumContentHeight = UiFontScaleSupport.scaleDimension(720, false);
-        final double defaultDialogHeight = UiFontScaleSupport.scaleDimension(1080, false);
-        final double minimumDialogHeight = UiFontScaleSupport.scaleDimension(960, false);
+        final double defaultDialogHeight = UiFontScaleSupport.scaleDimension(850, false);
+        final double minimumDialogHeight = UiFontScaleSupport.scaleDimension(630, false);
 
-        tabPane.setPrefSize(defaultContentWidth, defaultContentHeight);
-        tabPane.setMinSize(minimumContentWidth, minimumContentHeight);
         getDialogPane().setContent(buildSectionNavigationContent(tabPane));
-        getDialogPane().setPrefWidth(UiFontScaleSupport.scaleDimension(1120, true));
-        getDialogPane().setMinWidth(UiFontScaleSupport.scaleDimension(1000, true));
+        getDialogPane().setPrefWidth(UiFontScaleSupport.scaleDimension(1240, true));
+        getDialogPane().setMinWidth(UiFontScaleSupport.scaleDimension(940, true));
         getDialogPane().setPrefHeight(defaultDialogHeight);
         getDialogPane().setMinHeight(minimumDialogHeight);
         
         // Buttons
         ButtonType saveButtonType = new ButtonType(I18n.get("settings.save"), ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().addAll(saveButtonType, ButtonType.CANCEL);
+        for (ButtonType type : getDialogPane().getButtonTypes()) {
+            if (getDialogPane().lookupButton(type) instanceof Button action) {
+                action.setPrefWidth(UiFontScaleSupport.scaleDimension(156, true));
+            }
+        }
         // Two actions on one shortcut cannot be saved: Save stays in the dialog and shows the
-        // Keyboard page, whose tab carries a red badge while a conflict lasts.
+        // Keyboard page, whose header carries a red badge while a conflict lasts.
         if (getDialogPane().lookupButton(saveButtonType) instanceof Button saveButton) {
             saveButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
                 if (keyboardPage != null && !keyboardPage.canSave()) {
                     event.consume();
-                    mainTabPane.getSelectionModel().select(keyboardTab);
+                    selectSection(SettingsSection.KEYBOARD);
                     keyboardPage.revealConflicts();
                 } else if (!QuickSelectSettingsSupport.canSave(quickSelectAlphabetField.getText(),
                         quickSelectPatternsArea.getText())) {
@@ -2825,6 +2712,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
                         "Saving settings: themeId='{}', bg='{}', fg='{}', cursorStyle='{}'",
                         settings.getThemeId(), settings.getBackgroundColor(),
                         settings.getForegroundColor(), settings.getCursorStyle());
+                workspace.applyPreferences();
                 configManager.setGlobalSettings(settings);
                 globalSettings.setDefaultTerminalSettings(new ConnectionSettings(settings));
                 // Migration guard: the stored global encoding takes effect once the Terminal page was
@@ -2975,6 +2863,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
     private void validateQuickSelectFields() {
         String alphabetMessage = QuickSelectSettingsSupport.alphabetMessage(quickSelectAlphabetField.getText(), I18n::get);
         List<String> patternMessages = QuickSelectSettingsSupport.patternMessages(quickSelectPatternsArea.getText(), I18n::get);
+        if (workspace != null) workspace.updateCounts();
         showQuickSelectProblem(quickSelectAlphabetField, quickSelectAlphabetError, alphabetMessage);
         showQuickSelectProblem(quickSelectPatternsArea, quickSelectPatternsError,
             patternMessages.isEmpty() ? null : String.join("\n", patternMessages));
@@ -2997,20 +2886,15 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
 
     /** Selects by stable identity, independent of translation and tab ordering. */
     public void selectSection(SettingsSection section) {
-        if (section == null) return;
-        mainTabPane.getTabs().stream().filter(tab -> tab.getUserData() == section).findFirst()
-            .ifPresent(tab -> mainTabPane.getSelectionModel().select(tab));
+        if (section != null) workspace.open(section);
     }
 
     /** Shows the Terminal page with the first quick-select field that cannot be saved focused. */
     private void revealQuickSelectProblems() {
         validateQuickSelectFields();
-        if (mainTabPane != null) {
-            mainTabPane.getSelectionModel().select(terminalTab);
-        }
+        selectSection(SettingsSection.TERMINAL);
         TextInputControl first = quickSelectAlphabetError.isVisible() ? quickSelectAlphabetField : quickSelectPatternsArea;
-        // After the page is built and laid out: it is built on first selection.
-        Platform.runLater(first::requestFocus);
+        workspace.reveal(first);
     }
 
     /** @return true if save may continue, false to abort (e.g. vault locked and translation API key cannot be encrypted) */
@@ -3693,21 +3577,32 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         previewLabel.setFont(Font.font(fontFamilyCombo.getValue(), fontSizeSpinner.getValue()));
     }
 
+    private static Button sectionArrow(boolean previous) {
+        Button button = new Button();
+        javafx.scene.shape.SVGPath chevron = new javafx.scene.shape.SVGPath();
+        chevron.setContent(previous ? "M 10 1 L 2 9 L 10 17" : "M 2 1 L 10 9 L 2 17");
+        chevron.setFill(null);
+        chevron.strokeProperty().bind(button.textFillProperty());
+        chevron.setStrokeWidth(2.4);
+        chevron.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+        chevron.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
+        button.setGraphic(chevron);
+        String label = I18n.get(previous ? "settings.nav.previous" : "settings.nav.next");
+        button.setTooltip(new Tooltip(label));
+        button.setAccessibleText(label);
+        button.getStyleClass().add("settings-section-nav-button");
+        return button;
+    }
+
     /**
-     * Wraps the section {@link TabPane} with a slim top navigation bar holding previous/next arrow
+     * Builds the workspace with a section navigator holding previous/next arrow
      * buttons and a "current / total" position label, so the user can step through the configuration
-     * sections without having to click the tab headers. The arrows disable at the first/last section
+     * sections independently of the current group. The arrows disable at the first/last section
      * and the label stays in sync with the selected tab.
      */
     private Region buildSectionNavigationContent(TabPane tabPane) {
-        Button previousButton = new Button("◀");
-        previousButton.setTooltip(new Tooltip(I18n.get("settings.nav.previous")));
-        previousButton.setAccessibleText(I18n.get("settings.nav.previous"));
-        previousButton.getStyleClass().add("settings-section-nav-button");
-        Button nextButton = new Button("▶");
-        nextButton.setTooltip(new Tooltip(I18n.get("settings.nav.next")));
-        nextButton.setAccessibleText(I18n.get("settings.nav.next"));
-        nextButton.getStyleClass().add("settings-section-nav-button");
+        Button previousButton = sectionArrow(true);
+        Button nextButton = sectionArrow(false);
 
         Label positionLabel = new Label();
         positionLabel.getStyleClass().add("settings-section-nav-label");
@@ -3738,24 +3633,212 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         arrows.setPickOnBounds(false);
 
         Hyperlink guideLink = buildSectionGuideLink(tabPane);
-        StackPane navBar = new StackPane(arrows, guideLink);
-        StackPane.setAlignment(guideLink, Pos.CENTER_RIGHT);
-        navBar.setPadding(new Insets(2, 8, 8, 8));
+        HBox navBar = new HBox(12, arrows, guideLink);
+        navBar.setAlignment(Pos.CENTER_LEFT);
         navBar.getStyleClass().add("settings-section-nav-bar");
 
-        BorderPane body = new BorderPane(tabPane);
-        body.setTop(navBar);
+        workspace = new SettingsWorkspace(tabPane, navBar, this::conflictCount, this::resolveConflict, globalSettings);
+        settingsSearch = workspace.search;
+        var defaults = new ConnectionSettings();
+        var standard = new GlobalSettings();
+        workspace.add(SettingsSection.FONT, "fontFamily", "font.family",
+            fontFamilyCombo, defaults.getFontFamily());
+        workspace.add(SettingsSection.FONT, "fontSize", "font.size",
+            fontSizeSpinner, defaults.getFontSize());
+        workspace.add(SettingsSection.COLORS, "foregroundColor", "colors.foreground",
+            foregroundColorPicker, Color.web(defaults.getForegroundColor()));
+        workspace.add(SettingsSection.COLORS, "backgroundColor", "colors.background",
+            backgroundColorPicker, Color.web(defaults.getBackgroundColor()));
+        workspace.add(SettingsSection.COLORS, "cursorColor", "colors.cursor",
+            cursorColorPicker, Color.web(defaults.getCursorColor()));
+        workspace.add(SettingsSection.COLORS, "cursorBlink", "colors.cursorBlink",
+            cursorBlinkCheck, true);
+        workspace.add(SettingsSection.COLORS, "selectionColor", "colors.selection",
+            selectionColorPicker, Color.web(defaults.getSelectionColor()));
+        workspace.add(SettingsSection.COLORS, "terminalColorsEnabled", "colors.terminalColors",
+            terminalColorsEnabledCheck, true);
+        workspace.add(SettingsSection.APPEARANCE, "appDesign", "appearance.appDesign",
+            appDesignCombo, AppDesign.ATLANTAFX_PRIMER_DARK);
+        workspace.add(SettingsSection.APPEARANCE, "uiFontScaleAuto", "appearance.uiFontScale.auto",
+            uiFontScaleAutoCheck, true);
+        workspace.add(SettingsSection.APPEARANCE, "uiFontScalePercent", "appearance.uiFontScale",
+            uiFontScaleSpinner, 100);
+        workspace.add(SettingsSection.APPEARANCE, "appDesignAnimationsEnabled", "appearance.animations",
+            appDesignAnimationsCheck, true);
+        workspace.add(SettingsSection.TERMINAL, "terminalColumns", "terminal.columns",
+            columnsSpinner, defaults.getTerminalColumns());
+        workspace.add(SettingsSection.TERMINAL, "terminalRows", "terminal.rows",
+            rowsSpinner, defaults.getTerminalRows());
+        workspace.add(SettingsSection.TERMINAL, "scrollbackLines", "terminal.scrollback",
+            scrollbackSpinner, defaults.getScrollbackLines());
+        workspace.add(SettingsSection.TERMINAL, "scrollbackMemoryMb", "terminal.scrollbackMemory",
+            scrollbackMemorySlider, (double)defaults.getScrollbackMemoryMb());
+        workspace.add(SettingsSection.TERMINAL, "scrollbackCompression", "terminal.scrollbackCompression",
+            scrollbackCompressionCheck, true);
+        workspace.add(SettingsSection.TERMINAL, "showTerminalScrollbar", "terminal.scrollbar",
+            showTerminalScrollbarCheck, true);
+        workspace.add(SettingsSection.TERMINAL, "commandTimestampsEnabled", "terminal.commandTimestamps",
+            commandTimestampsCheck, false);
+        workspace.add(SettingsSection.TERMINAL, "terminalCopyOnSelectEnabled", "terminal.copyOnSelect",
+            terminalCopyOnSelectCheck, true);
+        workspace.add(SettingsSection.TERMINAL, "boldTextMode", "terminal.boldText",
+            boldTextModeCombo, TerminalPaletteSupport.boldTextMode(defaults));
+        workspace.add(SettingsSection.TERMINAL, "terminalRemoteSidebarPosition", "terminal.remoteSidebar",
+            remoteSidebarPositionCombo, standard.getTerminalRemoteSidebarPosition());
+        workspace.add(SettingsSection.TERMINAL, "terminalHighlightingEnabled", "terminal.highlighting.enabled",
+            terminalHighlightingEnabledCheck, standard.isTerminalHighlightingEnabled());
+        workspace.add(SettingsSection.TERMINAL, "terminalHighlightAlternateScreen", "terminal.highlighting.alternateScreen",
+            terminalHighlightAlternateScreenCheck, standard.isTerminalHighlightAlternateScreen());
+        workspace.add(SettingsSection.TERMINAL, "terminalTriggersEnabled", "terminal.highlighting.triggers",
+            terminalTriggersEnabledCheck, standard.isTerminalTriggersEnabled());
+        workspace.add(SettingsSection.TERMINAL, "codingAgentAppBadgeEnabled", "codingAgent.appBadgeEnabled",
+            codingAgentAppBadgeCheck, standard.isCodingAgentAppBadgeEnabled());
+        workspace.add(SettingsSection.MESSAGING, "commandFinishedNotificationsEnabled", "messaging.commandFinished",
+            commandFinishedNotificationsCheck, standard.isCommandFinishedNotificationsEnabled());
+        workspace.add(SettingsSection.MESSAGING, "remoteTerminalNotificationsEnabled", "messaging.remote",
+            remoteTerminalNotificationsCheck, standard.isRemoteTerminalNotificationsEnabled());
+        workspace.add(SettingsSection.SFTP, "sftpAutoCloseEnabled", "sftp.autoCloseEnabled",
+            sftpAutoCloseEnabledCheck, null);
+        workspace.add(SettingsSection.SFTP, "sftpAutoCloseMinutes", "sftp.autoCloseMinutes",
+            sftpAutoCloseMinutesSpinner, null);
+        workspace.add(SettingsSection.EDITOR, "editorCursorStyle", "editor.cursorStyle",
+            editorCursorStyleCombo, standard.getEditorCursorStyle());
+        workspace.add(SettingsSection.EDITOR, "editorCursorColor", "editor.cursorColor",
+            editorCursorColorPicker, null);
+        workspace.add(SettingsSection.SNIPPET_EDITOR, "snippetCursorStyle", "snippetEditor.cursorStyle",
+            snippetCursorStyleCombo, "");
+        workspace.add(SettingsSection.SNIPPET_EDITOR, "snippetCursorColor", "snippetEditor.cursorColor",
+            snippetCursorColorPicker, null);
+        workspace.add(SettingsSection.LOGGING, "logRetentionDays", "logging.retention",
+            logRetentionDaysSpinner, standard.getLogRetentionDays());
+        workspace.add(SettingsSection.LOGGING, "sessionJournalInterval", "journal.interval",
+            sessionJournalIntervalSpinner, null);
+        workspace.add(SettingsSection.WINDOW, "toolbarIconSize", "window.toolbarIconSize",
+            toolbarIconSizeSlider, (double) standard.getToolbarIconSize());
+        workspace.add(SettingsSection.TERMINAL, "pasteWarningMode", "terminal.paste.warningMode",
+            pasteWarningModeCombo, pasteWarningModeCombo.getItems().contains(standard.getPasteWarningMode())
+                ? standard.getPasteWarningMode() : null);
+        workspace.add(SettingsSection.TERMINAL, "sshKeepAliveInterval", "terminal.sshKeepAliveInterval",
+            sshKeepAliveIntervalSpinner, defaults.getSshKeepAliveInterval());
+        workspace.add(SettingsSection.SNIPPET_EDITOR, "snippetFontSize", "snippetEditor.fontSize",
+            snippetFontSizeSpinner, 0);
+        workspace.add(SettingsSection.SNIPPET_EDITOR, "snippetFontFamily", "snippetEditor.fontFamily",
+            snippetFontFamilyCombo, null);
+        workspace.add(SettingsSection.SNIPPET_EDITOR, "snippetForeground", "snippetEditor.foreground",
+            snippetForegroundColorPicker, null);
+        workspace.add(SettingsSection.SNIPPET_EDITOR, "snippetBackground", "snippetEditor.background",
+            snippetBackgroundColorPicker, null);
+        workspace.add(SettingsSection.BACKUP, "maxBackupCount", "backup.maxCount",
+            maxBackupSpinner, 10);
+        workspace.add(SettingsSection.BACKUP, "autoBackupInterval", "backup.auto.interval",
+            autoBackupIntervalCombo, GlobalSettings.AutoBackupInterval.WEEKLY);
+        workspace.add(SettingsSection.BACKUP, "autoBackupDirectory", "backup.auto.directory",
+            autoBackupDirectoryField, null);
+        workspace.add(SettingsSection.LANGUAGE, "language", "language.select",
+            languageCombo, null);
+        workspace.add(SettingsSection.UPDATES, "updateChecksEnabled", "updates.automatic",
+            updateChecksEnabledCheck, null);
+        for (int i = 0; i < ansiNormalPickers.length; i++) {
+            workspace.add(SettingsSection.COLORS, "ansi" + i, "colors.normal", ansiNormalPickers[i], null);
+            workspace.add(SettingsSection.COLORS, "ansi" + (8 + i), "colors.bright", ansiBrightPickers[i], null);
+        }
+        workspace.add(SettingsSection.TERMINAL, "terminalDragDropEnabled", "terminal.dragDrop",
+            terminalDragDropCheck, standard.isTerminalDragDropEnabled());
+        workspace.add(SettingsSection.TERMINAL, "terminalLinkDetectionEnabled", "terminal.linkDetection",
+            terminalLinkDetectionCheck, standard.isTerminalLinkDetectionEnabled());
+        workspace.add(SettingsSection.TERMINAL, "shellIntegrationEnabled", "terminal.shellIntegration.enabled",
+            shellIntegrationCheck, standard.isShellIntegrationEnabled());
+        workspace.add(SettingsSection.MESSAGING, "terminalBellNotificationsEnabled", "messaging.bell",
+            terminalBellNotificationsCheck, standard.isTerminalBellNotificationsEnabled());
+        workspace.add(SettingsSection.MESSAGING, "aiRunToastsEnabled", "messaging.aiRun",
+            aiRunToastsCheck, standard.isAiRunToastsEnabled());
+        workspace.add(SettingsSection.TERMINAL, "sshKeepAliveEnabled", "terminal.sshKeepAlive",
+            sshKeepAliveCheck, defaults.isSshKeepAliveEnabled());
+        workspace.add(SettingsSection.TERMINAL, "connectionRetriesEnabled", "connection.retriesEnabled",
+            connectionRetriesEnabledCheck, standard.isConnectionRetriesEnabled());
+        workspace.add(SettingsSection.TERMINAL, "autoReconnectEnabled", "connection.autoReconnect",
+            autoReconnectEnabledCheck, standard.isAutoReconnectEnabled());
+        workspace.add(SettingsSection.TERMINAL, "codingAgentDetectionEnabled", "codingAgent.detectionEnabled",
+            codingAgentDetectionCheck, standard.isCodingAgentDetectionEnabled());
+        workspace.add(SettingsSection.TERMINAL, "codingAgentPanelAutoVisibility", "codingAgent.panelAutoVisibility",
+            codingAgentPanelAutoVisibilityCheck, standard.isCodingAgentPanelAutoVisibility());
+        workspace.add(SettingsSection.MESSAGING, "codingAgentNotificationsEnabled", "messaging.codingAgent",
+            codingAgentNotificationsCheck, standard.isCodingAgentNotificationsEnabled());
+        workspace.add(SettingsSection.VIDEO, "terminalRecordingEnabled", "video.recordingAlwaysEnabled",
+            terminalRecordingAlwaysEnabledCheck, standard.isTerminalRecordingEnabled());
+        workspace.add(SettingsSection.VIDEO, "terminalRecordingCaptureColorsEnabled", "video.captureColors",
+            terminalRecordingCaptureColorsCheck, standard.isTerminalRecordingCaptureColorsEnabled());
+        workspace.add(SettingsSection.LOGGING, "sessionJournalAiSummariesEnabled", "journal.aiSummaries",
+            sessionJournalAiSummariesCheck, standard.isSessionJournalAiSummariesEnabled());
+        workspace.add(SettingsSection.LOGGING, "sessionJournalClickableLinks", "journal.clickableLinks",
+            sessionJournalClickableLinksCheck, standard.isSessionJournalClickableLinks());
+        workspace.add(SettingsSection.EXPORT, "pdfWatermarkEnabled", "export.watermark",
+            pdfWatermarkEnabledCheck, standard.isPdfWatermarkEnabled());
+        workspace.add(SettingsSection.EXPORT, "exportFooterEnabled", "export.footer",
+            exportFooterEnabledCheck, standard.isExportFooterEnabled());
+        workspace.add(SettingsSection.WINDOW, "rememberWindowGeometry", "window.rememberGeometry",
+            rememberWindowGeometryCheck, standard.isRememberWindowGeometry());
+        workspace.add(SettingsSection.WINDOW, "rememberDashboardState", "window.rememberDashboard",
+            rememberDashboardStateCheck, standard.isRememberDashboardState());
+        workspace.add(SettingsSection.WINDOW, "openToolWindowsAsTabs", "window.toolWindowTabs",
+            openToolWindowsAsTabsCheck, standard.isOpenToolWindowsAsTabs());
+        workspace.add(SettingsSection.WINDOW, "tabGroupingEnabled", "window.tabGrouping",
+            tabGroupingCheck, standard.isTabGroupingEnabled());
+        workspace.add(SettingsSection.WINDOW, "connectionColorBorderEnabled", "window.connectionColorBorder",
+            connectionColorBorderCheck, standard.isConnectionColorBorderEnabled());
+        workspace.add(SettingsSection.WINDOW, "splitPaneFocusRingEnabled", "window.splitPaneFocusRing",
+            splitPaneFocusRingCheck, standard.isSplitPaneFocusRingEnabled());
+        workspace.add(SettingsSection.WINDOW, "tabTitleFromShellEnabled", "window.tabTitleFromShell",
+            tabTitleFromShellCheck, standard.isTabTitleFromShellEnabled());
+        workspace.add(SettingsSection.WINDOW, "tabSwitchMostRecentFirst", "window.tabSwitchMostRecentFirst",
+            tabSwitchMostRecentFirstCheck, standard.isTabSwitchMostRecentFirst());
+        workspace.add(SettingsSection.WINDOW, "sessionRestoreScrollback", "window.restore.scrollback",
+            sessionRestoreScrollbackCheck, standard.isSessionRestoreScrollback());
+        workspace.add(SettingsSection.WINDOW, "useFixedWindowGeometry", "window.fixedGeometry",
+            useFixedGeometryCheck, standard.isUseFixedWindowGeometry());
+        workspace.add(SettingsSection.SFTP, "sftpResumePartialTransfers", "sftp.resumePartialTransfers",
+            sftpResumePartialTransfersCheck, standard.isSftpResumePartialTransfers());
+        workspace.add(SettingsSection.SFTP, "sftpKeepPartialOnCancel", "sftp.keepPartialOnCancel",
+            sftpKeepPartialOnCancelCheck, standard.isSftpKeepPartialOnCancel());
+        workspace.add(SettingsSection.SNIPPET_EDITOR, "snippetEditorPrewarmEnabled", "snippetEditor.prewarm",
+            snippetPrewarmCheck, standard.isSnippetEditorPrewarmEnabled());
+        workspace.add(SettingsSection.TERMINAL, "pasteLargeWarningKiB", "terminal.paste.largeWarning",
+            pasteLargeWarningSpinner, standard.getPasteLargeWarningKiB());
+        workspace.add(SettingsSection.TERMINAL, "pasteLineDelayMs", "terminal.paste.lineDelay",
+            pasteLineDelaySpinner, standard.getPasteLineDelayMs());
+        workspace.add(SettingsSection.MESSAGING, "commandFinishedNotificationSeconds", "messaging.commandFinishedSeconds",
+            commandFinishedSecondsSpinner, standard.getCommandFinishedNotificationSeconds());
+        workspace.add(SettingsSection.MESSAGING, "terminalSilenceSeconds", "messaging.silenceSeconds",
+            terminalSilenceSecondsSpinner, standard.getTerminalSilenceSeconds());
+        workspace.add(SettingsSection.WINDOW, "sessionRestoreMode", "window.restore.mode",
+            sessionRestoreModeCombo, standard.getSessionRestoreMode());
+        workspace.add(SettingsSection.WINDOW, "sessionRestoreScrollbackLines", "window.restore.scrollbackLines",
+            sessionRestoreScrollbackLinesSpinner, standard.getSessionRestoreScrollbackLines());
+        workspace.add(SettingsSection.SFTP, "sftpDefaultZipCompression", "sftp.defaultCompression",
+            sftpDefaultZipCompressionSpinner, standard.getSftpDefaultZipCompression());
+        workspace.add(SettingsSection.SFTP, "sftpParallelTransfers", "sftp.parallelTransfers",
+            sftpParallelTransfersSpinner, standard.getSftpParallelTransfers());
+        workspace.add(SettingsSection.SFTP, "sftpConflictDefault", "sftp.conflictDefault",
+            sftpConflictDefaultCombo, standard.getSftpConflictDefault());
+        workspace.add(SettingsSection.SNIPPET_EDITOR, "snippetAnalysisHistory", "snippetEditor.analysisHistory",
+            snippetAnalysisHistorySpinner, null);
+        workspace.backup(passwordEncryptionRadio, gpgEncryptionRadio, backupCredentialCombo, backupGpgKeyCombo);
+        workspace.validation(quickSelectAlphabetError, quickSelectPatternsError);
+        return workspace.build();
+    }
 
-        settingsSearch = new SettingsSearchBar(tabPane, body);
-        HBox searchRow = new HBox(settingsSearch.node());
-        HBox.setHgrow(settingsSearch.node(), Priority.ALWAYS);
-        searchRow.setAlignment(Pos.CENTER);
-        searchRow.setPadding(new Insets(4, 8, 6, 8));
-        searchRow.getStyleClass().add("settings-search-row");
+    private int conflictCount() {
+        return (keyboardPage == null ? 0 : keyboardPage.conflictCount())
+            + (QuickSelectSettingsSupport.canSave(quickSelectAlphabetField.getText(), quickSelectPatternsArea.getText()) ? 0 : 1);
+    }
 
-        BorderPane content = new BorderPane(settingsSearch.host());
-        content.setTop(searchRow);
-        return content;
+    private void resolveConflict() {
+        if (!QuickSelectSettingsSupport.canSave(quickSelectAlphabetField.getText(), quickSelectPatternsArea.getText())) {
+            revealQuickSelectProblems();
+        } else {
+            selectSection(SettingsSection.KEYBOARD);
+            if (keyboardPage != null && !keyboardPage.canSave()) keyboardPage.revealConflicts();
+        }
     }
 
     /** The link to the manual's page for whichever section is shown, at the right of the navigation bar. */
@@ -3807,8 +3890,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
      *
      * @return the next free row
      */
-    private int addAutoBackupSection(GridPane grid, int row) {
-        grid.add(new Separator(), 0, row++, 2, 1);
+    private int addAutoBackupSection(SettingsForm grid, int row) {
+        grid.section("settings.backup.auto.header", docLink("reference/settings/backup.html#automatic-backup"));
         boolean scheduleManaged = de.kortty.policy.PolicyManager.effective()
             .isManaged(de.kortty.policy.ManagedSetting.AUTO_BACKUP_SCHEDULE);
         boolean directoryManaged = de.kortty.policy.PolicyManager.effective()
@@ -3816,8 +3899,6 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         if (scheduleManaged || directoryManaged) {
             grid.add(de.kortty.policy.PolicyUiSupport.managedTabBanner(), 0, row++, 2, 1);
         }
-        grid.add(sectionHeader("settings.backup.auto.header", "reference/settings/backup.html#automatic-backup"),
-            0, row++, 2, 1);
         Label info = new Label(I18n.get("settings.backup.auto.info"));
         info.setWrapText(true);
         info.setMaxWidth(640);
@@ -3910,15 +3991,6 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         return I18n.get("settings.backup.auto.status.pendingSave");
     }
 
-    /** A bold section header followed by a {@link #docLink(String)} to the manual section that explains it. */
-    private HBox sectionHeader(String labelKey, String guideLocation) {
-        Label header = new Label(I18n.get(labelKey));
-        header.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        HBox row = new HBox(10, header, docLink(guideLocation));
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
-    }
-
     /** The search line at the top of the dialog; for tests and smokes. */
     SettingsSearchBar settingsSearch() {
         return settingsSearch;
@@ -3930,17 +4002,11 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         
         ThemeManager themeManager = app != null ? app.getThemeManager() : null;
         if (themeManager == null) {
-            tab.setContent(new Label(I18n.get("theme.notAvailable")));
+            tab.setContent(SettingsForm.expanding("theme.header", new Label(I18n.get("theme.notAvailable")), null));
             return tab;
         }
         
-        VBox vbox = new VBox(15);
-        vbox.setPadding(new Insets(20));
-        
-        Label header = new Label(I18n.get("theme.header"));
-        header.setStyle("-fx-font-weight: bold; -fx-font-size: 1.0769em;");
-        vbox.getChildren().add(header);
-        
+        VBox vbox = new VBox(10);
         Label desc = new Label(I18n.get("theme.description"));
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 0.8462em; -fx-text-fill: gray;");
@@ -4101,7 +4167,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         VBox.setVgrow(columns, javafx.scene.layout.Priority.ALWAYS);
         vbox.getChildren().add(columns);
 
-        LazyTabContent.defer(tab, vbox);
+        LazyTabContent.defer(tab, SettingsForm.expanding("theme.header", vbox, null));
         return tab;
     }
 
@@ -4148,23 +4214,15 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
     /** Shares the existing notification controls and their persisted switches on a dedicated page. */
     private Tab createMessagingTab() {
         Tab tab = sectionTab(SettingsSection.MESSAGING);
-        GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(20));
+        SettingsForm grid = new SettingsForm();
         int row = 0;
 
         Label description = new Label(I18n.get("settings.messaging.description"));
         description.setWrapText(true);
-        grid.add(description, 0, row++, 2, 1);
-        Label codingAgentHeader = new Label(I18n.get("settings.codingAgent.header"));
-        codingAgentHeader.setStyle("-fx-font-weight: bold;");
-        grid.add(codingAgentHeader, 0, row++, 2, 1);
+        grid.getChildren().add(description);
+        grid.section("settings.codingAgent.header");
         grid.add(codingAgentNotificationsCheck, 0, row++, 2, 1);
-        grid.add(new Separator(), 0, row++, 2, 1);
-        Label notificationsHeader = new Label(I18n.get("settings.messaging.header"));
-        notificationsHeader.setStyle("-fx-font-weight: bold;");
-        grid.add(notificationsHeader, 0, row++, 2, 1);
+        grid.section("settings.messaging.header");
         grid.add(terminalBellNotificationsCheck, 0, row++, 2, 1);
         grid.add(commandFinishedNotificationsCheck, 0, row++, 2, 1);
         grid.add(new Label(I18n.get("settings.messaging.commandFinishedSeconds")), 0, row);
@@ -4211,8 +4269,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
             keyboardPage = new KeyboardSettingsPage(new KeyboardSettingsModel(catalog, stored), catalog.os().isMac(),
                 globalSettings != null && globalSettings.isShowMacMenuShortcuts(),
                 globalSettings != null && globalSettings.isShowTerminalContextMenuShortcuts());
-            tab.setGraphic(keyboardPage.badge());
-            return keyboardPage.node();
+            workspace.keyboard(keyboardPage);
+            return SettingsForm.expanding(KeyboardSettingsModel.HEADER_KEY, keyboardPage.node(), keyboardPage.badge());
         });
         return tab;
     }
@@ -4226,10 +4284,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         Tab tab = sectionTab(SettingsSection.RESOURCES);
         tab.setClosable(false);
 
-        VBox vbox = new VBox(12);
-        vbox.setPadding(new Insets(20));
-
-        HBox header = sectionHeader("settings.resources.header", "reference/settings/resources.html");
+        SettingsForm resources = new SettingsForm();
+        resources.section("settings.resources.header", docLink("reference/settings/resources.html"));
         Label desc = new Label(I18n.get("settings.resources.description"));
         desc.setWrapText(true);
         desc.setStyle("-fx-font-size: 0.8462em; -fx-text-fill: gray;");
@@ -4294,8 +4350,11 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         restartInfo.setWrapText(true);
         restartInfo.setStyle("-fx-font-size: 0.8462em; -fx-text-fill: gray;");
 
-        vbox.getChildren().addAll(header, desc, profileRow, ramLabel, maxHeapLabel, profileDetail, warn, restartInfo);
-        LazyTabContent.defer(tab, scrollablePage(vbox));
+        int row = 0;
+        for (var item : List.of(desc, profileRow, ramLabel, maxHeapLabel, profileDetail, warn, restartInfo)) {
+            resources.add(item, 0, row++, 2, 1);
+        }
+        LazyTabContent.defer(tab, scrollablePage(resources));
         return tab;
     }
 
@@ -4308,7 +4367,7 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
     private static ScrollPane scrollablePage(javafx.scene.Node content) {
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         return scroll;
     }
@@ -4563,8 +4622,8 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
      *
      * @return the next free row
      */
-    private int addIsolationSection(GridPane grid, int row) {
-        grid.add(sectionHeader("settings.security.isolation", "features/session-isolation.html"), 0, row++, 2, 1);
+    private int addIsolationSection(SettingsForm grid, int row) {
+        grid.section("settings.security.isolation", docLink("features/session-isolation.html"));
         Label info = new Label(I18n.get("settings.security.isolation.info"));
         info.setWrapText(true);
         info.setMaxWidth(640);

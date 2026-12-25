@@ -89,6 +89,7 @@ public final class IconToolbarSmoke {
             + (Locale.GERMAN.getLanguage().equals(Locale.getDefault().getLanguage()) ? "-de" : "")));
         snapshot(root, output.resolve("main-window.png"));
         snapshot(toolbar, output.resolve("normal.png"));
+        checkResizing();
         checkMenuBarToggle(stage, toolbar, output);
         String sessionProcessesLabel = checkSessionProcessesMenu(stage, output);
         logfileManager.fire();
@@ -537,6 +538,54 @@ public final class IconToolbarSmoke {
         root.requestFocus();
         layout(root);
         injectWindowFocus(stage, wasFocused);
+    }
+
+    private static void checkResizing() {
+        var catalog = new ToolbarCatalog(new de.kortty.ui.actions.ActionRegistry(), List::of,
+            id -> { }, path -> { }, () -> { });
+        var saves = new java.util.ArrayList<IconToolbarSettings>();
+        var toolbar = new IconToolbar(IconToolbarSettings.defaults(), catalog, (value, done) -> {
+            saves.add(value);
+            done.accept(true);
+        });
+        new javafx.scene.Scene(toolbar, 1200, 200);
+        toolbar.resize(1200, 200);
+        layout(toolbar);
+        var tasks = (javafx.scene.layout.Pane) toolbar.lookup(".toolbar-tasks");
+        Node tools = tasks.getChildren().get(1);
+        double initial = tools.getLayoutBounds().getWidth();
+        Node grip = tools.lookup(".toolbar-width-grip");
+        gripEvent(grip, javafx.scene.input.MouseEvent.MOUSE_PRESSED, initial, 1);
+        gripEvent(grip, javafx.scene.input.MouseEvent.MOUSE_DRAGGED, 100, 1);
+        layout(toolbar);
+        check(saves.isEmpty() && tools.getLayoutBounds().getWidth() == 100, "Live resize before saving");
+        check(tools.lookupAll(".tool-bar-overflow-button").stream().anyMatch(Node::isVisible), "Overflow available");
+        gripEvent(grip, javafx.scene.input.MouseEvent.MOUSE_RELEASED, 100, 1);
+        layout(toolbar);
+        check(saves.size() == 1 && saves.get(0).sectionWidth(Section.TOOLS) == 100, "Save tools width");
+        tasks = (javafx.scene.layout.Pane) toolbar.lookup(".toolbar-tasks");
+        grip = tasks.getChildren().get(1).lookup(".toolbar-width-grip");
+        gripEvent(grip, javafx.scene.input.MouseEvent.MOUSE_PRESSED, 100, 1);
+        gripEvent(grip, javafx.scene.input.MouseEvent.MOUSE_DRAGGED, initial + 30, 1);
+        gripEvent(grip, javafx.scene.input.MouseEvent.MOUSE_RELEASED, initial + 30, 1);
+        layout(toolbar);
+        tasks = (javafx.scene.layout.Pane) toolbar.lookup(".toolbar-tasks");
+        tools = tasks.getChildren().get(1);
+        check(tools.getLayoutBounds().getWidth() == initial + 30, "Wider group survives reload");
+        check(tools.lookupAll(".tool-bar-overflow-button").stream().noneMatch(Node::isVisible),
+            "Expanding restores hidden tools");
+        grip = tools.lookup(".toolbar-width-grip");
+        gripEvent(grip, javafx.scene.input.MouseEvent.MOUSE_PRESSED, 100, 2);
+        gripEvent(grip, javafx.scene.input.MouseEvent.MOUSE_RELEASED, 100, 2);
+        layout(toolbar);
+        check(saves.size() == 3 && saves.get(2).sectionWidth(Section.TOOLS) == 0, "Reset on double click");
+    }
+
+    private static void gripEvent(Node grip, javafx.event.EventType<javafx.scene.input.MouseEvent> type,
+                                  double x, int count) {
+        grip.fireEvent(new javafx.scene.input.MouseEvent(type, 5, 5, x, 5, javafx.scene.input.MouseButton.PRIMARY,
+            count, false, false, false, false, type != javafx.scene.input.MouseEvent.MOUSE_RELEASED,
+            false, false, false, false, true, new javafx.scene.input.PickResult(grip, 5, 5)));
     }
 
     private static void mouseEvent(Button button, javafx.event.EventType<javafx.scene.input.MouseEvent> type,

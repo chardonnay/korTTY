@@ -4,6 +4,11 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.29.0
 
+### Globale Einstellungen und Symbolleiste
+
+- Alle 21 Seiten nutzen dieselben gruppierten Eingabefelder, ob Sie sie über die Übersicht, die Live-Vorschau, den Themenbaum, die Suche oder die Symbolleiste öffnen. Prüfen Sie Terminalfarben und Schriften in der Vorschau, markieren Sie Favoriten und vergleichen Sie Änderungen. Suchen Sie nach einzelnen Optionen, lösen Sie Konflikte und richten Sie automatische Sicherungen mit dem Assistenten ein.
+- Ziehen Sie den rechten Rand einer Symbolgruppe, um die Breite zu ändern. Ein Doppelklick stellt die automatische Breite wieder her.
+
 ### KI-Manager
 
 - Prüfen Sie Token-Budgets, weisen Sie Rollen zu, vergleichen Sie Profile und testen Sie Verbindungen im selben Fenster. Der Anfrageweg zeigt das Ziel vorab. Suchen Sie nach Modell oder Profil und bearbeiten Sie Zeitlimits direkt in der Suche.

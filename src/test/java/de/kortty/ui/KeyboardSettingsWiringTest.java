@@ -34,8 +34,8 @@ class KeyboardSettingsWiringTest {
         assertThat(create).contains("return KeyboardSettingsPage.unavailable();");
         assertThat(create).contains("KeymapOverrides.parse(\n"
             + "                globalSettings != null ? globalSettings.getKeyBindingOverrides() : List.of());");
-        assertWithMessage("the conflict badge is the tab's graphic").that(create)
-            .contains("tab.setGraphic(keyboardPage.badge());");
+        assertWithMessage("the conflict badge is part of the keyboard section").that(create)
+            .contains("SettingsForm.expanding(KeyboardSettingsModel.HEADER_KEY, keyboardPage.node(), keyboardPage.badge())");
     }
 
     @Test
@@ -46,7 +46,7 @@ class KeyboardSettingsWiringTest {
             + "            saveButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {\n"
             + "                if (keyboardPage != null && !keyboardPage.canSave()) {\n"
             + "                    event.consume();\n"
-            + "                    mainTabPane.getSelectionModel().select(keyboardTab);\n"
+            + "                    selectSection(SettingsSection.KEYBOARD);\n"
             + "                    keyboardPage.revealConflicts();");
     }
 

@@ -2,6 +2,21 @@
 
 korTTY's settings live in **Configuration → Global Settings…**. They are stored in `~/.kortty/global-settings.xml`. This reference documents **every** setting, organized by tab.
 
+**Overview** groups 21 pages into six tiles. Choose a tile, then switch pages using the buttons beside the group menu. **Sections** starts with a live preview. Above the sample, select **Terminal** or **Snippet Editor** to switch examples. Below it, **Terminal settings** opens the full set of terminal controls beside the preview. Expand individual headings to edit related options. **Topic tree** opens the same controls with the groups on the left. Use **?** for contextual help.
+
+![Global settings overview](../../assets/screenshots/settings/overview.png)
+
+![Live preview](../../assets/screenshots/settings/live-preview.png)
+
+Select a star to add or remove a **Favorite**. Move a favorite up with the arrow. **List** filters quick controls by page, name or key. Select a page in the filter and follow its arrow to reach all its options, including specialized editors. **Only deviations** compares values with known defaults. A dash means no default is offered. **Changes** compares quick controls with their values when you opened the dialog. Undo individual edits there. **Conflicts** opens affected keyboard or quick selection fields.
+
+Search across all pages with **Ctrl+F** or **Cmd+F**. A matching quick control appears above the results for direct editing. **Save** commits the form, including favorites and the optional **Remember last view** preference. **Cancel** discards the draft.
+
+| Setting | Type | Values | Default | Stored as |
+| --- | --- | --- | --- | --- |
+| Favorites | stars | Quick control keys | App design, cursor blink, scrollback, automatic backup | `settingsFavorites` |
+| Remember last view | toggle | Overview, Sections, Favorites, Topic tree, List | Off | `settingsLastView` |
+
 Each per-tab page lists settings as a table:
 
 | Column | Meaning |
@@ -18,7 +33,7 @@ The [icon toolbar](../../getting-started/main-window.md#customizing-the-icon-too
 
 The search line at the top of the settings window looks through every tab at once: the labels, check boxes, buttons and section headings, including tabs you have not opened yet. Type at least two characters and the matching settings are listed under the field, each with the tab it is on; a whole tab is listed as **Page** when its name matches. Case, accents and umlaut spellings do not matter (`schriftgroesse` finds **Schriftgröße**), and every word must match, so `terminal scroll` finds **Scrollback** on the Terminal tab. Settings that are hidden in the current state, such as fields of another AI connection mode, are not offered.
 
-Click a result, or pick it with ++up++ / ++down++ and press ++enter++: the dialog switches to that tab, scrolls the setting into view, colours it together with the controls on its row and puts the keyboard focus on its control, so you can change it straight away. The colouring fades after a few seconds or when you search again. The **✕** at the right end of the search line empties it with one click. ++cmd+f++ (++ctrl+f++ on Windows and Linux) jumps to the search line from anywhere in the dialog, and ++esc++ there first clears the search before it closes the dialog; ++enter++ in the search line never saves the settings.
+Click a result or choose it with ++up++ / ++down++ and press ++enter++. The dialog opens the page, expands the relevant group and scrolls the setting into view. It highlights the row and focuses its control. The highlight fades after a few seconds or when you search again. The **✕** clears the search. Use ++cmd+f++ (++ctrl+f++ on Windows and Linux) to jump to the search line. Press ++esc++ there to clear a query before closing the dialog. Pressing ++enter++ in the search line never saves settings.
 
 ![Searching the settings for "scroll"](../../assets/screenshots/settings/search.png)
 
@@ -26,7 +41,7 @@ Click a result, or pick it with ++up++ / ++down++ and press ++enter++: the dialo
 
 ## Manual for each tab { #manual-for-each-tab }
 
-**Manual for this page** at the right of the navigation bar opens the built-in manual at the page that documents the tab you are on, for example this reference's [Terminal](terminal.md) page while the Terminal tab is shown, and the [Anonymous data](../../about/anonymous-data.md) page for the Privacy tab. Its tooltip names the tab. The manual opens in the language of the user interface.
+**Manual for this page** beside the navigation arrows opens the built-in manual for the current page, such as [Terminal](terminal.md) or [Anonymous data](../../about/anonymous-data.md) for Privacy. Its tooltip names the page. The manual opens in the language of the user interface.
 
 ## Settings tabs
 

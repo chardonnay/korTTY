@@ -6,6 +6,8 @@ title: Backup
 
 Configure backup retention, the encryption method and the automatic backup. Open via **Configuration → Global Settings → Backup**; stored in `~/.kortty/global-settings.xml`.
 
+Select **Assistant** at the top of Global Settings to choose a target folder, encryption and schedule. Select a stored credential or a GPG key. **Apply** transfers the choices to the Backup page for review. Select **Save** there to commit them.
+
 ![Backup settings tab](../../assets/screenshots/settings/backup.png)
 
 | Setting | Type | Values | Default | Stored as |

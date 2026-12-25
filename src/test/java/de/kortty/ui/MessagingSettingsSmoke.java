@@ -83,7 +83,10 @@ public final class MessagingSettingsSmoke {
         require(tabs.getSelectionModel().getSelectedItem() == messaging, "stable section selection opens Messaging");
         CheckBox coding = field(dialog, "codingAgentNotificationsCheck", CheckBox.class);
         require(coding.isSelected(), "coding-agent notifications default to on");
-        require(coding.getParent() == messaging.getContent(), "the coding-agent switch belongs to Messaging");
+        require(messaging.getContent() instanceof javafx.scene.control.ScrollPane scroll
+            && scroll.getContent() instanceof SettingsForm form
+            && form.getChildren().stream().anyMatch(node -> node instanceof javafx.scene.control.TitledPane block
+                && coding.getParent() == block.getContent()), "the coding-agent switch belongs to a Messaging group");
         CheckBox shell = field(dialog, "shellIntegrationCheck", CheckBox.class);
         CheckBox command = field(dialog, "commandFinishedNotificationsCheck", CheckBox.class);
         Spinner<?> seconds = field(dialog, "commandFinishedSecondsSpinner", Spinner.class);

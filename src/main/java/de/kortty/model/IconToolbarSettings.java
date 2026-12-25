@@ -28,6 +28,30 @@ public final class IconToolbarSettings {
     private Boolean connectionsVisible;
     @XmlAttribute
     private boolean beginnerMode;
+    @XmlAttribute private int terminalWidth;
+    @XmlAttribute private int toolsWidth;
+    @XmlAttribute private int settingsWidth;
+
+    /** Logical pixels. Zero lets the toolbar choose its own width. */
+    public int sectionWidth(Section section) {
+        return switch (section) {
+            case TERMINAL -> terminalWidth;
+            case TOOLS -> toolsWidth;
+            case SETTINGS -> settingsWidth;
+            case CONNECTIONS -> 0;
+        };
+    }
+
+    public void setSectionWidth(Section section, int width) {
+        int value = Math.max(0, width);
+        switch (section) {
+            case TERMINAL -> terminalWidth = value;
+            case TOOLS -> toolsWidth = value;
+            case SETTINGS -> settingsWidth = value;
+            case CONNECTIONS -> { /* The separate connection row fills the window. */ }
+        }
+    }
+
     @XmlAttribute
     private boolean logfileManagerMigrated = true;
     @XmlAttribute
@@ -40,6 +64,9 @@ public final class IconToolbarSettings {
     public IconToolbarSettings() { }
 
     public IconToolbarSettings(IconToolbarSettings source) {
+        terminalWidth = source.terminalWidth;
+        toolsWidth = source.toolsWidth;
+        settingsWidth = source.settingsWidth;
         visible = source.visible;
         connectionsVisible = source.isConnectionsVisible();
         beginnerMode = source.beginnerMode;

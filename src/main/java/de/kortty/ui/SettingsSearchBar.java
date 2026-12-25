@@ -103,6 +103,7 @@ final class SettingsSearchBar {
      */
     SettingsSearchBar(TabPane tabPane, Node body, String promptKey, String tooltipKey) {
         this.tabPane = Objects.requireNonNull(tabPane, "tabPane");
+        revealSection = tabPane.getSelectionModel()::select;
         String prompt = I18n.get(promptKey);
         field.setId("settings-search-field");
         field.setPromptText(prompt);
@@ -252,12 +253,16 @@ final class SettingsSearchBar {
 
     /** {@link #isIndexable(Labeled)} on a node's style classes; toolkit-free for tests. */
     static boolean isIndexable(java.util.Collection<String> styleClasses) {
-        return !styleClasses.contains(DOC_LINK_STYLE);
+        return !styleClasses.contains(DOC_LINK_STYLE) && !styleClasses.contains("settings-pin");
     }
 
     private static void collect(Node node, Tab section, String context, List<Object> path,
                                 List<SettingsSearchMatcher.Candidate<Target>> into) {
-        if (node == null || !node.isVisible()) {
+        // TitledPaneSkin hides the content root on collapse. Index its fields anyway, while
+        // still respecting individually hidden settings within the block.
+        boolean collapsedRoot = !path.isEmpty() && path.getLast() instanceof TitledPane block
+            && block.getContent() == node;
+        if (node == null || (!node.isVisible() && !collapsedRoot)) {
             return;
         }
         if (node instanceof ScrollPane scroll) {
@@ -265,8 +270,8 @@ final class SettingsSearchBar {
             collect(scroll.getContent(), section, context, path, into);
             path.removeLast();
         } else if (node instanceof TitledPane titled) {
-            add(titled, titled.getText(), section, context, path, into);
             path.add(titled);
+            add(titled, titled.getText(), section, context, path, into);
             collect(titled.getContent(), section, context, path, into);
             path.removeLast();
         } else if (node instanceof Accordion accordion) {
@@ -407,9 +412,11 @@ final class SettingsSearchBar {
         reveal(target);
     }
 
+    java.util.function.Consumer<Tab> revealSection;
+
     void reveal(Target target) {
         clearHighlight();
-        tabPane.getSelectionModel().select(target.section());
+        revealSection.accept(target.section());
         for (Object step : target.path()) {
             if (step instanceof Runnable action) {
                 action.run();
@@ -432,8 +439,8 @@ final class SettingsSearchBar {
     }
 
     private void layoutNow() {
-        if (tabPane.getScene() != null && tabPane.getScene().getRoot() != null) {
-            Parent root = tabPane.getScene().getRoot();
+        if (host.getScene() != null && host.getScene().getRoot() != null) {
+            Parent root = host.getScene().getRoot();
             root.applyCss();
             root.layout();
         }
@@ -499,7 +506,7 @@ final class SettingsSearchBar {
         if (parent instanceof GridPane grid) {
             int rowIndex = rowIndex(node);
             for (Node child : grid.getChildren()) {
-                if (child != node && child.isVisible() && rowIndex(child) == rowIndex) {
+                if (child != node && child.isVisible() && !child.getStyleClass().contains("settings-pin") && rowIndex(child) == rowIndex) {
                     addLeaves(child, row);
                 }
             }
