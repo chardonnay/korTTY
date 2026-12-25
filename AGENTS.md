@@ -27,6 +27,8 @@ The release **title is exactly the tag**, e.g. `v2.18.0` — never `korTTY v2.18
 
 Always create a dedicated branch from the latest `main` before making changes for a new task. Push that branch, open a pull request against `main`, and merge it through GitHub once required checks and reviews pass. Never push directly to `main`.
 
+Before merging, wait for GitHub's **Automatic Dependency Submission** job (`submit-gradle`) to succeed on the latest PR head, even when optional. If the job is missing from the PR checks, look up Actions runs by head SHA. Keep the branch until the job finishes because it checks out the branch by name and GitHub can delete it on merge.
+
 Commit messages, pull request titles and descriptions, PR comments and review replies carry **no AI-tool attribution**: no "Generated with Claude Code" / "Created by Claude Code" line, no `Co-Authored-By: Claude …` or `Claude-Session: …` trailer, no robot-emoji footer, no `---` attribution footer and no link to an agent session. Describe the change and how it was tested, nothing else.
 
 ## Documentation system
