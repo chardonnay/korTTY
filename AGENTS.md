@@ -154,3 +154,7 @@ rewrites the three active values fails its own PR. Keep those three as plain
 build logic in `build.gradle.kts` still gets checked, but as a single-leg smoke
 (linux/x86_64/CPU) rather than all ten packages; a manual `workflow_dispatch` run
 (`action=build`) forces the full matrix.
+
+## Browser testing
+
+Use Google Chrome exclusively for browser tests.
