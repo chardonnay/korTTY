@@ -839,6 +839,38 @@
     <article>
         <p><h1 id="settings-reference">Settings reference<a class="headerlink" href="#settings-reference" title="Permanent link">&para;</a></h1>
 <p>korTTY's settings live in <strong>Configuration → Global Settings…</strong>. They are stored in <code>~/.kortty/global-settings.xml</code>. This reference documents <strong>every</strong> setting, organized by tab.</p>
+<p><strong>Overview</strong> groups 21 pages into six tiles. Choose a tile, then switch pages using the buttons beside the group menu. <strong>Sections</strong> starts with a live preview. Above the sample, select <strong>Terminal</strong> or <strong>Snippet Editor</strong> to switch examples. Below it, <strong>Terminal settings</strong> opens the full set of terminal controls beside the preview. Expand individual headings to edit related options. <strong>Topic tree</strong> opens the same controls with the groups on the left. Use <strong>?</strong> for contextual help.</p>
+<p><img alt="Global settings overview" src="../../assets/screenshots/settings/overview.png" /></p>
+<p><img alt="Live preview" src="../../assets/screenshots/settings/live-preview.png" /></p>
+<p>Select a star to add or remove a <strong>Favorite</strong>. Move a favorite up with the arrow. <strong>List</strong> filters quick controls by page, name or key. Select a page in the filter and follow its arrow to reach all its options, including specialized editors. <strong>Only deviations</strong> compares values with known defaults. A dash means no default is offered. <strong>Changes</strong> compares quick controls with their values when you opened the dialog. Undo individual edits there. <strong>Conflicts</strong> opens affected keyboard or quick selection fields.</p>
+<p>Search across all pages with <strong>Ctrl+F</strong> or <strong>Cmd+F</strong>. A matching quick control appears above the results for direct editing. <strong>Save</strong> commits the form, including favorites and the optional <strong>Remember last view</strong> preference. <strong>Cancel</strong> discards the draft.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Type</th>
+<th>Values</th>
+<th>Default</th>
+<th>Stored as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Favorites</td>
+<td>stars</td>
+<td>Quick control keys</td>
+<td>App design, cursor blink, scrollback, automatic backup</td>
+<td><code>settingsFavorites</code></td>
+</tr>
+<tr>
+<td>Remember last view</td>
+<td>toggle</td>
+<td>Overview, Sections, Favorites, Topic tree, List</td>
+<td>Off</td>
+<td><code>settingsLastView</code></td>
+</tr>
+</tbody>
+</table>
 <p>Each per-tab page lists settings as a table:</p>
 <table>
 <thead>
@@ -873,11 +905,11 @@
 <p>The <a href="../../getting-started/main-window.html#customizing-the-icon-toolbar">icon toolbar</a> offers a direct button for each main settings tab. Right-click the toolbar, choose <strong>Customize toolbar…</strong>, select <strong>Settings</strong>, and add the desired shortcut. It opens the existing settings dialog on that tab.</p>
 <h2 id="finding-a-setting">Searching the settings<a class="headerlink" href="#finding-a-setting" title="Permanent link">&para;</a></h2>
 <p>The search line at the top of the settings window looks through every tab at once: the labels, check boxes, buttons and section headings, including tabs you have not opened yet. Type at least two characters and the matching settings are listed under the field, each with the tab it is on; a whole tab is listed as <strong>Page</strong> when its name matches. Case, accents and umlaut spellings do not matter (<code>schriftgroesse</code> finds <strong>Schriftgröße</strong>), and every word must match, so <code>terminal scroll</code> finds <strong>Scrollback</strong> on the Terminal tab. Settings that are hidden in the current state, such as fields of another AI connection mode, are not offered.</p>
-<p>Click a result, or pick it with <span class="keys"><kbd class="key-arrow-up">Up</kbd></span> / <span class="keys"><kbd class="key-arrow-down">Down</kbd></span> and press <span class="keys"><kbd class="key-enter">Enter</kbd></span>: the dialog switches to that tab, scrolls the setting into view, colours it together with the controls on its row and puts the keyboard focus on its control, so you can change it straight away. The colouring fades after a few seconds or when you search again. The <strong>✕</strong> at the right end of the search line empties it with one click. <span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-f">F</kbd></span> (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-f">F</kbd></span> on Windows and Linux) jumps to the search line from anywhere in the dialog, and <span class="keys"><kbd class="key-escape">Esc</kbd></span> there first clears the search before it closes the dialog; <span class="keys"><kbd class="key-enter">Enter</kbd></span> in the search line never saves the settings.</p>
+<p>Click a result or choose it with <span class="keys"><kbd class="key-arrow-up">Up</kbd></span> / <span class="keys"><kbd class="key-arrow-down">Down</kbd></span> and press <span class="keys"><kbd class="key-enter">Enter</kbd></span>. The dialog opens the page, expands the relevant group and scrolls the setting into view. It highlights the row and focuses its control. The highlight fades after a few seconds or when you search again. The <strong>✕</strong> clears the search. Use <span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-f">F</kbd></span> (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-f">F</kbd></span> on Windows and Linux) to jump to the search line. Press <span class="keys"><kbd class="key-escape">Esc</kbd></span> there to clear a query before closing the dialog. Pressing <span class="keys"><kbd class="key-enter">Enter</kbd></span> in the search line never saves settings.</p>
 <p><img alt="Searching the settings for &quot;scroll&quot;" src="../../assets/screenshots/settings/search.png" /></p>
 <p><img alt="The chosen setting, coloured on its tab" src="../../assets/screenshots/settings/search-hit.png" /></p>
 <h2 id="manual-for-each-tab">Manual for each tab<a class="headerlink" href="#manual-for-each-tab" title="Permanent link">&para;</a></h2>
-<p><strong>Manual for this page</strong> at the right of the navigation bar opens the built-in manual at the page that documents the tab you are on, for example this reference's <a href="terminal.html">Terminal</a> page while the Terminal tab is shown, and the <a href="../../about/anonymous-data.html">Anonymous data</a> page for the Privacy tab. Its tooltip names the tab. The manual opens in the language of the user interface.</p>
+<p><strong>Manual for this page</strong> beside the navigation arrows opens the built-in manual for the current page, such as <a href="terminal.html">Terminal</a> or <a href="../../about/anonymous-data.html">Anonymous data</a> for Privacy. Its tooltip names the page. The manual opens in the language of the user interface.</p>
 <h2 id="settings-tabs">Settings tabs<a class="headerlink" href="#settings-tabs" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

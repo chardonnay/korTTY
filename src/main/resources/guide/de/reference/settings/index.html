@@ -839,6 +839,38 @@
     <article>
         <p><h1 id="einstellungsreferenz">Einstellungsreferenz<a class="headerlink" href="#einstellungsreferenz" title="Permanent link">&para;</a></h1>
 <p>Die Einstellungen von korTTY sind unter <strong>Konfiguration → Globale Einstellungen…</strong> verfügbar. Sie werden in <code>~/.kortty/global-settings.xml</code> gespeichert. Diese Referenz dokumentiert <strong>jede</strong> Einstellung, geordnet nach Registerkarten.</p>
+<p>Die <strong>Übersicht</strong> verteilt 21 Seiten auf sechs Kacheln. Wählen Sie eine Kachel und wechseln Sie über die Schaltflächen neben dem Gruppenmenü zwischen den Seiten. <strong>Bereiche</strong> öffnet die Live-Vorschau. Wählen Sie über dem Beispiel <strong>Terminal</strong> oder <strong>Snippet-Editor</strong>, um die Vorschau zu wechseln. Darunter öffnet <strong>Terminal-Einstellungen</strong> alle Terminaloptionen neben der Vorschau. Klappen Sie die einzelnen Gruppen auf, um zusammengehörige Optionen zu bearbeiten. Der <strong>Themenbaum</strong> zeigt dieselben Eingabefelder mit den Gruppen auf der linken Seite. <strong>?</strong> öffnet die kontextbezogene Hilfe.</p>
+<p><img alt="Global settings overview" src="../../../en/assets/screenshots/settings/overview.png" /></p>
+<p><img alt="Live preview" src="../../../en/assets/screenshots/settings/live-preview.png" /></p>
+<p>Über den Stern fügen Sie einen <strong>Favoriten</strong> hinzu oder entfernen ihn. Mit dem Pfeil verschieben Sie einen Favoriten nach oben. Die <strong>Liste</strong> filtert Schnellzugriffe nach Seite, Name oder Schlüssel. Wählen Sie eine Seite im Filter und folgen Sie dem Pfeil, um alle Optionen einschließlich der speziellen Editoren zu erreichen. <strong>Nur Abweichungen</strong> vergleicht Werte mit bekannten Standards. Ein Strich bedeutet, dass kein Standard angeboten wird. <strong>Änderungen</strong> vergleicht die Schnellzugriffe mit ihren Werten beim Öffnen des Dialogs. Dort können Sie einzelne Änderungen rückgängig machen. <strong>Konflikte</strong> öffnet betroffene Felder für Tastatur oder Schnellauswahl.</p>
+<p>Mit <strong>Strg+F</strong> oder <strong>Cmd+F</strong> durchsuchen Sie alle Seiten. Ein passender Schnellzugriff erscheint zur direkten Bearbeitung über den Treffern. <strong>Speichern</strong> übernimmt auch die Favoriten und die optionale Einstellung <strong>Letzte Ansicht merken</strong>. <strong>Abbrechen</strong> verwirft den Entwurf.</p>
+<table>
+<thead>
+<tr>
+<th>Einstellung</th>
+<th>Typ</th>
+<th>Werte</th>
+<th>Standard</th>
+<th>Gespeichert als</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Favoriten</td>
+<td>Sterne</td>
+<td>Schlüssel der Schnellzugriffe</td>
+<td>App-Design, Cursorblinken, Zurückscrollen, automatische Sicherung</td>
+<td><code>settingsFavorites</code></td>
+</tr>
+<tr>
+<td>Letzte Ansicht merken</td>
+<td>Schalter</td>
+<td>Übersicht, Bereiche, Favoriten, Themenbaum, Liste</td>
+<td>Aus</td>
+<td><code>settingsLastView</code></td>
+</tr>
+</tbody>
+</table>
 <p>Auf jeder Registerkartenseite werden die Einstellungen als Tabelle aufgeführt:</p>
 <table>
 <thead>
@@ -873,11 +905,11 @@
 <p>Das <a href="../../getting-started/main-window.html#anpassung-der-symbolleiste">Symbolleiste</a> Bietet einen direkten Button für jeden Haupt-Einstellungs-Tab. Klicken Sie mit der rechten Maustaste auf die Symbolleiste, wählen Sie <strong>Icon-Leiste anpassen…</strong>, wählen Sie <strong>Einstellungen</strong> und fügen Sie die gewünschte Tastenkombination hinzu. Es öffnet den vorhandenen Einstellungsdialog auf diesem Tab.</p>
 <h2 id="finding-a-setting">Einstellungen durchsuchen<a class="headerlink" href="#finding-a-setting" title="Permanent link">&para;</a></h2>
 <p>Die Suchzeile oben im Einstellungsfenster durchsucht alle Tabs auf einmal: die Beschriftungen, Kontrollkästchen, Schaltflächen und Abschnittsüberschriften, einschließlich Tabs, die Sie noch nicht geöffnet haben. Geben Sie mindestens zwei Zeichen ein, und die passenden Einstellungen werden unter dem Feld aufgelistet, jeweils mit dem Tab, auf dem sie sich befinden; ein ganzer Tab wird als <strong>Seite</strong> aufgelistet, wenn sein Name übereinstimmt. Groß-/Kleinschreibung, Akzente und Umlautschreibungen sind egal (<code>schriftgroesse</code> findet <strong>Schriftgröße</strong>), und jedes Wort muss übereinstimmen, daher findet <code>terminal scroll</code> <strong>Zurückscrollen</strong> auf dem Terminal-Tab. Einstellungen, die im aktuellen Zustand ausgeblendet sind, wie z. B. Felder eines anderen KI-Verbindungsmodus, werden nicht angeboten.</p>
-<p>Klicken Sie auf ein Ergebnis oder wählen Sie es mit <span class="keys"><kbd class="key-arrow-up">Up</kbd></span> / <span class="keys"><kbd class="key-arrow-down">Down</kbd></span> aus und drücken Sie <span class="keys"><kbd class="key-enter">Enter</kbd></span>: Der Dialog wechselt zu diesem Tab, scrollt die Einstellung in den sichtbaren Bereich, hebt sie zusammen mit den Bedienelementen in ihrer Zeile farblich hervor und setzt den Tastaturfokus auf ihr Bedienelement, sodass Sie es sofort ändern können. Die Hervorhebung verblasst nach wenigen Sekunden oder wenn Sie erneut suchen. Das <strong>✕</strong> am rechten Ende der Suchzeile leert diese mit einem Klick. <span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-f">F</kbd></span> (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-f">F</kbd></span> unter Windows und Linux) springt von überall im Dialog zur Suchzeile, und <span class="keys"><kbd class="key-escape">Esc</kbd></span> dort löscht zunächst die Suche, bevor der Dialog geschlossen wird; <span class="keys"><kbd class="key-enter">Enter</kbd></span> in der Suchzeile speichert die Einstellungen nie.</p>
+<p>Klicken Sie auf ein Ergebnis oder wählen Sie es mit <span class="keys"><kbd class="key-arrow-up">Up</kbd></span> / <span class="keys"><kbd class="key-arrow-down">Down</kbd></span> aus und drücken Sie <span class="keys"><kbd class="key-enter">Enter</kbd></span>. Der Dialog öffnet die Seite, klappt die passende Gruppe auf und scrollt zur Einstellung. Er hebt die Zeile hervor und setzt den Fokus auf das Eingabefeld. Die Hervorhebung verschwindet nach einigen Sekunden oder bei einer neuen Suche. Das <strong>✕</strong> leert die Suche. Mit <span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-f">F</kbd></span> (unter Windows und Linux <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-f">F</kbd></span>) springen Sie zur Suchzeile. Dort löscht <span class="keys"><kbd class="key-escape">Esc</kbd></span> zuerst die Suchanfrage, bevor der Dialog geschlossen wird. <span class="keys"><kbd class="key-enter">Enter</kbd></span> in der Suchzeile speichert keine Einstellungen.</p>
 <p><img alt="Searching the settings for &quot;scroll&quot;" src="../../../en/assets/screenshots/settings/search.png" /></p>
 <p><img alt="The chosen setting, coloured on its tab" src="../../../en/assets/screenshots/settings/search-hit.png" /></p>
 <h2 id="manual-for-each-tab">Anleitung für jeden Tab<a class="headerlink" href="#manual-for-each-tab" title="Permanent link">&para;</a></h2>
-<p><strong>Anleitung zu dieser Seite</strong> rechts in der Navigationsleiste öffnet die integrierte Anleitung auf der Seite, die den aktuell angezeigten Tab dokumentiert – zum Beispiel die <a href="terminal.html">Terminal</a>-Seite dieser Referenz, wenn der Terminal-Tab angezeigt wird, und die <a href="../../about/anonymous-data.html">Anonyme Daten</a>-Seite für den Datenschutz-Tab. Der Tooltip benennt den Tab. Die Anleitung öffnet sich in der Sprache der Benutzeroberfläche.</p>
+<p><strong>Anleitung zu dieser Seite</strong> neben den Navigationspfeilen öffnet das integrierte Anleitung zur aktuellen Seite, zum Beispiel <a href="terminal.html">Terminal</a> oder <a href="../../about/anonymous-data.html">Anonyme Daten</a> für Datenschutz. Der Tooltip nennt die Seite. Die Anleitung öffnet sich in der Sprache der Benutzeroberfläche.</p>
 <h2 id="einstellungsregisterkarten">Einstellungsregisterkarten<a class="headerlink" href="#einstellungsregisterkarten" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

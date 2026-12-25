@@ -57,8 +57,8 @@
   <text class="panelTitle" x="249" y="138">2. Editor tab</text>
   <rect class="box editor" x="247" y="168" width="160" height="64"/>
   <text class="label" x="259" y="192">Monaco code</text>
-  <text class="detail" x="259" y="210">one tab per snippet,</text>
-  <text class="detail" x="259" y="224">Ctrl/Cmd+S and +W</text>
+  <text class="detail" x="259" y="210">Editor, Analysis, Compare,</text>
+  <text class="detail" x="259" y="224">Send and Flow</text>
   <rect class="box ai" x="247" y="246" width="160" height="64"/>
   <text class="label" x="259" y="270">AI Text + AI Code</text>
   <text class="detail" x="259" y="288">every request: Stop,</text>
