@@ -25,6 +25,8 @@ The release **title is exactly the tag**, e.g. `v2.18.0` — never `korTTY v2.18
 
 ## Commits and pull requests
 
+Always create a dedicated branch from the latest `main` before making changes for a new task. Push that branch, open a pull request against `main`, and merge it through GitHub once required checks and reviews pass. Never push directly to `main`.
+
 Commit messages, pull request titles and descriptions, PR comments and review replies carry **no AI-tool attribution**: no "Generated with Claude Code" / "Created by Claude Code" line, no `Co-Authored-By: Claude …` or `Claude-Session: …` trailer, no robot-emoji footer, no `---` attribution footer and no link to an agent session. Describe the change and how it was tested, nothing else.
 
 ## Documentation system
