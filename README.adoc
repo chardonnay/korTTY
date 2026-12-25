@@ -1122,3 +1122,7 @@ The validator runs XML checks with `xmllint` and, when available, a render smoke
 == License
 
 MIT License
+
+=== Automatic offline guide updates
+
+Run `./gradlew setupDocsVenv` once and enable the repository hooks with `git config --local core.hooksPath .githooks` in each clone. Check for existing custom hooks before switching. Commits that change guide inputs automatically build and stage the English and German guide from the Git index. A branch push that changes guide inputs or bundled files verifies the outgoing commit. If an earlier commit skipped generation, run `sh .githooks/guide refresh` in Git Bash or a Unix shell, review and commit the staged guide, then push again.

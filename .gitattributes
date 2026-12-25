@@ -33,3 +33,5 @@ src/main/resources/flf/*.flf -text
 # servers. A CRLF checkout on Windows would ship them with carriage returns, which those shells
 # read as part of every command. Pin them to LF on every platform.
 src/main/resources/shell-integration/* text eol=lf
+
+.githooks/* text eol=lf

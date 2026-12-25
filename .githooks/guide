@@ -1,0 +1,65 @@
+#!/bin/sh
+set -eu
+
+guide=src/main/resources/guide
+root=$(git rev-parse --show-toplevel)
+gitdir=$(git rev-parse --absolute-git-dir)
+cd "$root"
+set -- "$1" app-docs/site app-docs/diagrams app-docs/screenshots build.gradle.kts scripts/build-docs-site.py scripts/extract_guide_segments.py .github/workflows/docs-autocommit.yml "$guide"
+mode=$1
+shift
+
+refresh() (
+    revision=$1
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    mkdir "$scratch/site"
+    echo "korTTY: Building the offline guide for $revision" >&2
+    (
+        export GIT_DIR="$gitdir" GIT_INDEX_FILE="$scratch/index" GIT_WORK_TREE="$scratch/site"
+        cd "$scratch/site"
+        git read-tree "$revision"
+        git ls-files -z -- app-docs scripts build.gradle.kts .gitattributes | git checkout-index -z --stdin
+        export PYTHONUTF8=1
+        if test -f "$root/.venv-docs/Scripts/python.exe"; then
+            python="$root/.venv-docs/Scripts/python.exe"
+        elif test -x "$root/.venv-docs/bin/python"; then
+            python="$root/.venv-docs/bin/python"
+        else
+            echo "Run gradlew setupDocsVenv before building the guide." >&2
+            exit 1
+        fi
+        "$python" scripts/build-docs-site.py >&2
+        find build/guide -name 'sitemap.xml*' -delete
+        mkdir -p src/main/resources
+        mv build/guide "$guide"
+        git add -f -A -- "$guide"
+        git write-tree > "$scratch/tree"
+    ) </dev/null
+    tree=$(cat "$scratch/tree")
+    if git diff --quiet "$revision" "$tree" -- "$guide"; then
+        exit 0
+    fi
+    if test "$mode" = pre-push; then
+        echo "Stale guide in $revision. On that branch run 'sh .githooks/guide refresh', commit the staged guide and push again." >&2
+        exit 1
+    fi
+    git diff --quiet -- "$guide" || { echo "Save unstaged guide changes first." >&2; exit 1; }
+    git restore --source="$tree" --staged --worktree -- "$guide"
+)
+
+if test "$mode" = refresh; then
+    refresh "$(git write-tree)"
+elif test "$mode" = pre-commit; then
+    if git diff --cached --quiet -- "$@"; then exit 0; fi
+    refresh "$(git write-tree)"
+else
+    while read -r local_ref source remote_ref destination; do
+        case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+        case "$source" in *[!0]*) ;; *) continue ;; esac
+        if git cat-file -e "$destination" 2>/dev/null && git diff --quiet "$destination" "$source" -- "$@"; then
+            continue
+        fi
+        refresh "$source"
+    done
+fi
