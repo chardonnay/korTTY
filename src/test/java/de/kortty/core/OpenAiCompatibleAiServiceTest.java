@@ -305,6 +305,15 @@ class OpenAiCompatibleAiServiceTest {
     }
 
     @Test
+    void miniMaxM4RequiresAdaptiveThinking() {
+        OpenAiCompatibleAiService service = new OpenAiCompatibleAiService(
+            "https://api.minimax.io/v1/chat/completions", "MiniMax-M4", "");
+        String body = service.buildRequestBody(new AiRequest(
+            AiAction.APPLY_SNIPPET_IMPROVEMENTS, "echo hello", null, "en", null, null));
+        assertThat(body).contains("\"thinking\":{\"type\":\"adaptive\"}").doesNotContain("reasoning_effort");
+    }
+
+    @Test
     void editModeApplyCarriesTheEditsSchema() {
         OpenAiCompatibleAiService service = new OpenAiCompatibleAiService(
             "https://api.example.test/v1/chat/completions", "MiniMax-M3", "");
