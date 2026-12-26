@@ -64,11 +64,22 @@ public final class AiReasoningSupport {
      */
     private static final String DISCOVERY_SCHEMA = "v3";
 
+    private static final List<AiReasoningEffort> FLASH_EFFORTS = List.of(
+        AiReasoningEffort.DISABLED, AiReasoningEffort.LOW, AiReasoningEffort.MEDIUM,
+        AiReasoningEffort.HIGH, AiReasoningEffort.XHIGH, AiReasoningEffort.MAX);
+
+    static boolean isMiniMaxFlash(String model) {
+        return model != null && model.trim().matches("(?i)(?:.*/)?minimax-m3[.]1-flash");
+    }
+
     private AiReasoningSupport() {
     }
 
     public static List<AiReasoningEffort> availableEfforts(String apiUrl, String model) {
         String normalizedModel = normalizeModel(model);
+        if (isMiniMaxFlash(model)) {
+            return FLASH_EFFORTS;
+        }
         if (normalizedModel.isBlank()) {
             return DISABLED_ONLY;
         }
@@ -147,6 +158,9 @@ public final class AiReasoningSupport {
     public static List<AiReasoningEffort> availableEfforts(AiProfile profile) {
         if (profile == null) {
             return DISABLED_ONLY;
+        }
+        if (profile.getConnectionMode() == AiConnectionMode.HTTP_API && isMiniMaxFlash(profile.getModel())) {
+            return FLASH_EFFORTS;
         }
         List<AiReasoningEffort> discoveredEfforts = discoveredEfforts(profile);
         if (!discoveredEfforts.isEmpty()) {

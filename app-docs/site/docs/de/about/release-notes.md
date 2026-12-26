@@ -15,6 +15,8 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ### KI-Manager
 
+- MiniMax-M3.1-Flash verwendet für Codeanalysen, Mermaid-Diagramme und die Umsetzung von Verbesserungen standardmäßig die Stufe Niedrig. Im Profil können Sie eine Stufe bis **Maximal** wählen.
+
 - Prüfen Sie Token-Budgets, weisen Sie Rollen zu, vergleichen Sie Profile und testen Sie Verbindungen im selben Fenster. Der Anfrageweg zeigt das Ziel vorab. Suchen Sie nach Modell oder Profil und bearbeiten Sie Zeitlimits direkt in der Suche.
 
 - Verwalten Sie lokale Modelle als Kacheln oder Liste, vergleichen Sie Konfigurationen, beobachten Sie die Speicherauslastung und reihen Sie Downloads in die Warteschlange ein.

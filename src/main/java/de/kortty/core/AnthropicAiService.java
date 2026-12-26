@@ -288,7 +288,7 @@ public class AnthropicAiService implements AiPromptService, AiSkillUsageTracker,
             case MINIMAL, LOW -> 1024;
             case MEDIUM -> 4096;
             case HIGH -> 8192;
-            case XHIGH -> 12288;
+            case XHIGH, MAX -> 12288;
             case NONE, DISABLED -> 0;
         };
     }

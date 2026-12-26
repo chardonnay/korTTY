@@ -12,7 +12,8 @@ public enum AiReasoningEffort {
     LOW("low", "low", "Low"),
     MEDIUM("medium", "medium", "Medium"),
     HIGH("high", "high", "High"),
-    XHIGH("xhigh", "xhigh", "Extra high");
+    XHIGH("xhigh", "xhigh", "Extra high"),
+    MAX("max", "max", "Max");
 
     private final String apiValue;
     private final String messageKeySuffix;

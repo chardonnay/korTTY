@@ -116,7 +116,7 @@ The profile fields are edited in **AI > AI Manager > Profiles**. The editor keep
 | Local MLX model | dropdown | Installed MLX models; available when Connection is Integrated MLX (Apple Silicon) | — | (profile `embeddedModelId` field) |
 | Custom model | text | — | — | (profile `model` field, written when the Model dropdown is set to **Custom model** for a Local CLI profile) |
 | Prompt optimization | dropdown | Auto (model detection), Generic, Llama, Qwen, Mistral, Gemma, DeepSeek, Phi, GPT-OSS | Auto | (profile `promptPreset` field) |
-| Reasoning | dropdown | Model default, None, Minimal, Low, Medium, High, Extra high | Model default | (profile `reasoningEffort` field) |
+| Reasoning | dropdown | Model default, None, Minimal, Low, Medium, High, Extra high, Max | Model default | (profile `reasoningEffort` field) |
 | Image input (vision) | dropdown | Auto (detect), Enabled, Disabled | Auto (detect) | (profile `visionSupport` field) |
 | Internet access | dropdown | Disabled, KorTTY Tavily Tool, LM Studio Tavily MCP, Bright Data Web MCP, Brave Search MCP, SearXNG MCP, LM Studio Toolpack (locked to Disabled, with a hint, for a native Anthropic Messages API URL) | Disabled | (profile `internetAccessMode` field) |
 | API Key (optional) | text | (password field) | — | (profile `encryptedApiKey` field) |
@@ -220,7 +220,8 @@ Reasoning effort configures how deeply the AI thinks before responding. Availabl
 - **Low**: Low effort reasoning; balance between speed and depth.
 - **Medium**: Medium effort; reasonable depth.
 - **High**: High effort; more thorough reasoning.
-- **Extra high**: Maximum reasoning effort; slowest but most comprehensive.
+- **Extra high**: Requests more reasoning than **High**.
+- **Max**: The highest reasoning effort on MiniMax-M3.1-Flash. With **Model default**, korTTY uses **Low** for code analysis, Mermaid diagrams and applying suggested improvements. Choose **Low**, **Medium**, **High**, **Extra high** or **Max** in the profile to set the effort yourself. Flash always uses adaptive thinking.
 
 Not all models support all levels. When LM Studio publishes `capabilities.reasoning.allowed_options` through its native model metadata, korTTY uses that exact list instead of treating a silently converted value as supported, and it reads that list **automatically**: picking another model or endpoint in the profile editor re-reads the metadata for the model you just chose, so the dropdown follows the profile without any further action. The list is only read from the endpoint's model metadata here — a single request that sends no prompt. Use the **Refresh reasoning options** button when you want to force a re-check, or for an endpoint that publishes no such metadata: that button also runs active connection probes. Those probes, like **Test AI Connection**, count a reply that arrives only as reasoning as a working connection, because a model that thinks by default can spend the test's short reply budget on reasoning before it writes an answer.
 
