@@ -69,7 +69,13 @@
 
   <rect class="box" x="550" y="330" width="200" height="80"/>
   <text class="label" x="650" y="364">Status strip</text>
-  <text class="note" x="650" y="388">✋ ⚡ ⏸ ✓ · tab title</text>
+  <g transform="translate(589 375)" fill="#b9c8da" role="img" aria-label="Raised hand, lightning bolt, pause and check mark">
+    <path d="M3 8V3a.8.8 0 0 1 1.6 0v4h.8V1a.8.8 0 0 1 1.6 0v6h.8V2a.8.8 0 0 1 1.6 0v5h.8V4a.8.8 0 0 1 1.6 0v5a5 5 0 0 1-9 3L0 8q0-2 3 0Z"/>
+    <path d="M24 0l-7 8h5l-2 6 8-9h-5Z"/>
+    <path d="M34 2h3v11h-3ZM40 2h3v11h-3Z"/>
+    <path d="M50 8l4 4 8-10" fill="none" stroke="#b9c8da" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <text class="note" x="681" y="388">· tab title</text>
 
   <rect class="box" x="790" y="330" width="200" height="80"/>
   <text class="label" x="890" y="364">App badge</text>
