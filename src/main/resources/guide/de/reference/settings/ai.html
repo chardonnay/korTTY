@@ -1208,10 +1208,10 @@
 </tr>
 <tr>
 <td>Reasoning</td>
-<td>Dropdown</td>
-<td>Modell-Standard, Keine, Minimal, Niedrig, Mittel, Hoch, Extra hoch</td>
+<td>Auswahlliste</td>
+<td>Modell-Standard, Keine, Minimal, Niedrig, Mittel, Hoch, Extra hoch, Maximal</td>
 <td>Modell-Standard</td>
-<td>(Profil-<code>reasoningEffort</code>-Feld)</td>
+<td>(Profilfeld <code>reasoningEffort</code>)</td>
 </tr>
 <tr>
 <td>Bild-Eingabe (Vision)</td>
@@ -1539,7 +1539,8 @@
 <li><strong>Niedrig</strong>: Geringe Anstrengung bei der Reasoning; Balance zwischen Geschwindigkeit und Tiefe.</li>
 <li><strong>Mittel</strong>: Mittlere Anstrengung; angemessene Tiefe.</li>
 <li><strong>Hoch</strong>: Hohe Anstrengung; umfassendere Begründung.</li>
-<li><strong>Extra hoch</strong>: Maximaler Begründungsanstrengung; am langsamsten, aber umfassendest.</li>
+<li><strong>Extra hoch</strong>: Fordert mehr Denkleistung als <strong>Hoch</strong> an.</li>
+<li><strong>Maximal</strong>: Die höchste Reasoning-Stufe für MiniMax-M3.1-Flash. Mit <strong>Modell-Standard</strong> verwendet korTTY für Codeanalysen, Mermaid-Diagramme und die Umsetzung von Verbesserungsvorschlägen die Stufe <strong>Niedrig</strong>. Wählen Sie im Profil <strong>Niedrig</strong>, <strong>Mittel</strong>, <strong>Hoch</strong>, <strong>Extra hoch</strong> oder <strong>Maximal</strong>, um die Stufe selbst festzulegen. Flash verwendet immer adaptives Denken.</li>
 </ul>
 <p>Nicht alle Modelle unterstützen alle Stufen. Wenn LM Studio <code>capabilities.reasoning.allowed_options</code> über seine native Modellmetadaten veröffentlicht, verwendet korTTY diese genaue Liste anstelle eines stillschweigend konvertierten Werts als unterstützt und liest diese Liste <strong>automatisch</strong>: Die Auswahl eines anderen Modells oder Endpunkt im Profileditor liest die Metadaten für das gerade gewählte Modell erneut, sodass die Dropdown-Liste dem Profil ohne weitere Aktionen folgt. Die Liste wird hier ausschließlich aus den Modellmetadaten des Endpunkts gelesen — einer einzigen Anfrage, die kein Prompt sendet. Verwenden Sie die Schaltfläche <strong>Reasoning-Optionen aktualisieren</strong>, wenn Sie eine erneute Prüfung erzwingen möchten oder für einen Endpunkt, der keine solchen Metadaten veröffentlicht: Diese Schaltfläche führt auch aktive Verbindungstests durch. Diese Tests zählen, wie <strong>KI-Verbindung testen</strong>, eine Antwort, die nur als Reasoning vorliegt, als funktionierende Verbindung, da ein Modell, das standardmäßig denkt, das kurze Antwortbudget des Tests für Reasoning verwenden kann, bevor es eine Antwort formuliert.</p>
 <p>Für ein binäres <code>off</code>/<code>on</code>-Modell schaltet eine explizite <code>none</code>-Anfrage diese Funktion aus, während das Auslassen des Reasoning-Parameters den vom Modell veröffentlichten Standardwert verwendet; die nicht unterstützten Stufen <strong>Minimal</strong>, <strong>Niedrig</strong>, <strong>Mittel</strong>, <strong>Hoch</strong> und <strong>Extra hoch</strong> werden nicht angeboten. Ein Modell, dessen LM Studio-Metadaten keine Reasoning-Fähigkeit ausweisen – einschließlich eines virtuellen Modells, das seine Reasoning-Metadaten auf falsch überschreibt – bietet nur <strong>Modell-Standard</strong>: LM Studio überspringt einen zur Laufzeit angeforderten, nicht unterstützten Reasoning-Wert mit einer Log-Warnung anstelle der Ablehnung der Anfrage, sodass eine aktive Sonde jede Stufe als unterstützt ansehen würde.</p>

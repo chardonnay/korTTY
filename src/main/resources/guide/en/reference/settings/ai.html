@@ -1209,7 +1209,7 @@
 <tr>
 <td>Reasoning</td>
 <td>dropdown</td>
-<td>Model default, None, Minimal, Low, Medium, High, Extra high</td>
+<td>Model default, None, Minimal, Low, Medium, High, Extra high, Max</td>
 <td>Model default</td>
 <td>(profile <code>reasoningEffort</code> field)</td>
 </tr>
@@ -1539,7 +1539,8 @@
 <li><strong>Low</strong>: Low effort reasoning; balance between speed and depth.</li>
 <li><strong>Medium</strong>: Medium effort; reasonable depth.</li>
 <li><strong>High</strong>: High effort; more thorough reasoning.</li>
-<li><strong>Extra high</strong>: Maximum reasoning effort; slowest but most comprehensive.</li>
+<li><strong>Extra high</strong>: Requests more reasoning than <strong>High</strong>.</li>
+<li><strong>Max</strong>: The highest reasoning effort on MiniMax-M3.1-Flash. With <strong>Model default</strong>, korTTY uses <strong>Low</strong> for code analysis, Mermaid diagrams and applying suggested improvements. Choose <strong>Low</strong>, <strong>Medium</strong>, <strong>High</strong>, <strong>Extra high</strong> or <strong>Max</strong> in the profile to set the effort yourself. Flash always uses adaptive thinking.</li>
 </ul>
 <p>Not all models support all levels. When LM Studio publishes <code>capabilities.reasoning.allowed_options</code> through its native model metadata, korTTY uses that exact list instead of treating a silently converted value as supported, and it reads that list <strong>automatically</strong>: picking another model or endpoint in the profile editor re-reads the metadata for the model you just chose, so the dropdown follows the profile without any further action. The list is only read from the endpoint's model metadata here — a single request that sends no prompt. Use the <strong>Refresh reasoning options</strong> button when you want to force a re-check, or for an endpoint that publishes no such metadata: that button also runs active connection probes. Those probes, like <strong>Test AI Connection</strong>, count a reply that arrives only as reasoning as a working connection, because a model that thinks by default can spend the test's short reply budget on reasoning before it writes an answer.</p>
 <p>For a binary <code>off</code>/<code>on</code> model, an explicit <code>none</code> request switches this feature off, while omitting the reasoning parameter uses the model's published default; the unsupported <strong>Minimal</strong>, <strong>Low</strong>, <strong>Medium</strong>, <strong>High</strong>, and <strong>Extra high</strong> levels are not offered. A model whose LM Studio metadata publishes no reasoning capability at all — including a virtual model that overrides its reasoning metadata to false — offers only <strong>Model default</strong>: LM Studio skips an unsupported request-time reasoning value with a log warning instead of rejecting the request, so an active probe would mistake every level for supported.</p>

@@ -116,7 +116,7 @@ Die Profilfelder werden in **KI > KI-Manager > Profile** bearbeitet. Der Editor 
 | Lokales MLX-Modell | Dropdown | Installierte MLX-Modelle; verfügbar, wenn Verbindung Integriertes MLX (Apple Silicon) ist | — | (Profilfeld `embeddedModelId`) |
 | Eigenes Modell | Text | — | — | (Profil `model` Feld, geschrieben wenn das Modell-Dropdown auf **Eigenes Modell** für ein Lokales CLI-Profil gesetzt ist) |
 | Prompt-Optimierung | Dropdown | Automatisch (Modellerkennung), Allgemein, Llama, Qwen, Mistral, Gemma, DeepSeek, Phi, GPT-OSS | Automatisch | (Profilfeld `promptPreset`) |
-| Reasoning | Dropdown | Modell-Standard, Keine, Minimal, Niedrig, Mittel, Hoch, Extra hoch | Modell-Standard | (Profil-`reasoningEffort`-Feld) |
+| Reasoning | Auswahlliste | Modell-Standard, Keine, Minimal, Niedrig, Mittel, Hoch, Extra hoch, Maximal | Modell-Standard | (Profilfeld `reasoningEffort`) |
 | Bild-Eingabe (Vision) | Dropdown | Automatisch (erkennen), Aktiviert, Deaktiviert | Automatisch (erkennen) | (Profilfeld `visionSupport`) |
 | Internetzugriff | dropdown | Deaktiviert, KorTTY Tavily Tool, LM Studio Tavily MCP, Bright Data Web MCP, Brave Search MCP, SearXNG MCP, LM Studio Toolpack (gesperrt auf Deaktiviert, mit Hinweis, für eine native Anthropic Messages API URL) | Deaktiviert | (Profil `internetAccessMode` Feld) |
 | API-Schlüssel (optional) | Text | (Passwortfeld) | — | (Profilfeld `encryptedApiKey`) |
@@ -220,7 +220,8 @@ Die Einstellung für das Denkverhalten bestimmt, wie gründlich die KI vor der A
 - **Niedrig**: Geringe Anstrengung bei der Reasoning; Balance zwischen Geschwindigkeit und Tiefe.
 - **Mittel**: Mittlere Anstrengung; angemessene Tiefe.
 - **Hoch**: Hohe Anstrengung; umfassendere Begründung.
-- **Extra hoch**: Maximaler Begründungsanstrengung; am langsamsten, aber umfassendest.
+- **Extra hoch**: Fordert mehr Denkleistung als **Hoch** an.
+- **Maximal**: Die höchste Reasoning-Stufe für MiniMax-M3.1-Flash. Mit **Modell-Standard** verwendet korTTY für Codeanalysen, Mermaid-Diagramme und die Umsetzung von Verbesserungsvorschlägen die Stufe **Niedrig**. Wählen Sie im Profil **Niedrig**, **Mittel**, **Hoch**, **Extra hoch** oder **Maximal**, um die Stufe selbst festzulegen. Flash verwendet immer adaptives Denken.
 
 Nicht alle Modelle unterstützen alle Stufen. Wenn LM Studio `capabilities.reasoning.allowed_options` über seine native Modellmetadaten veröffentlicht, verwendet korTTY diese genaue Liste anstelle eines stillschweigend konvertierten Werts als unterstützt und liest diese Liste **automatisch**: Die Auswahl eines anderen Modells oder Endpunkt im Profileditor liest die Metadaten für das gerade gewählte Modell erneut, sodass die Dropdown-Liste dem Profil ohne weitere Aktionen folgt. Die Liste wird hier ausschließlich aus den Modellmetadaten des Endpunkts gelesen — einer einzigen Anfrage, die kein Prompt sendet. Verwenden Sie die Schaltfläche **Reasoning-Optionen aktualisieren**, wenn Sie eine erneute Prüfung erzwingen möchten oder für einen Endpunkt, der keine solchen Metadaten veröffentlicht: Diese Schaltfläche führt auch aktive Verbindungstests durch. Diese Tests zählen, wie **KI-Verbindung testen**, eine Antwort, die nur als Reasoning vorliegt, als funktionierende Verbindung, da ein Modell, das standardmäßig denkt, das kurze Antwortbudget des Tests für Reasoning verwenden kann, bevor es eine Antwort formuliert.
 
