@@ -1878,6 +1878,7 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
         JsonObject root = JsonParser.parseString(body).getAsJsonObject();
         // Flash defaults to maximum effort even when the profile disables reasoning.
         if ((request.action() == AiAction.ANALYZE_SNIPPET_CODE
+                || request.action() == AiAction.APPLY_SNIPPET_IMPROVEMENTS
                 || request.action() == AiAction.GENERATE_SNIPPET_MERMAID)
                 && root.has("model") && root.get("model").getAsString().matches("(?i)(?:.*/)?minimax-m3[.]1-flash")) {
             root.addProperty("reasoning_effort", "low");

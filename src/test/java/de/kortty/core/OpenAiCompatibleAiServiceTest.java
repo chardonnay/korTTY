@@ -325,17 +325,18 @@ class OpenAiCompatibleAiServiceTest {
     }
 
     @Test
-    void miniMaxFlashLimitsEffortOnlyForAnalysisAndDiagrams() {
+    void miniMaxFlashLimitsEffortForAnalysisDiagramsAndImprovements() {
         OpenAiCompatibleAiService service = new OpenAiCompatibleAiService(
             "https://api.minimax.io/v1/chat/completions", "MiniMax-M3.1-Flash", "", AiReasoningEffort.NONE);
-        for (AiAction action : List.of(AiAction.ANALYZE_SNIPPET_CODE, AiAction.GENERATE_SNIPPET_MERMAID)) {
+        for (AiAction action : List.of(AiAction.ANALYZE_SNIPPET_CODE, AiAction.GENERATE_SNIPPET_MERMAID,
+                AiAction.APPLY_SNIPPET_IMPROVEMENTS)) {
             String body = service.buildRequestBody(new AiRequest(action, "echo ok", null, "en"));
             assertThat(body).contains("\"thinking\":{\"type\":\"adaptive\"}");
             assertThat(body).contains("\"reasoning_effort\":\"low\"");
         }
-        String edits = service.buildRequestBody(
-            new AiRequest(AiAction.APPLY_SNIPPET_IMPROVEMENTS, "echo ok", null, "en"));
-        assertThat(edits).doesNotContain("reasoning_effort");
+        String migration = service.buildRequestBody(
+            new AiRequest(AiAction.MIGRATE_SNIPPET_LANGUAGE, "echo ok", null, "en"));
+        assertThat(migration).doesNotContain("reasoning_effort");
     }
 
     @Test
