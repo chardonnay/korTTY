@@ -800,9 +800,9 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
             // safety net for a proxy or an older deployment that does not know it — without it,
             // such an endpoint would reject every single request.
             if (isUnsupportedThinkingError(e) && carriesThinkingMode(requestBody)) {
-                logger.info("AI endpoint rejected the thinking parameter ({}); retrying without it.", e.getMessage());
+                logger.info("AI endpoint rejected the thinking parameter ({}); retrying with adjusted parameters.", e.getMessage());
                 return executeRequestWithClient(
-                    withoutThinkingMode(requestBody), timeout, client, returnTruncatedResult, progress);
+                    retryThinkingMode(requestBody, e.getMessage()), timeout, client, returnTruncatedResult, progress);
             }
             throw e;
         }
@@ -2391,8 +2391,8 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
                 : CompletionTokenParameter.MAX_TOKENS;
             root.addProperty(parameter.jsonName, maxCompletionTokens);
         }
-        // MiniMax-M4 rejects disabled thinking even on short connection probes.
-        if (effectiveModel != null && effectiveModel.matches("(?i)(?:.*/)?minimax-m4(?:[.-].*)?")) {
+        // MiniMax-M3.1-Flash and M4 reject disabled thinking even on short connection probes.
+        if (effectiveModel != null && effectiveModel.matches("(?i)(?:.*/)?minimax-m(?:4(?:[.-].*)?|3[.]1-flash)")) {
             JsonObject thinking = new JsonObject();
             thinking.addProperty("type", "adaptive");
             root.add("thinking", thinking);
@@ -2515,9 +2515,14 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
         }
     }
 
-    private static String withoutThinkingMode(String requestBody) {
+    static String retryThinkingMode(String requestBody, String message) {
         JsonObject root = JsonParser.parseString(requestBody).getAsJsonObject();
-        root.remove("thinking");
+        if (message.toLowerCase(java.util.Locale.ROOT).contains("requires adaptive thinking")) {
+            root.getAsJsonObject("thinking").addProperty("type", "adaptive");
+            root.remove("reasoning_effort");
+        } else {
+            root.remove("thinking");
+        }
         return GSON.toJson(root);
     }
 
