@@ -310,7 +310,8 @@ class OpenAiCompatibleAiServiceTest {
             "https://api.minimax.io/v1/chat/completions", "MiniMax-M4", "");
         String body = service.buildRequestBody(new AiRequest(
             AiAction.APPLY_SNIPPET_IMPROVEMENTS, "echo hello", null, "en", null, null));
-        assertThat(body).contains("\"thinking\":{\"type\":\"adaptive\"}").doesNotContain("reasoning_effort");
+        assertThat(body).contains("\"thinking\":{\"type\":\"adaptive\"}");
+        assertThat(body).doesNotContain("reasoning_effort");
     }
 
     @Test
