@@ -2391,8 +2391,15 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
                 : CompletionTokenParameter.MAX_TOKENS;
             root.addProperty(parameter.jsonName, maxCompletionTokens);
         }
-        appendReasoningEffort(root);
-        appendThinkingMode(root, effectiveModel);
+        // MiniMax-M4 rejects disabled thinking even on short connection probes.
+        if (effectiveModel != null && effectiveModel.matches("(?i)(?:.*/)?minimax-m4(?:[.-].*)?")) {
+            JsonObject thinking = new JsonObject();
+            thinking.addProperty("type", "adaptive");
+            root.add("thinking", thinking);
+        } else {
+            appendReasoningEffort(root);
+            appendThinkingMode(root, effectiveModel);
+        }
         if (jsonResponseFormat) {
             JsonObject responseFormat = new JsonObject();
             responseFormat.addProperty("type", "json_object");
