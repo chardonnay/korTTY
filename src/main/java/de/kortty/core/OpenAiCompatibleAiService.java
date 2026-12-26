@@ -1827,7 +1827,7 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
             effectiveModel,
             AiOutputTokenLimitSupport.resolve(request, defaultMaxCompletionTokens),
             completionTokenParameter);
-        return appendStructuredResponseFormat(body, request, includeStructuredResponseFormat);
+        return applySnippetOptions(body, request, includeStructuredResponseFormat);
     }
 
     HttpRequest buildConnectionTestHttpRequest(Duration timeout) {
@@ -1864,19 +1864,28 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
             includeTools,
             model,
             AiOutputTokenLimitSupport.resolve(request, defaultMaxCompletionTokens));
-        return appendStructuredResponseFormat(body, request, true);
+        return applySnippetOptions(body, request, true);
     }
 
-    private static String appendStructuredResponseFormat(
+    private static String applySnippetOptions(
         String body,
         AiRequest request,
         boolean includeStructuredResponseFormat) {
 
-        if (!includeStructuredResponseFormat || !usesStructuredJsonSchema(request)) {
+        if (!usesStructuredJsonSchema(request)) {
             return body;
         }
         JsonObject root = JsonParser.parseString(body).getAsJsonObject();
-        root.add("response_format", buildStructuredResponseFormat(request));
+        // Flash defaults to maximum effort even when the profile disables reasoning.
+        if ((request.action() == AiAction.ANALYZE_SNIPPET_CODE
+                || request.action() == AiAction.APPLY_SNIPPET_IMPROVEMENTS
+                || request.action() == AiAction.GENERATE_SNIPPET_MERMAID)
+                && root.has("model") && root.get("model").getAsString().matches("(?i)(?:.*/)?minimax-m3[.]1-flash")) {
+            root.addProperty("reasoning_effort", "low");
+        }
+        if (includeStructuredResponseFormat) {
+            root.add("response_format", buildStructuredResponseFormat(request));
+        }
         return GSON.toJson(root);
     }
 
