@@ -2,11 +2,11 @@
 
 What changed in the current release. The version this guide was built for is shown in the footer.
 
-## v2.29.0
+## v2.30.0
 
 ### Video Manager
 
-- Preview a recording beside the list and drag the timeline to scan forward or backward.
+- Preview a recording beside the list and drag the timeline to scan forward or backward. Mark cuts, add annotations and create password-protected exports for offline playback.
 
 ### Global Settings and toolbar
 
@@ -26,24 +26,3 @@ What changed in the current release. The version this guide was built for is sho
 ### JobScheduler
 
 - Find jobs by name, preview upcoming runs, move start times in the weekly calendar and inspect dependencies without leaving the editor.
-
-### Terminal
-
-- Terminal-only Fullscreen now surrounds the korTTY window with pure black.
-- Command Prompt and Git Bash now report their current Windows directory so selected local files can be opened in the Snippet Editor after changing directories.
-- Concurrent SSH terminals use fewer Windows network handles and less memory, with virtual threads for session monitoring and terminal controls created on demand.
-- Added shell integration for interactive PowerShell with PSReadLine, including command boundaries, exit status and working-directory reporting.
-
-### SSH administration and workspace
-
-- Import OpenSSH host aliases, included configurations and multi-hop ProxyJump settings.
-- Authenticate to up to eight bastions with separate passwords, key passphrases or SSH agents and route terminal, SFTP and scheduled connections through the full chain.
-- Authenticate with OpenSSH agents and Pageant. Remember the vault password in the operating system credential store when automatic unlocking is enabled.
-- Diagnose SSH connections, monitor basic Linux metrics and operate dedicated SSH tunnels.
-- Open a whole Connection Manager map zone in separate tabs or in one tab with horizontal, vertical or grid split panes.
-- Fixed a Windows-specific asynchronous socket shutdown error when closing SSH sessions, including multiple split terminals.
-- Filter and select SSH connections using Boolean tag expressions. Run scheduled commands, snippets and Swarm scripts in rolling batches with a canary and health checks.
-- Retain disconnected SSH split panes, reopen saved project output read-only and choose a beginner toolbar.
-
-!!! info "Earlier releases"
-    See the [GitHub releases page](https://github.com/chardonnay/korTTY/releases) for earlier releases.
