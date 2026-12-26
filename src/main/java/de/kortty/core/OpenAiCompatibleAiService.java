@@ -1880,7 +1880,8 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
         if ((request.action() == AiAction.ANALYZE_SNIPPET_CODE
                 || request.action() == AiAction.APPLY_SNIPPET_IMPROVEMENTS
                 || request.action() == AiAction.GENERATE_SNIPPET_MERMAID)
-                && root.has("model") && root.get("model").getAsString().matches("(?i)(?:.*/)?minimax-m3[.]1-flash")) {
+                && root.has("model") && AiReasoningSupport.isMiniMaxFlash(root.get("model").getAsString())
+                && !root.has("reasoning_effort")) {
             root.addProperty("reasoning_effort", "low");
         }
         if (includeStructuredResponseFormat) {
@@ -2401,7 +2402,11 @@ public class OpenAiCompatibleAiService implements AiPromptService, AiSkillUsageT
             root.addProperty(parameter.jsonName, maxCompletionTokens);
         }
         // MiniMax-M3.1-Flash and M4 reject disabled thinking even on short connection probes.
-        if (effectiveModel != null && effectiveModel.matches("(?i)(?:.*/)?minimax-m(?:4(?:[.-].*)?|3[.]1-flash)")) {
+        boolean flash = AiReasoningSupport.isMiniMaxFlash(effectiveModel);
+        if (flash || (effectiveModel != null && effectiveModel.matches("(?i)(?:.*/)?minimax-m4(?:[.-].*)?"))) {
+            if (flash && reasoningEffort != AiReasoningEffort.NONE && reasoningEffort != AiReasoningEffort.MINIMAL) {
+                appendReasoningEffort(root);
+            }
             JsonObject thinking = new JsonObject();
             thinking.addProperty("type", "adaptive");
             root.add("thinking", thinking);

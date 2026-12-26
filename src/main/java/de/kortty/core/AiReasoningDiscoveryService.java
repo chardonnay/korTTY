@@ -42,6 +42,13 @@ public final class AiReasoningDiscoveryService {
         if (profile == null) {
             throw new IllegalStateException("AI profile must be configured.");
         }
+        if (profile.getConnectionMode() == AiConnectionMode.HTTP_API
+                && AiReasoningSupport.isMiniMaxFlash(profile.getModel())) {
+            if (!testEffort(profile, apiKey, internetConfig, skillPromptSupport, AiReasoningEffort.DISABLED)) {
+                throw new IllegalStateException("AI connection test failed.");
+            }
+            return new AiCapabilityDiscovery(AiReasoningSupport.availableEfforts(profile), null);
+        }
         Optional<LocalLmModelResolver.LmStudioCapabilities> lmStudio = Optional.empty();
         if (usesExactLmStudioMetadata(profile)) {
             try {

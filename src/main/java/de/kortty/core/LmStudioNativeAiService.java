@@ -541,7 +541,7 @@ public class LmStudioNativeAiService implements AiPromptService, AiSkillUsageTra
             case NONE, MINIMAL -> "off";
             case LOW -> "low";
             case MEDIUM -> "medium";
-            case HIGH, XHIGH -> "high";
+            case HIGH, XHIGH, MAX -> "high";
             case DISABLED -> null;
         };
         if (value != null) {

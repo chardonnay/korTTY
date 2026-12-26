@@ -13,6 +13,24 @@ import static com.google.common.truth.Truth.assertThat;
 class AiReasoningSupportTest {
 
     @Test
+    void flashRetainsManualMaxAcrossSnippetActionsWithLegacyDiscovery() {
+        AiProfile profile = new AiProfile();
+        profile.setConnectionMode(AiConnectionMode.HTTP_API);
+        profile.setModel("MiniMax/MiniMax-M3.1-Flash");
+        profile.setDiscoveredReasoningEfforts(List.of(AiReasoningEffort.NONE, AiReasoningEffort.HIGH));
+        profile.setReasoningDiscoveryKey(AiReasoningSupport.discoveryKey(profile));
+        profile.setReasoningEffort(AiReasoningEffort.MAX);
+        assertThat(AiReasoningSupport.availableEfforts(profile)).containsExactly(
+            AiReasoningEffort.DISABLED, AiReasoningEffort.LOW, AiReasoningEffort.MEDIUM,
+            AiReasoningEffort.HIGH, AiReasoningEffort.XHIGH, AiReasoningEffort.MAX).inOrder();
+        for (AiAction action : List.of(AiAction.ANALYZE_SNIPPET_CODE, AiAction.GENERATE_SNIPPET_MERMAID,
+                AiAction.APPLY_SNIPPET_IMPROVEMENTS)) {
+            assertThat(AiReasoningSupport.normalizeForProfile(AiReasoningSupport.profileForAction(profile, action)))
+                .isEqualTo(AiReasoningEffort.MAX);
+        }
+    }
+
+    @Test
     void availableEffortsAreDisabledOnlyForUnknownModels() {
         List<AiReasoningEffort> options = AiReasoningSupport.availableEfforts(
             "http://127.0.0.1:1234/v1/chat/completions",
