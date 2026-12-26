@@ -11,6 +11,29 @@ This file is not part of the documentation site — it is neither published nor 
 Releases older than the ones below are recorded in `RELEASE_NOTES.adoc` next to this file, and
 every version is also listed on the [GitHub releases page](https://github.com/chardonnay/korTTY/releases).
 
+## v2.29.0
+
+### Terminal
+
+- Terminal-only Fullscreen now surrounds the korTTY window with pure black.
+- Command Prompt and Git Bash now report their current Windows directory so selected local files can be opened in the Snippet Editor after changing directories.
+- Concurrent SSH terminals use fewer Windows network handles and less memory, with virtual threads for session monitoring and terminal controls created on demand.
+- Added shell integration for interactive PowerShell with PSReadLine, including command boundaries, exit status and working-directory reporting.
+
+### SSH administration and workspace
+
+- Import OpenSSH host aliases, included configurations and multi-hop ProxyJump settings.
+- Authenticate to up to eight bastions with separate passwords, key passphrases or SSH agents and route terminal, SFTP and scheduled connections through the full chain.
+- Authenticate with OpenSSH agents and Pageant. Remember the vault password in the operating system credential store when automatic unlocking is enabled.
+- Diagnose SSH connections, monitor basic Linux metrics and operate dedicated SSH tunnels.
+- Open a whole Connection Manager map zone in separate tabs or in one tab with horizontal, vertical or grid split panes.
+- Fixed a Windows-specific asynchronous socket shutdown error when closing SSH sessions, including multiple split terminals.
+- Filter and select SSH connections using Boolean tag expressions. Run scheduled commands, snippets and Swarm scripts in rolling batches with a canary and health checks.
+- Retain disconnected SSH split panes, reopen saved project output read-only and choose a beginner toolbar.
+
+!!! info "Earlier releases"
+    See the [GitHub releases page](https://github.com/chardonnay/korTTY/releases) for earlier releases.
+
 ## v2.28.2
 
 ### Terminal
