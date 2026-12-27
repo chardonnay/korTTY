@@ -28,9 +28,13 @@ class LocalProcessInspectorTest {
         if (!com.sun.jna.Platform.isWindows()) {
             throw new SkipException("Windows only");
         }
+        String executable = System.getProperty("kortty.test.node");
+        if (executable == null || !Path.of(executable).isAbsolute()) {
+            throw new SkipException("Run with Gradle to provide the pinned Node.js executable");
+        }
         Process node;
         try {
-            node = new ProcessBuilder("node.exe", "-e", "setInterval(() => {}, 1000)",
+            node = new ProcessBuilder(executable, "-e", "setInterval(() => {}, 1000)",
                 "C:/Program Files/demo/node_modules/minimax-code/cli.js").start();
         } catch (IOException e) {
             throw new SkipException("Cannot launch Node.js", e);

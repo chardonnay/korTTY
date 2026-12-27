@@ -3337,6 +3337,10 @@ tasks.register("generateLlamaRuntimeManifest") {
 tasks.test {
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     dependsOn("copyMosh4jBundled")
+    if (isWindows) {
+        dependsOn("copyMonacoBuildNode")
+        systemProperty("kortty.test.node", monacoNodeExecutable().absolutePath)
+    }
     useTestNG()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
     systemProperty("kortty.mosh4j.testDir", bundledMosh4jDir.get().asFile.absolutePath)
