@@ -937,6 +937,23 @@ public class LocalShellTtyConnector implements ObservableTtyConnector, de.kortty
         }
     }
 
+    /** MSYS exec can orphan a Windows process while retaining its logical Bash parent. */
+    public List<Long> gitBashChildPids(long shellPid) {
+        PtyProcess local = ptyProcess;
+        if (!isWindows() || local == null || local.pid() != shellPid) {
+            return List.of();
+        }
+        ProcessHandle launcher = ProcessHandle.of(shellPid).orElse(null);
+        Path runtime = launcher == null ? null : gitBashRuntimeOfLauncher(launcher.info().command().orElse(null));
+        if (runtime == null) {
+            return List.of();
+        }
+        long runtimePid = local instanceof WindowsPtyBridge bridge ? bridge.gitBashRuntimePid()
+            : launcher.children().filter(child -> isGitBashRuntime(child, runtime))
+                .mapToLong(ProcessHandle::pid).findFirst().orElse(0);
+        return runtimePid > 0 ? WindowsGitBashProcessTree.childPids(runtime, runtimePid) : List.of();
+    }
+
     /**
      * The process ID of the local shell this connector spawned, for callers that inspect its process
      * tree (coding-agent detection). Non-blocking. Empty under Flatpak (pty4j owns the sandbox-side
