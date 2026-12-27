@@ -22,35 +22,39 @@ final class WindowsGitBashProcessTree {
     }
 
     static boolean hasChild(Path bashRuntime, long windowsPid) {
+        return !childPids(bashRuntime, windowsPid).isEmpty();
+    }
+
+    static List<Long> childPids(Path bashRuntime, long windowsPid) {
         Path ps = bashRuntime.resolveSibling("ps.exe");
         if (!Files.isRegularFile(ps)) {
-            return false;
+            return List.of();
         }
         Process process;
         try {
             process = new ProcessBuilder(ps.toString(), "-el").redirectErrorStream(true).start();
         } catch (IOException | SecurityException e) {
-            return false;
+            return List.of();
         }
 
-        CompletableFuture<Boolean> result = new CompletableFuture<>();
+        CompletableFuture<List<Long>> result = new CompletableFuture<>();
         Thread.ofVirtual().start(() -> {
             try (var reader = process.inputReader(StandardCharsets.UTF_8)) {
-                result.complete(hasChildProcess(reader.lines().toList(), windowsPid));
+                result.complete(childPids(reader.lines().toList(), windowsPid));
             } catch (IOException | RuntimeException e) {
-                result.complete(false);
+                result.complete(List.of());
             }
         });
         try {
             if (!process.waitFor(750, TimeUnit.MILLISECONDS) || process.exitValue() != 0) {
-                return false;
+                return List.of();
             }
             return result.get(250, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return false;
+            return List.of();
         } catch (ExecutionException | TimeoutException e) {
-            return false;
+            return List.of();
         } finally {
             if (process.isAlive()) {
                 process.destroyForcibly();
@@ -58,7 +62,7 @@ final class WindowsGitBashProcessTree {
         }
     }
 
-    static boolean hasChildProcess(List<String> rows, long windowsPid) {
+    static List<Long> childPids(List<String> rows, long windowsPid) {
         record ProcessRow(long pid, long parentPid, long winPid, boolean zombie) {}
         List<ProcessRow> processes = new ArrayList<>();
         long shellPid = -1;
@@ -68,10 +72,13 @@ final class WindowsGitBashProcessTree {
             ProcessRow process = new ProcessRow(Long.parseLong(match.group(2)), Long.parseLong(match.group(3)),
                 Long.parseLong(match.group(4)), "Z".equalsIgnoreCase(match.group(1)) || line.contains("<defunct>"));
             processes.add(process);
-            if (process.winPid() == windowsPid) shellPid = process.pid();
+            if (!process.zombie() && process.winPid() == windowsPid) shellPid = process.pid();
         }
-        if (shellPid < 0) return false;
+        if (shellPid < 0) return List.of();
         long parent = shellPid;
-        return processes.stream().anyMatch(process -> process.parentPid() == parent && !process.zombie());
+        return processes.stream()
+            .filter(process -> process.parentPid() == parent && !process.zombie() && process.winPid() > 0)
+            .map(ProcessRow::winPid)
+            .toList();
     }
 }

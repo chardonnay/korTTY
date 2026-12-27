@@ -5893,7 +5893,8 @@ public class TerminalView extends BorderPane {
         try {
             if (baseConnector instanceof LocalShellTtyConnector local) {
                 monitor.bind(
-                    codingAgentProcessInspector.sourceFor(local::getShellPid, local::isForeignSessionSuspected),
+                    codingAgentProcessInspector.sourceFor(local::getShellPid, local::isForeignSessionSuspected,
+                        local::gitBashChildPids),
                     local::isConnected);
             } else {
                 monitor.unbind();

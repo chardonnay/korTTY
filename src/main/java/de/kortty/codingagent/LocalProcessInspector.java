@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongFunction;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -110,6 +111,11 @@ public final class LocalProcessInspector {
      * @return a supplier that never throws
      */
     public Supplier<Optional<AgentProcess>> sourceFor(Supplier<OptionalLong> shellPid, BooleanSupplier foreignSession) {
+        return sourceFor(shellPid, foreignSession, ignored -> List.of());
+    }
+
+    public Supplier<Optional<AgentProcess>> sourceFor(Supplier<OptionalLong> shellPid, BooleanSupplier foreignSession,
+                                                       LongFunction<List<Long>> logicalChildren) {
         return () -> {
             try {
                 if (foreignSession.getAsBoolean()) {
@@ -119,7 +125,14 @@ public final class LocalProcessInspector {
                 if (pid == null || pid.isEmpty()) {
                     return Optional.empty();
                 }
-                return findAgentProcess(pid.getAsLong());
+                long root = pid.getAsLong();
+                return findAgentProcess(root).or(() -> logicalChildren.apply(root).stream()
+                    .map(ProcessHandle::of)
+                    .flatMap(Optional::stream)
+                    .flatMap(child -> Stream.concat(Stream.of(child), child.descendants()))
+                    .filter(handle -> isLiveAndAccepted(handle, candidate -> classifyHandle(candidate).isPresent()))
+                    .max(LocalProcessInspector::compareByStartThenPid)
+                    .flatMap(LocalProcessInspector::toAgentProcess));
             } catch (RuntimeException e) {
                 logger.debug("Coding-agent process source failed: {}", e.toString());
                 return Optional.empty();

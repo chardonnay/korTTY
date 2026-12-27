@@ -24,7 +24,7 @@ import java.util.stream.Stream;
 
 class LocalProcessInspectorTest {
     @Test
-    public void detectsWindowsNodeAgentBelowShell() {
+    public void detectsWindowsNodeAgentBelowShell() throws IOException {
         if (!com.sun.jna.Platform.isWindows()) {
             throw new SkipException("Windows only");
         }
@@ -36,8 +36,18 @@ class LocalProcessInspectorTest {
             throw new SkipException("Cannot launch Node.js", e);
         }
         try {
-            assertThat(new LocalProcessInspector().findAgentProcess(ProcessHandle.current().pid())
+            LocalProcessInspector inspector = new LocalProcessInspector();
+            assertThat(inspector.findAgentProcess(ProcessHandle.current().pid())
                 .map(AgentProcess::kind)).hasValue(CodingAgentKind.MINIMAX_CODE);
+            // A sibling process stands in for Bash after MSYS exec broke native ancestry.
+            Process shell = new ProcessBuilder("cmd.exe", "/d", "/q").start();
+            try {
+                var source = inspector.sourceFor(() -> OptionalLong.of(shell.pid()), () -> false,
+                    ignored -> List.of(node.pid()));
+                assertThat(source.get().map(AgentProcess::pid)).hasValue(node.pid());
+            } finally {
+                shell.destroyForcibly();
+            }
         } finally {
             node.destroyForcibly();
         }
