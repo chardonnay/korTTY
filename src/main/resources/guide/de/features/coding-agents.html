@@ -1,843 +1,172 @@
 <!doctype html>
-<html lang="de" data-bs-theme="dark">
-
-<head>
-        <title>Coding-Agents - korTTY Anleitung</title>
-        <meta charset="utf-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-        
-        <link rel="canonical" href="https://chardonnay.github.io/korTTY/guide/de/features/coding-agents.html">
-        <meta name="author" content="korTTY">
-        <link rel="stylesheet" href="../assets/css/darcula-highlight.min.css">
-        <link rel="stylesheet" href="../assets/css/bootstrap.min.css">
-        <link rel="stylesheet" href="../assets/css/dracula-ui.min.css">
-        <link rel="stylesheet" href="../assets/css/mkdocs.min.css">
-        <link href="../assets/stylesheets/kortty.css" rel="stylesheet">
-        <link rel="icon" type="image/x-icon" href="../../en/assets/images/favicon.png">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../favicon.svg"><title>Coding-Agents · korTTY</title>
+<link rel="stylesheet" href="../style.css">
+<script>try{document.documentElement.dataset.mode=localStorage.mode||'dark'}catch{}</script><link rel="stylesheet" href="../extra.css"><link rel="stylesheet" href="../favorites.css"></head>
 
 
-</head>
-
-<body class="drac-bg-black-secondary drac-text-grey-ternary drac-text drac-scrollbar-purple">
-
-    <main class="d-flex">
-
-        <!-- block sidebar -->
-            <nav id="sidebar" class="sidebar drac-bg-black">
-    <div class="custom-menu">
-        <button type="button" id="sidebarCollapse" class="btn btn-primary">
-            <i class="fa fa-bars"></i>
-            <span class="sr-only">Menu</span>
-        </button>
-    </div>
-
-    <div class="p-4">
-        
-            <img class="logo" src="../../en/assets/images/favicon.png" height="150px">
-        
-
-        <div class="drac-text-center">
-            
-                <span class="drac-text drac-line-height drac-text-white">korTTY Anleitung</span>
-            
-        </div>
-
-        <div class="drac-box flex-column">
-            <ul class="dot-ul">
-                <li><div class="dot-li drac-bg-cyan"></div></li>
-                <li><div class="dot-li drac-bg-green"></div></li>
-                <li><div class="dot-li drac-bg-orange"></div></li>
-                <li><div class="dot-li drac-bg-pink"></div></li>
-                <li><div class="dot-li drac-bg-purple"></div></li>
-                <li><div class="dot-li drac-bg-red"></div></li>
-                <li><div class="dot-li drac-bg-yellow"></div></li>
-            </ul>
-        </div>
-
-        <hr class="drac-divider" />
-
-        <!-- block menu -->
-        <ul class="mb-5 drac-list drac-list-none">
-            
-            <li class="drac-box">
-                <a href="../index.html"
-                    class="
-                    drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-                    Startseite
-                </a>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#erste-schritte-collapse" aria-expanded="false">
-                    Erste Schritte
-                </a>
-                <div class="collapse" id="erste-schritte-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/installation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Installation
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/building-packages.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KorTTY-Pakete erstellen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/first-launch.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Erster Start – Master-Passwort
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/main-window.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Übersicht des Hauptfensters
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#referenz-collapse" aria-expanded="false">
-                    Referenz
-                </a>
-                <div class="collapse" id="referenz-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/menu.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Menüreferenz
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/keyboard-shortcuts.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Tastaturkürzel
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/architecture.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Architektur
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/config-files.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Konfigurationsdateien
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/enterprise-policy.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Richtlinienkonfiguration
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/control-api.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Steuerungs-API
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/cli.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Steuerungs-CLI
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="#" class="
-            drac-anchor-secondary btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-            data-bs-toggle="collapse" data-bs-target="#einstellungen-collapse" aria-expanded="false">
-            Einstellungen
-        </a>
-
-        <div class="collapse" id="einstellungen-collapse">
-            <ul class="mb-5 drac-list drac-list-none">
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/index.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Einstellungsreferenz
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/appearance.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Aussehen, Themen und Schriftart
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/colors.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Farben
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/terminal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/messaging.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Messaging
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/window.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Fenster
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/keyboard.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Tastatur
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/resources.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Ressourcen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/logging.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Protokollierung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/export.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Exportieren
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/backup.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/updates.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Aktualisierungen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/security.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherheit
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/language.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprache
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/translation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Übersetzung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/video.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Video
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/ai.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/ai-skills.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Skills
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/sftp.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SFTP-Manager
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/editor.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Editor
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="#" class="
-            drac-anchor-secondary btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-            data-bs-toggle="collapse" data-bs-target="#snippet-editor-collapse" aria-expanded="false">
-            Snippet-Editor
-        </a>
-
-        <div class="collapse" id="snippet-editor-collapse">
-            <ul class="mb-5 drac-list drac-list-none">
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/snippet-editor/index.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Snippet-Editor
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/hardening-options.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Härtungsoptionen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/input-hardening.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Eingabe-Härtung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/language-migration.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprachvereinigung
-        </a>
-    </li>
-            </ul>
-        </div>
-    </li>
-            </ul>
-        </div>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class=" active 
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover"
-                    data-bs-toggle="collapse" data-bs-target="#funktionen-collapse" aria-expanded="true">
-                    Funktionen
-                </a>
-                <div class="collapse show" id="funktionen-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="connections.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Verbindungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminalsitzungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="shell-integration.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Shell-Integration
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal-notifications.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal-Benachrichtigungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="highlighting.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Hervorhebung von Schlüsselwörtern
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="command-palette.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Befehlspalette
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="tunnels.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SSH-Tunnel (Portweiterleitung)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="jump-server.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Jump-Server (Bastion Host)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="serial.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Serielle Verbindungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="sftp.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SFTP-Dateimanager
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="file-browser.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Dateibrowser
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="snippets.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Snippet-Manager
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="jobscheduler.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            JobScheduler
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="projects.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Projekte (Arbeitsbereiche)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="teamwork.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Teamarbeit (gemeinsame Verbindungen)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-assistant.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Assistent
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="local-models.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Lokale Modelle (llama.cpp und MLX)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="rag.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            RAG-Wissensspeicher
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-tools.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal-KI-Agent und -Tools
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-agent-designs.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Agent-Designs
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-swarm.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Schwarm
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-memory.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Memory
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="security.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="session-isolation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sitzungs-Isolation
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="backup.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sichern und wiederherstellen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="recording.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminalaufzeichnung
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="session-journal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sitzungsjournal
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ascii-art.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            ASCII-Art
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal-effect-plugins.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminaleffekt-Plugins
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="coding-agents.html"
-            class=" active 
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Coding-Agents
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="i18n.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprachen und dynamische Übersetzung
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#über-kortty-collapse" aria-expanded="false">
-                    Über korTTY
-                </a>
-                <div class="collapse" id="über-kortty-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/release-notes.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Versionshinweise
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/feedback.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Feedback und Support
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/anonymous-data.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Anonyme Daten zur Applikationsoptimierung
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-        </ul>
-        <!-- endblock -->
-    </div>
-</nav>
-        <!-- endblock -->
-
-        <nav class="divider drac-bg-purple-cyan"></nav>
-
-        <div class="content">
-            <!-- block header -->
-
-                <header>
-    <nav class="navbar navbar-expand-xl drac-bg-purple">
-        <div class="container-fluid">
-            
-            <button class="navbar-toggler w-100 text-center" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsMenu"
-                aria-controls="navbarsMenu" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse flex-column ml-auto" id="navbarsMenu">
-                <ul class="navbar-nav text-md-center">
-
-                    <!-- block preview -->
-                    <li class="nav-item">
-                            
-        <div class="container">
-            <div class="row row-preview">
-                <div class="col">
-                    <a href="terminal-effect-plugins.html"
-                        class="btn-preview drac-btn drac-btn-outline drac-text-white drac-text-cyan-green--hover">
-                        <i class="fa fa-arrow-left"></i> Previous
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="i18n.html"
-                        class="btn-preview drac-btn drac-btn-outline drac-text-white drac-text-cyan-green--hover" style="padding-left: 3%;">
-                        Next <i class="fa fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-                    </li>
-                    <!--  endblock -->
-
-                    <!-- block search -->
-                    <li class="nav-item">
+<body data-topic="features/coding-agents.html" data-root="../" data-demo="-1">
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><b data-i="terminal"></b>korTTY</a><span class="division">Docs</span>
+<nav><a href="../index.html" class="">Übersicht</a><a href="../getting-started/installation.html">Erste Schritte</a><a href="../reference/menu.html">Referenz</a></nav>
+<button class="quick" data-search aria-label="Suche"><i data-i="search"></i><span>Suche</span></button>
+<button class="quick" id="openFavorites" aria-label="Favoriten" aria-haspopup="dialog"><i data-i="star"></i><span>Favoriten</span><b hidden></b></button>
+<a class="github" href="https://github.com/chardonnay/korTTY" aria-label="GitHub"><i data-i="github"></i></a>
+<button id="mode" aria-label="Farbschema wechseln" data-i="sun"></button>
+<button id="menu" aria-label="Kapitel einblenden" data-i="menu"></button>
+</div></header>
+<div class="guideScroll" tabindex="0">
 
 
+<main class="layout"><aside>
+<h4>Erste Schritte</h4>
+<a class="" href="../getting-started/installation.html">Installation</a>
 
+<a class="" href="../getting-started/building-packages.html">KorTTY-Pakete erstellen</a>
 
+<a class="" href="../getting-started/first-launch.html">Erster Start – Master-Passwort</a>
 
-<div role="search" class="search-box kt-search">
-	<form id="rtd-search-form" class="wy-form kt-search-form" action="../search.html" method="get">
-		<input type="text" name="q" id="mkdocs-search-query"
-		class="kt-search-input drac-input drac-input-search drac-input-white drac-text-white drac-bg-black-secondary"
-		placeholder="Durchsuchen"
-		autocomplete="off" title="Type search term here" /><button type="button" class="kt-search-clear" hidden
-		        aria-label="Suche zurücksetzen" title="Suche zurücksetzen">&times;</button>
-	</form>
-	<div id="mkdocs-search-results" class="kt-search-suggest"
-	     data-no-results-text="Keine Treffer"
-	     data-preparing-text="Suche wird vorbereitet …"
-	     data-more-text="{n} weitere Treffer anzeigen"></div>
-	<script>
-	  (function () {
-	    var box = document.currentScript.parentNode;
-	    var panel = box.querySelector('.kt-search-suggest');
-	    var input = box.querySelector('#mkdocs-search-query');
-	    var clear = box.querySelector('.kt-search-clear');
+<a class="" href="../getting-started/main-window.html">Übersicht des Hauptfensters</a>
+<h4>Referenz</h4>
+<a class="" href="../reference/menu.html">Menüreferenz</a>
 
-	    // Emptying the panel is what hides it (CSS :empty), so closing is just that.
-	    function close () { while (panel.firstChild) { panel.removeChild(panel.firstChild); } }
-	    // The button is only useful once there is something to clear.
-	    function sync () { clear.hidden = !input.value; }
+<a class="" href="../reference/keyboard-shortcuts.html">Tastaturkürzel</a>
 
-	    input.addEventListener('input', sync);
-	    clear.addEventListener('click', function () {
-	      input.value = '';
-	      sync();
-	      // search/main.js renders on keyup, which a programmatic clear never fires, so
-	      // the panel has to be emptied here or the old hits would outlive the query.
-	      close();
-	      input.focus();
-	    });
+<a class="" href="../reference/architecture.html">Architektur</a>
 
-	    document.addEventListener('click', function (e) { if (!box.contains(e.target)) { close(); } });
+<a class="" href="../reference/config-files.html">Konfigurationsdateien</a>
 
-	    // Escape has to be handled on keyUP, and on the document rather than the input.
-	    // search/main.js binds doSearch to the field's keyup, so anything that closed the
-	    // panel on keydown was undone microseconds later by that re-render — which is why
-	    // Escape appeared to do nothing at all. Listening on the document means this runs
-	    // after the field's own handler has already re-rendered, so closing sticks.
-	    // What the panel looked like BEFORE that re-render is the interesting state, so it
-	    // is captured on keydown: the usual two steps, Escape dismisses the suggestions,
-	    // Escape again empties the box.
-	    var panelWasOpen = false;
-	    document.addEventListener('keydown', function (e) {
-	      if (e.key === 'Escape') {
-	        panelWasOpen = !!panel.firstChild;
-	      }
-	    });
-	    document.addEventListener('keyup', function (e) {
-	      if (e.key !== 'Escape') {
-	        return;
-	      }
-	      // Only clear the field while it has focus — Escape elsewhere on the page is not ours.
-	      if (!panelWasOpen && document.activeElement === input && input.value) {
-	        input.value = '';
-	        sync();
-	      }
-	      close();
-	    });
+<a class="" href="../reference/enterprise-policy.html">Richtlinienkonfiguration</a>
 
-	    sync();  // a ?q= deep link arrives with the field already filled
-	  })();
-	</script>
-</div>
-                    </li>
-                    <!--  endblock -->
+<a class="" href="../reference/control-api.html">Steuerungs-API</a>
 
-                    <!-- block source -->
-                    <li class="nav-item">
-                        
-                    </li>
-                    <!--  endblock -->
+<a class="" href="../reference/cli.html">Steuerungs-CLI</a>
 
-                </ul>
-            </div>
+<details ><summary>Einstellungen</summary>
+<a class="" href="../reference/settings/index.html">Einstellungsreferenz</a>
 
-        </div>
-    </nav>
-</header>
-<div class="kt-lang-bar">
-  <a class="kt-lang-switch" href="../../en/features/coding-agents.html"
-     title="English" hreflang="en">EN</a>
-</div>
+<a class="" href="../reference/settings/appearance.html">Aussehen, Themen und Schriftart</a>
 
-            <!-- endblock -->
+<a class="" href="../reference/settings/colors.html">Farben</a>
 
-            <!-- block content -->
-                <section class="p-md-5 section-content">
-    <article>
-        <p><h1 id="coding-agents">Coding-Agents<a class="headerlink" href="#coding-agents" title="Permanent link">&para;</a></h1>
+<a class="" href="../reference/settings/terminal.html">Terminal</a>
+
+<a class="" href="../reference/settings/messaging.html">Messaging</a>
+
+<a class="" href="../reference/settings/window.html">Fenster</a>
+
+<a class="" href="../reference/settings/keyboard.html">Tastatur</a>
+
+<a class="" href="../reference/settings/resources.html">Ressourcen</a>
+
+<a class="" href="../reference/settings/logging.html">Protokollierung</a>
+
+<a class="" href="../reference/settings/export.html">Exportieren</a>
+
+<a class="" href="../reference/settings/backup.html">Sicherung</a>
+
+<a class="" href="../reference/settings/updates.html">Aktualisierungen</a>
+
+<a class="" href="../reference/settings/security.html">Sicherheit</a>
+
+<a class="" href="../reference/settings/language.html">Sprache</a>
+
+<a class="" href="../reference/settings/translation.html">Übersetzung</a>
+
+<a class="" href="../reference/settings/video.html">Video</a>
+
+<a class="" href="../reference/settings/ai.html">KI</a>
+
+<a class="" href="../reference/settings/ai-skills.html">KI-Skills</a>
+
+<a class="" href="../reference/settings/sftp.html">SFTP-Manager</a>
+
+<a class="" href="../reference/settings/editor.html">Editor</a>
+
+<details ><summary>Snippet-Editor</summary>
+<a class="" href="../reference/settings/snippet-editor/index.html">Snippet-Editor</a>
+
+<a class="" href="../reference/hardening-options.html">Härtungsoptionen</a>
+
+<a class="" href="../reference/input-hardening.html">Eingabe-Härtung</a>
+
+<a class="" href="../reference/language-migration.html">Sprachvereinigung</a>
+</details>
+
+</details>
+
+<h4>Funktionen</h4>
+<a class="" href="connections.html">Verbindungen</a>
+
+<a class="" href="terminal.html">Terminalsitzungen</a>
+
+<a class="" href="shell-integration.html">Shell-Integration</a>
+
+<a class="" href="terminal-notifications.html">Terminal-Benachrichtigungen</a>
+
+<a class="" href="highlighting.html">Hervorhebung von Schlüsselwörtern</a>
+
+<a class="" href="command-palette.html">Befehlspalette</a>
+
+<a class="" href="tunnels.html">SSH-Tunnel (Portweiterleitung)</a>
+
+<a class="" href="jump-server.html">Jump-Server (Bastion Host)</a>
+
+<a class="" href="serial.html">Serielle Verbindungen</a>
+
+<a class="" href="sftp.html">SFTP-Dateimanager</a>
+
+<a class="" href="file-browser.html">Dateibrowser</a>
+
+<a class="" href="snippets.html">Snippet-Manager</a>
+
+<a class="" href="jobscheduler.html">JobScheduler</a>
+
+<a class="" href="projects.html">Projekte (Arbeitsbereiche)</a>
+
+<a class="" href="teamwork.html">Teamarbeit (gemeinsame Verbindungen)</a>
+
+<a class="" href="ai-assistant.html">KI-Assistent</a>
+
+<a class="" href="local-models.html">Lokale Modelle (llama.cpp und MLX)</a>
+
+<a class="" href="rag.html">RAG-Wissensspeicher</a>
+
+<a class="" href="ai-tools.html">Terminal-KI-Agent und -Tools</a>
+
+<a class="" href="ai-agent-designs.html">KI-Agent-Designs</a>
+
+<a class="" href="ai-swarm.html">KI-Schwarm</a>
+
+<a class="" href="ai-memory.html">KI-Memory</a>
+
+<a class="" href="security.html">Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung</a>
+
+<a class="" href="session-isolation.html">Sitzungs-Isolation</a>
+
+<a class="" href="backup.html">Sichern und wiederherstellen</a>
+
+<a class="" href="recording.html">Terminalaufzeichnung</a>
+
+<a class="" href="session-journal.html">Sitzungsjournal</a>
+
+<a class="" href="ascii-art.html">ASCII-Art</a>
+
+<a class="" href="terminal-effect-plugins.html">Terminaleffekt-Plugins</a>
+
+<a class="current" href="coding-agents.html">Coding-Agents</a>
+
+<a class="" href="i18n.html">Sprachen und dynamische Übersetzung</a>
+<h4>Über korTTY</h4>
+<a class="" href="../about/release-notes.html">Versionshinweise</a>
+
+<a class="" href="../about/feedback.html">Feedback und Support</a>
+
+<a class="" href="../about/anonymous-data.html">Anonyme Daten zur Applikationsoptimierung</a>
+
+</aside>
+<article><small>Funktionen</small>
+<h1 id="coding-agents">Coding-Agents<a class="headerlink" href="#coding-agents" title="Permanent link">&para;</a></h1>
 <p>korTTY erkennt, wenn ein terminalbasierter Coding-Agent – <strong>Claude Code</strong>, <strong>Codex</strong>, <strong>Gemini CLI</strong>, <strong>MiniMax Code</strong>, <strong>Qwen Code</strong>, <strong>OpenCode</strong>, <strong>Cursor Agent</strong>, <strong>Aider</strong>, <strong>Amp</strong>, <strong>Goose</strong>, <strong>Crush</strong>, <strong>Kiro CLI</strong>, <strong>Continue</strong>, <strong>Grok CLI</strong>, <strong>Jules</strong>, <strong>GitHub Copilot CLI</strong>, <strong>Grok Build</strong>, <strong>Antigravity CLI</strong>, <strong>Cline</strong> oder <strong>Kilo</strong> – innerhalb eines Ihrer <a href="terminal.html#lokale-shell-registerkarten">lokalen Shell-Tabs</a> läuft und verfolgt, was er derzeit tut: Arbeitet, wartet auf Ihre Antwort, ist abgeschlossen oder sitzt untätig an seinem Prompt. Die Analyse erfolgt vollständig innerhalb von korTTY auf Ihrem eigenen Gerät. Was gefunden wird, wird überall angezeigt: als Symbol im Tab-Titel, als Chips und Akzente im Dashboard, in einem anziehbaren <strong>Coding-Agents</strong>-Panel mit schnellen Antworten und einem Prompt-Feld, als Balken in der Statusleiste, als Zähler auf der App-Icon und, wenn Sie den Pane nicht betrachten, als Desktop-Benachrichtigung. Diese Seite erklärt, was erkannt wird, wie jede dieser Oberflächen funktioniert, wie die Funktionen deaktiviert werden können und wie die Bildschirmregeln angepasst oder erweitert werden können, wenn ein Agent seine Benutzeroberfläche ändert.</p>
 <p><img alt="Coding agents — from the pane's screen to dashboard, panel, status strip, app badge and notifier" src="../assets/diagrams/coding-agents.svg" /></p>
 <h2 id="was-erkannt-wird">Was erkannt wird<a class="headerlink" href="#was-erkannt-wird" title="Permanent link">&para;</a></h2>
@@ -966,24 +295,20 @@
 </tbody>
 </table>
 <h2 id="markierung-im-dashboard">Markierung im Dashboard<a class="headerlink" href="#markierung-im-dashboard" title="Permanent link">&para;</a></h2>
-<p><img alt="Dashboard rows with coding-agent chips, accent bars and the rollup" src="../../en/assets/screenshots/coding-agents/dashboard.png" />
-Öffnen Sie das <a href="../getting-started/main-window.html">Dashboard</a> über <strong>Ansicht → Dashboard anzeigen</strong> (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-shift">Shift</kbd><span>+</span><kbd class="key-d">D</kbd></span>), und jede Verbindungszeile, in der ein Coding-Agent läuft, zeigt hinter dem Protokoll-Badge einen <strong>Chip</strong>: das Zustandssymbol, den Kurznamen des Agents (oder den Alias, den Sie ihm gegeben haben) und – bei einem wartenden, arbeitenden oder fertigen Agent – wie lange er sich schon in diesem Zustand befindet (<code>✋ claude 2:14</code>). Ein untätiger Agent erhält einen gedämpften, nur umrandeten Chip, damit Sie trotzdem sehen, dass einer vorhanden ist. Eine Zeile, in der zusätzlich korTTYs eigener KI-Agent läuft, führt beide Markierungen in einem Chip zusammen.</p>
+<p>Öffnen Sie das <a href="../getting-started/main-window.html">Dashboard</a> über <strong>Ansicht → Dashboard anzeigen</strong> (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-shift">Shift</kbd><span>+</span><kbd class="key-d">D</kbd></span>), und jede Verbindungszeile, in der ein Coding-Agent läuft, zeigt hinter dem Protokoll-Badge einen <strong>Chip</strong>: das Zustandssymbol, den Kurznamen des Agents (oder den Alias, den Sie ihm gegeben haben) und – bei einem wartenden, arbeitenden oder fertigen Agent – wie lange er sich schon in diesem Zustand befindet (<code>✋ claude 2:14</code>). Ein untätiger Agent erhält einen gedämpften, nur umrandeten Chip, damit Sie trotzdem sehen, dass einer vorhanden ist. Eine Zeile, in der zusätzlich korTTYs eigener KI-Agent läuft, führt beide Markierungen in einem Chip zusammen.</p>
 <p>Die Zeile selbst weist eine farbige <strong>Akzentleiste</strong> auf der linken Kante auf – gelb, während der Agent auf Ihre Antwort wartet (die Zeile wird ebenfalls gefärbt), blau, während er arbeitet, grün, sobald er fertig ist – und der Statuspunkt eines wartenden Agents pulst, solange das Fenster im Vordergrund ist und Animationen aktiviert sind. Zeilen für Gruppe und Umgebung, die über einer markierten Verbindung liegen, zeigen eine <strong>Zusammenfassungschip</strong> wie <code>✋ 1 · ⚡ 2</code> und übernehmen die Akzentfarbe ihres dringendsten Kindes; im Footer wird diese Zusammenfassung an die Verbindungszahl (<code>3 of 5 connected · ✋ 1 · ⚡ 2</code>) angehängt, sodass ein wartender Agent auch dann sichtbar ist, wenn seine Gruppe eingerollt ist.</p>
 <p>Ein geteilter Tab erweitert <strong>Pane-Zeilen</strong> unter der Verbindung (<code>Pane 2 · api</code>, benannt nach dem Arbeitsverzeichnis des Panes, mit dem Home-Verzeichnis, wie es das Shell-Programm schreibt, <code>~</code>), jeweils pro Pane, sodass jeder Pane separat erreichbar ist. Jeder Pane wird aufgeführt, unabhängig davon, ob ein Agent in ihm erkannt wurde: ein geteilter Tab, bei dem ein Pane ein Agent ausführt und der andere nicht, ist der übliche Fall, und die Anzeige nur des Panes mit dem Agenten würde die Hälfte des Tabs verbergen. Ein Pane ohne Agent trägt kein Chip und keine Akzentuierung. Ein nicht geteilter Tab erhält keine Pane-Zeilen, da seine Verbindungszelle bereits der Pane ist. Wenn ein Agent blockiert wird, erweitert die Oberfläche <strong>die Struktur</strong> die Baumstruktur auf seine Zeile bei jeder Übergangsphase – ein wartender Agent wird nie innerhalb einer zusammengeklappten Gruppe versteckt – und beachtet danach <em>Alle einklappen</em>.</p>
 <p>Das Kontextmenü einer markierten Zeile ergänzt <strong>Bereich fokussieren</strong>, das die Registerkarte auswählt und genau diesen Bereich fokussiert, <strong>Im Coding-Agents-Panel anzeigen</strong>, das das Panel andockt und den Agent auswählt, und – solange der Agent auf Sie wartet – <strong>Enter senden</strong>, <strong>Esc senden</strong> und <strong>Unterbrechen (Strg+C)</strong>, um den Dialog zu beantworten, ohne das Dashboard zu verlassen. Der Registerkartentitel zeigt dasselbe Symbol wie der Chip – ✋ wartend, ⚡ arbeitend, ✓ fertig, zusammengeführt mit dem Symbol von korTTYs eigenem KI-Agent, wo beides zutrifft.</p>
 <h2 id="das-coding-agents-panel">Das Coding-Agents-Panel<a class="headerlink" href="#das-coding-agents-panel" title="Permanent link">&para;</a></h2>
-<p><img alt="The Coding Agents panel docked beside the terminal" src="../../en/assets/screenshots/coding-agents/panel.png" />
-Das Panel listet jeden erkannten Agenten aller korTTY-Fenster an einem Ort auf. Öffnen Sie es mit <strong>Ansehen → Coding-Agents → Links andocken / Rechts andocken</strong>, schalten Sie es auf der zuletzt verwendeten Seite mit <strong>Ein-/Ausblenden</strong> (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-alt">Alt</kbd><span>+</span><kbd class="key-g">G</kbd></span>), über das ⋯-Menü im Panel, über das Kontextmenü der Statusleiste oder mit <em>Im Coding-Agents-Panel anzeigen</em> im Dashboard. Standardmäßig öffnet sich die Seitenleiste rechts, wenn der erste Agent in diesem Fenster erkannt wird und verschwindet, wenn keine Agenten in irgendeinem korTTY-Fenster erkannt werden. Ein inaktiver Agent wird weiterhin erkannt, sodass das Abschließen einer Aufgabe allein die Seitenleiste nicht versteckt. Die Auswahl der linken Seite behält diese Wahl für nachfolgende automatische Öffnungen bei, auch nach einem Neustart. Eine bereits geöffnete Seitenleiste bleibt sichtbar, solange ein anderes Fenster noch Agenten hat. Ein manuelles Verstecken dauert bis zur nächsten Erkennungssitzung im eigenen Fenster an. Deaktivieren Sie <strong>Automatisch die Coding-Agents-Seitenleiste ein- und ausblenden</strong> unter <strong>Einstellungen → Terminal → Coding-Agents</strong>, um die Sichtbarkeit vollständig selbst zu steuern. Die minimale und anfängliche Breite beträgt 750 Pixel; eine größere Größe wird über Neustarts hinweg gespeichert. Agenten, die auf Sie warten, werden zuerst aufgeführt (längste Wartezeit oben), gefolgt von den arbeitenden, erledigten und inaktiven Agenten in Fenster-, Tab- und Pane-Reihenfolge; die Zeile des aktuell aktiven Panes trägt einen linken Akzent.</p>
+<p>Das Panel listet jeden erkannten Agenten aller korTTY-Fenster an einem Ort auf. Öffnen Sie es mit <strong>Ansehen → Coding-Agents → Links andocken / Rechts andocken</strong>, schalten Sie es auf der zuletzt verwendeten Seite mit <strong>Ein-/Ausblenden</strong> (<span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-alt">Alt</kbd><span>+</span><kbd class="key-g">G</kbd></span>), über das ⋯-Menü im Panel, über das Kontextmenü der Statusleiste oder mit <em>Im Coding-Agents-Panel anzeigen</em> im Dashboard. Standardmäßig öffnet sich die Seitenleiste rechts, wenn der erste Agent in diesem Fenster erkannt wird und verschwindet, wenn keine Agenten in irgendeinem korTTY-Fenster erkannt werden. Ein inaktiver Agent wird weiterhin erkannt, sodass das Abschließen einer Aufgabe allein die Seitenleiste nicht versteckt. Die Auswahl der linken Seite behält diese Wahl für nachfolgende automatische Öffnungen bei, auch nach einem Neustart. Eine bereits geöffnete Seitenleiste bleibt sichtbar, solange ein anderes Fenster noch Agenten hat. Ein manuelles Verstecken dauert bis zur nächsten Erkennungssitzung im eigenen Fenster an. Deaktivieren Sie <strong>Automatisch die Coding-Agents-Seitenleiste ein- und ausblenden</strong> unter <strong>Einstellungen → Terminal → Coding-Agents</strong>, um die Sichtbarkeit vollständig selbst zu steuern. Die minimale und anfängliche Breite beträgt 750 Pixel; eine größere Größe wird über Neustarts hinweg gespeichert. Agenten, die auf Sie warten, werden zuerst aufgeführt (längste Wartezeit oben), gefolgt von den arbeitenden, erledigten und inaktiven Agenten in Fenster-, Tab- und Pane-Reihenfolge; die Zeile des aktuell aktiven Panes trägt einen linken Akzent.</p>
 <p>Jede Zeile zeigt den Statuspunkt und Namen, ein Statuschip wie <code>✋ Waiting for you · 2:14</code>, die Standortzeile (<code>Window 2 › api › Pane 2 · ~/proj/api</code>) und die letzte Bildschirmausgabe, die eine Regel übereinstimmte – das Beweisstück. Darunter befinden sich die <strong>Schnelltasten</strong>: <strong>Fokussieren</strong> bringt das Fenster nach vorn, <strong><code>YES</code></strong>, <strong><code>NO</code></strong>, <strong>Enter</strong> und <strong>Esc</strong> beantworten einen Dialog (sie sind hervorgehoben, während der Agent auf Sie wartet), <strong>↑</strong> und <strong>↓</strong> bewegen sich durch einen Fragenpicker, <strong>Ctrl+C</strong> unterbricht, <strong>Erklären</strong> öffnet ein Drawer mit der vollständigen Erklärungsdarstellung (Agent, Zustand, passende Regel, Beweis, Prozess und Zeit im Zustand), und <strong>Umbenennen…</strong> gibt dem Agenten einen Alias, der seinen Namen in jedem Chip, jeder Zeile und Benachrichtigung ersetzt – ein leerer Alias stellt den Agentennamen wieder her, und der Alias bleibt bei einer erneuten Verbindung erhalten, wird aber beim Schließen des Fensters verworfen. Jede Taste geht zur eigenen Terminalverbindung des Fensters, genau so, als hätten Sie sie dort getippt; die Schaltflächen sind deaktiviert, solange das Fenster nicht verbunden ist.</p>
 <p><strong><code>YES</code></strong> und <strong><code>NO</code></strong> senden die vollständigen Großbuchstaben-Wörter gefolgt von Enter, sodass ein Klick antwortet und absendet; <strong>Enter</strong> allein bestätigt, was der Agent vorausgewählt hat. Für ein Menü wie das Genehmigungsdialog von MiniMax Code folgen Sie dem vom Agenten gezeigten Footer: <strong>↑</strong> / <strong>↓</strong> wählen eine Option, <strong>Enter</strong> bestätigt sie und <strong>Esc</strong> verweigert sie. <strong>Fokussieren</strong> ist die Navigation innerhalb von korTTY, daher kann es unverändert bleiben, wenn dieses Fenster bereits ausgewählt ist. <strong>Erklären</strong> öffnet oder schließt die Erkennungsdetails der Zeile (übereinstimmende Regel, Bildnachweis, Prozess und Zeit im Zustand); es fordert den Codierungsagenten nicht auf, seine Arbeit zu erklären. Die Erklärung wird automatisch nach 60 Sekunden zusammengeklappt oder früher, wenn Sie erneut <strong>Erklären</strong> klicken oder die Seitenleiste ausblenden. Beide Aktionen funktionieren unabhängig vom Agentenanbieter.</p>
 <p>Der <strong>Prompt-Box</strong> am unteren Rand sendet längere Texte an den in der Zielliste ausgewählten Agenten: <span class="keys"><kbd class="key-enter">Enter</kbd></span> sends, <span class="keys"><kbd class="key-shift">Shift</kbd><span>+</span><kbd class="key-enter">Enter</kbd></span> inserts a line break. Eine einzelne Zeile wird gesendet, gefolgt von Enter. Ein mehrzeiliger Prompt ist in einen bracketed paste-Block eingeschlossen – so erhält der Agent ihn als einen zusammengefügten Block statt mehrere eingereichte Zeilen – aber nur, wenn dieser Agent bracketed paste aktiviert hat, was Claude Code, Codex, Gemini CLI, MiniMax Code, Qwen Code, OpenCode, Cursor Agent, Aider, Goose, Crush, GitHub Copilot CLI, Grok Build, Cline und Kilo bei ihrem Prompt tun; andernfalls werden die Zeilen wie getippt gesendet. Bracketed-paste-Marker im Prompt-Text selbst (<code>ESC[200~</code>, <code>ESC[201~</code> und ihre 8-Bit-Versionen) werden vor dem Senden entfernt, sodass ein Prompt niemals den Paste frühzeitig beendet und die verbleibenden Zeilen einzeln übermittelt. Zwei Prompts werden mit einer Meldung in der Statuszeile des Panels abgelehnt, anstatt gesendet zu werden: während der Agent <strong>Warten auf Entscheidung</strong> ist, bleibt die Schaltfläche <em>Senden</em> deaktiviert, weil der Text in das Berechtigungsdialogfeld gelangen würde – beantworten Sie ihn zuerst mit <code>YES</code>, <code>NO</code>, Enter oder Esc; und ein Prompt, dessen erste Zeile mit dem <strong>korTTY-eigentlichen KI-Shortcut</strong> (der unter Einstellungen → AI konfigurierte Befehlname, <code>agent</code> standardmäßig) beginnt, wird abgelehnt, weil der Shortcut-Filter von korTTY diese Zeile an seinen eigenen KI-Agenten weiterleiten würde statt an den Coding-Agenten – formulieren Sie die Zeile um. Fehler eines Quick-Keys oder Prompts (Fenster geschlossen, nicht verbunden, Schreiben fehlgeschlagen) erscheinen für ein paar Sekunden in derselben Statuszeile, niemals als Dialog, und eine erfolgreiche Sendung bestätigt mit <em>Gesendet an Claude Code</em>.</p>
 <p>Die Schaltfläche <strong>Nächster wartender</strong> in der Kopfzeile des Panels springt zum nächsten Agent, der auf Sie wartet, über alle Fenster hinweg und mit Umlauf; es ist dieselbe Aktion wie <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-alt">Alt</kbd><span>+</span><kbd class="key-n">N</kbd></span> und ein Klick auf den Statusstreifen.</p>
 <h2 id="statusstreifen">Statusstreifen<a class="headerlink" href="#statusstreifen" title="Permanent link">&para;</a></h2>
-<p><img alt="The coding-agent status strip at the right end of the status bar" src="../../en/assets/screenshots/coding-agents/status-strip.png" />
-Das rechte Ende der Statusleiste zeigt einen kompakten Streifen, solange mindestens ein Coding-Agent bekannt ist: bis zu drei Chips für wartende, arbeitende und fertige Agents (<code>✋ 1 · ⚡ 2 · ✓ 1</code>, Nullwerte werden weggelassen), wobei der Punkt der wartenden pulsiert, solange das Fenster vorne liegt. Ein Klick springt zum nächsten Agent, der auf Sie wartet – oder, wenn keiner wartet, zum ersten Agent in Anzeigereihenfolge –, und ein Rechtsklick bietet <em>Ein-/Ausblenden</em> für das Panel und <em>Nächster wartender Agent</em>. Der Tooltip fasst die Zähler zusammen. Der Streifen verschwindet zusammen mit der Statusleiste, wenn Sie diese unter <em>Ansicht</em> ausblenden.</p>
+<p>Das rechte Ende der Statusleiste zeigt einen kompakten Streifen, solange mindestens ein Coding-Agent bekannt ist: bis zu drei Chips für wartende, arbeitende und fertige Agents (<code>✋ 1 · ⚡ 2 · ✓ 1</code>, Nullwerte werden weggelassen), wobei der Punkt der wartenden pulsiert, solange das Fenster vorne liegt. Ein Klick springt zum nächsten Agent, der auf Sie wartet – oder, wenn keiner wartet, zum ersten Agent in Anzeigereihenfolge –, und ein Rechtsklick bietet <em>Ein-/Ausblenden</em> für das Panel und <em>Nächster wartender Agent</em>. Der Tooltip fasst die Zähler zusammen. Der Streifen verschwindet zusammen mit der Statusleiste, wenn Sie diese unter <em>Ansicht</em> ausblenden.</p>
 <h2 id="app-symbol-badge-und-benachrichtigungen">App-Symbol-Badge und Benachrichtigungen<a class="headerlink" href="#app-symbol-badge-und-benachrichtigungen" title="Permanent link">&para;</a></h2>
-<p><img alt="The app icon with the badge for three waiting agents" src="../../en/assets/screenshots/coding-agents/badge-icon.png" />
-Die Zahl der Agents, die auf eine Entscheidung warten – über alle Fenster hinweg –, wird als <strong>Badge am App-Symbol</strong> angezeigt, damit Sie sie bemerken, während Sie in einer anderen Anwendung arbeiten. Wie das Badge gezeichnet wird, hängt von der Plattform ab: Unter <strong>macOS</strong> setzt die paketierte App das Dock-Badge; unter <strong>Windows</strong> zeichnet korTTY die Zahl in sein eigenes Taskleisten- und Titelleistensymbol; unter <strong>Linux</strong> sendet es das Launcher-Entry-Signal, das KDE Plasma, Ubuntu Dock und Dash to Dock am Launcher-Symbol darstellen – das braucht eine installierte Desktop-Datei (das deb-, rpm- oder pacman-Paket) und einen erreichbaren Sitzungsbus, mit dem korTTY direkt spricht. Eine unveränderte GNOME Shell ohne Dock-Erweiterung zeigt überhaupt keine Launcher-Zähler. Wo kein Symbol-Badge verfügbar ist – ein entpacktes Archiv, <code>./gradlew run</code>, ein nicht unterstützter Desktop –, weicht korTTY auf den <strong>Fenstertitel</strong> aus, der zu <code>(2) KorTTY</code> wird, solange zwei Agents warten, und bei null wieder zu <code>KorTTY</code>. Wird ein Agent blockiert, während kein korTTY-Fenster fokussiert ist, fordert die App zusätzlich einmal Aufmerksamkeit an (das Dock-Symbol hüpft, der Launcher-Eintrag wird als dringend markiert).</p>
+<p>Die Zahl der Agents, die auf eine Entscheidung warten – über alle Fenster hinweg –, wird als <strong>Badge am App-Symbol</strong> angezeigt, damit Sie sie bemerken, während Sie in einer anderen Anwendung arbeiten. Wie das Badge gezeichnet wird, hängt von der Plattform ab: Unter <strong>macOS</strong> setzt die paketierte App das Dock-Badge; unter <strong>Windows</strong> zeichnet korTTY die Zahl in sein eigenes Taskleisten- und Titelleistensymbol; unter <strong>Linux</strong> sendet es das Launcher-Entry-Signal, das KDE Plasma, Ubuntu Dock und Dash to Dock am Launcher-Symbol darstellen – das braucht eine installierte Desktop-Datei (das deb-, rpm- oder pacman-Paket) und einen erreichbaren Sitzungsbus, mit dem korTTY direkt spricht. Eine unveränderte GNOME Shell ohne Dock-Erweiterung zeigt überhaupt keine Launcher-Zähler. Wo kein Symbol-Badge verfügbar ist – ein entpacktes Archiv, <code>./gradlew run</code>, ein nicht unterstützter Desktop –, weicht korTTY auf den <strong>Fenstertitel</strong> aus, der zu <code>(2) KorTTY</code> wird, solange zwei Agents warten, und bei null wieder zu <code>KorTTY</code>. Wird ein Agent blockiert, während kein korTTY-Fenster fokussiert ist, fordert die App zusätzlich einmal Aufmerksamkeit an (das Dock-Symbol hüpft, der Launcher-Eintrag wird als dringend markiert).</p>
 <p>Eine <strong>Desktop-Benachrichtigung</strong> wird angezeigt, wenn ein Agent eine Entscheidung benötigt oder abgeschlossen hat, während Sie nicht auf seine Pane schauen – das heißt, während sein Tab nicht der ausgewählte Tab des vorderen Fensters ist oder seine Pane nicht die fokussierte ist. Der Titel benennt den Agenten (<em>Claude Code benötigt eine Entscheidung</em>, <em>Claude Code abgeschlossen</em>), der Text zeigt den Standort und das Arbeitsverzeichnis gefolgt von der passenden Bildschirmzeile. Ein blockierter Zustand muss einen Moment andauern, bevor er gemeldet wird, ein Agent wird höchstens alle zehn Sekunden gemeldet, derselbe Übergang wird nie zweimal gemeldet, und für die Pane, auf die Sie schauen, wird nichts angezeigt. Benachrichtigungen nutzen den eigenen Dienst des Betriebssystems: das Benachrichtigungszentrum auf <strong>macOS</strong>, den Tray-Ballon auf <strong>Windows</strong> und den Benachrichtigungsserver des Desktops auf <strong>Linux</strong>, auch aus dem Flatpak-Paket. Nichts verlässt diesen Computer – der Text ist die Bildschirmzeile, die korTTY bereits gelesen hat.</p>
 <p><strong>Ein Klick auf eine Benachrichtigung führt Sie zum Agenten:</strong> korTTY bringt das Fenster nach vorn, wählt den Tab aus und fokussiert das Pane des Agenten, wie die <strong>Fokussieren</strong>-Schaltfläche des Panels. Falls das Pane in der Zwischenzeit geschlossen wurde, hat der Klick keine Wirkung. Wo der Klick funktioniert:</p>
 <table>
@@ -1305,29 +630,36 @@ Die Zahl der Agents, die auf eine Entscheidung warten – über alle Fenster hin
 <li><strong>Keine Benachrichtigung obwohl der Agent gewartet hat.</strong> Benachrichtigungen werden für das aktuell betrachtete Paneel unterdrückt, für einen blockierten Zustand, der weniger als einen Moment andauerte, für einen zweiten Bericht derselben Transition und innerhalb von zehn Sekunden nach dem vorherigen für dieses Paneel; unter Linux muss ein Benachrichtigungsserver auf dem Sitzungsbus laufen, oder <code>notify-send</code> muss im PATH sein; unter macOS müssen Benachrichtigungen für korTTY in <em>System Einstellungen → Benachrichtigungen</em> erlaubt sein; eine <a href="../reference/enterprise-policy.html#rulefeatures">Unternehmensrichtlinie</a> kann Desktop-Benachrichtigungen ausschalten; und die Benachrichtigungseinstellung unter <strong>Einstellungen → Messaging → Coding-Agents</strong> muss aktiviert sein.</li>
 <li><strong>Klicken einer Benachrichtigung bewirkt nichts.</strong> Das Terminalfenster des Agenten wurde geschlossen, seit die Benachrichtigung angezeigt wurde, korTTY wurde außerhalb seines App-Bundles ohne den Entwicklungsbenachrichtigungs-Helper gestartet (der Legacy-Fallback gehört zum Script Editor), oder der Linux-Benachrichtigungsserver unterstützt keine Aktionen und es gibt kein <code>notify-send</code> von libnotify 0.7.10 oder neuer.</li>
 <li><strong>Der Prompt wurde abgelehnt.</strong> Ein wartender Agent muss zuerst beantwortet werden (<code>YES</code>, <code>NO</code>, Enter oder Esc), und eine erste Zeile, die mit korTTYs eigenem KI-Shortcut-Befehl beginnt, muss umformuliert werden — siehe <a href="#das-coding-agents-panel">Das Coding-Agents-Panel</a>.</li>
-</ul></p>
-    </article>
-</section>
-            <!-- endblock -->
+</ul>
+<footer><a href="terminal-effect-plugins.html">← Terminaleffekt-Plugins</a><a href="i18n.html">Sprachen und dynamische Übersetzung →</a></footer></article>
+<section class="toc"><h4>Auf dieser Seite</h4><a href="#was-erkannt-wird">Was erkannt wird</a><a href="#zustande">Zustände</a><a href="#markierung-im-dashboard">Markierung im Dashboard</a><a href="#das-coding-agents-panel">Das Coding-Agents-Panel</a><a href="#statusstreifen">Statusstreifen</a><a href="#app-symbol-badge-und-benachrichtigungen">App-Symbol-Badge und Benachrichtigungen</a><a href="#tastenkurzel">Tastenkürzel</a><a href="#so-funktioniert-die-erkennung">So funktioniert die Erkennung</a><a href="#erkennung-aktivieren">Erkennung aktivieren</a><a href="#eigene-regeln">Eigene Regeln</a><a href="#agents-per-skript-steuern">Agents per Skript steuern</a><a href="#einschrankungen-und-fehlerbehebung">Einschränkungen und Fehlerbehebung</a><button class="quick" data-search><i data-i="spark"></i>KI fragen</button></section>
+</main>
+</div>
+<dialog><form><i data-i="search"></i><input maxlength="1500" aria-label="Suchanfrage" placeholder="Was möchtest du wissen?" autocomplete="off"><button type="button" aria-label="Schließen" data-i="close"></button></form>
+<div class="options"><button id="askAI"><i data-i="spark"></i>KI fragen</button><span id="hint"></span></div><div id="results"></div></dialog>
+<dialog id="favorites" aria-labelledby="favTitle">
+<div class="favTop"><i data-i="star"></i><h2 id="favTitle">Favoriten</h2><button aria-label="Schließen" id="favClose" data-i="close"></button></div>
+<div id="favLibrary">
+<label class="favFilter"><i data-i="search"></i><input id="favQuery" type="search" placeholder="Namen, Notizen und Abschnitte suchen" aria-label="Favoriten durchsuchen" autocomplete="off"></label>
+<button id="favPage"></button>
+<button id="favUnlock" hidden>Tresor entsperren …</button>
+<button id="favSync" hidden title="Privaten Ordner zum Abgleich wählen. Auf beiden Geräten dasselbe persönliche Master-Passwort verwenden.">Sync einrichten …</button>
+<button id="favStop" hidden>Sync ausschalten</button>
+<div id="favAuto" hidden role="status"></div>
+<div id="favPrivacy">Nur in diesem Browser für diese Website gespeichert, unverschlüsselt. Beim Löschen der Websitedaten gehen Favoriten und Notizen verloren.</div>
+<div id="favList"></div>
+</div>
+<form id="favEditor" hidden>
+<div id="favSource"></div>
+<label>Name<input id="favName" required maxlength="160" autocomplete="off"></label>
+<label>Notiz <span>optional</span><textarea rows="5" id="favNote" maxlength="8000" placeholder="Was möchtest du dir merken?"></textarea></label>
+<div class="favActions"><button type="button" id="favDelete">Entfernen</button><button type="button" id="favCancel">Abbrechen</button><button type="submit" id="favSave">Speichern</button></div>
+</form>
+<p id="favStatus" role="status"></p>
+</dialog>
+<script src="../index-data.js" defer></script><script src="../app.js" defer></script>
+<script defer src="../favorites.js"></script>
+<script defer src="../assets/ui/flows.js"></script>
 
-            <!-- block footer -->
-<footer class="kt-footer">
-  <div class="kt-footer__line">MIT-lizenziert &middot; Entwickelt von Daniel Mengel</div>
-  <div class="kt-footer__line">korTTY <strong>v2.30.0</strong></div>
-</footer>
-
-            <!-- endblock -->
-        </div>
-
-    </main>
-
-        <script>var base_url = '..';</script>
-        <script src="../assets/js/jquery-3.3.1.slim.min.js"></script>
-        <script src="../assets/js/bootstrap.bundle.min.js"></script>
-        <script src="../assets/js/mkdocs.js"></script>
-			<script src="../assets/javascripts/kt-zoom.js" defer></script>
-			<script src="../search/main.js" defer></script>
-
-</body>
-
-</html>
+<script src="../assets/ui/coding-agents.js" defer></script>
+<script src="../walkthrough.js" defer></script><script src="../zoom.js" defer></script></body></html>

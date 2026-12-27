@@ -1,845 +1,173 @@
 <!doctype html>
-<html lang="de" data-bs-theme="dark">
-
-<head>
-        <title>KI-Agent-Designs - korTTY Anleitung</title>
-        <meta charset="utf-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-        
-        <link rel="canonical" href="https://chardonnay.github.io/korTTY/guide/de/features/ai-agent-designs.html">
-        <meta name="author" content="korTTY">
-        <link rel="stylesheet" href="../assets/css/darcula-highlight.min.css">
-        <link rel="stylesheet" href="../assets/css/bootstrap.min.css">
-        <link rel="stylesheet" href="../assets/css/dracula-ui.min.css">
-        <link rel="stylesheet" href="../assets/css/mkdocs.min.css">
-        <link href="../assets/stylesheets/kortty.css" rel="stylesheet">
-        <link rel="icon" type="image/x-icon" href="../../en/assets/images/favicon.png">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../favicon.svg"><title>KI-Agent-Designs · korTTY</title>
+<link rel="stylesheet" href="../style.css">
+<script>try{document.documentElement.dataset.mode=localStorage.mode||'dark'}catch{}</script><link rel="stylesheet" href="../extra.css"><link rel="stylesheet" href="../favorites.css"></head>
 
 
-</head>
-
-<body class="drac-bg-black-secondary drac-text-grey-ternary drac-text drac-scrollbar-purple">
-
-    <main class="d-flex">
-
-        <!-- block sidebar -->
-            <nav id="sidebar" class="sidebar drac-bg-black">
-    <div class="custom-menu">
-        <button type="button" id="sidebarCollapse" class="btn btn-primary">
-            <i class="fa fa-bars"></i>
-            <span class="sr-only">Menu</span>
-        </button>
-    </div>
-
-    <div class="p-4">
-        
-            <img class="logo" src="../../en/assets/images/favicon.png" height="150px">
-        
-
-        <div class="drac-text-center">
-            
-                <span class="drac-text drac-line-height drac-text-white">korTTY Anleitung</span>
-            
-        </div>
-
-        <div class="drac-box flex-column">
-            <ul class="dot-ul">
-                <li><div class="dot-li drac-bg-cyan"></div></li>
-                <li><div class="dot-li drac-bg-green"></div></li>
-                <li><div class="dot-li drac-bg-orange"></div></li>
-                <li><div class="dot-li drac-bg-pink"></div></li>
-                <li><div class="dot-li drac-bg-purple"></div></li>
-                <li><div class="dot-li drac-bg-red"></div></li>
-                <li><div class="dot-li drac-bg-yellow"></div></li>
-            </ul>
-        </div>
-
-        <hr class="drac-divider" />
-
-        <!-- block menu -->
-        <ul class="mb-5 drac-list drac-list-none">
-            
-            <li class="drac-box">
-                <a href="../index.html"
-                    class="
-                    drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-                    Startseite
-                </a>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#erste-schritte-collapse" aria-expanded="false">
-                    Erste Schritte
-                </a>
-                <div class="collapse" id="erste-schritte-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/installation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Installation
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/building-packages.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KorTTY-Pakete erstellen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/first-launch.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Erster Start – Master-Passwort
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/main-window.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Übersicht des Hauptfensters
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#referenz-collapse" aria-expanded="false">
-                    Referenz
-                </a>
-                <div class="collapse" id="referenz-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/menu.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Menüreferenz
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/keyboard-shortcuts.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Tastaturkürzel
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/architecture.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Architektur
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/config-files.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Konfigurationsdateien
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/enterprise-policy.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Richtlinienkonfiguration
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/control-api.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Steuerungs-API
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/cli.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Steuerungs-CLI
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="#" class="
-            drac-anchor-secondary btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-            data-bs-toggle="collapse" data-bs-target="#einstellungen-collapse" aria-expanded="false">
-            Einstellungen
-        </a>
-
-        <div class="collapse" id="einstellungen-collapse">
-            <ul class="mb-5 drac-list drac-list-none">
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/index.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Einstellungsreferenz
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/appearance.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Aussehen, Themen und Schriftart
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/colors.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Farben
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/terminal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/messaging.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Messaging
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/window.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Fenster
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/keyboard.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Tastatur
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/resources.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Ressourcen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/logging.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Protokollierung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/export.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Exportieren
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/backup.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/updates.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Aktualisierungen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/security.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherheit
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/language.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprache
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/translation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Übersetzung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/video.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Video
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/ai.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/ai-skills.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Skills
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/sftp.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SFTP-Manager
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/editor.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Editor
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="#" class="
-            drac-anchor-secondary btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-            data-bs-toggle="collapse" data-bs-target="#snippet-editor-collapse" aria-expanded="false">
-            Snippet-Editor
-        </a>
-
-        <div class="collapse" id="snippet-editor-collapse">
-            <ul class="mb-5 drac-list drac-list-none">
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/snippet-editor/index.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Snippet-Editor
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/hardening-options.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Härtungsoptionen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/input-hardening.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Eingabe-Härtung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/language-migration.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprachvereinigung
-        </a>
-    </li>
-            </ul>
-        </div>
-    </li>
-            </ul>
-        </div>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class=" active 
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover"
-                    data-bs-toggle="collapse" data-bs-target="#funktionen-collapse" aria-expanded="true">
-                    Funktionen
-                </a>
-                <div class="collapse show" id="funktionen-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="connections.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Verbindungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminalsitzungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="shell-integration.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Shell-Integration
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal-notifications.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal-Benachrichtigungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="highlighting.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Hervorhebung von Schlüsselwörtern
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="command-palette.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Befehlspalette
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="tunnels.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SSH-Tunnel (Portweiterleitung)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="jump-server.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Jump-Server (Bastion Host)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="serial.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Serielle Verbindungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="sftp.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SFTP-Dateimanager
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="file-browser.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Dateibrowser
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="snippets.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Snippet-Manager
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="jobscheduler.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            JobScheduler
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="projects.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Projekte (Arbeitsbereiche)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="teamwork.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Teamarbeit (gemeinsame Verbindungen)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-assistant.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Assistent
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="local-models.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Lokale Modelle (llama.cpp und MLX)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="rag.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            RAG-Wissensspeicher
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-tools.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal-KI-Agent und -Tools
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-agent-designs.html"
-            class=" active 
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Agent-Designs
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-swarm.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Schwarm
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-memory.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Memory
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="security.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="session-isolation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sitzungs-Isolation
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="backup.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sichern und wiederherstellen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="recording.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminalaufzeichnung
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="session-journal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sitzungsjournal
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ascii-art.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            ASCII-Art
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal-effect-plugins.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminaleffekt-Plugins
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="coding-agents.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Coding-Agents
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="i18n.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprachen und dynamische Übersetzung
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#über-kortty-collapse" aria-expanded="false">
-                    Über korTTY
-                </a>
-                <div class="collapse" id="über-kortty-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/release-notes.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Versionshinweise
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/feedback.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Feedback und Support
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/anonymous-data.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Anonyme Daten zur Applikationsoptimierung
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-        </ul>
-        <!-- endblock -->
-    </div>
-</nav>
-        <!-- endblock -->
-
-        <nav class="divider drac-bg-purple-cyan"></nav>
-
-        <div class="content">
-            <!-- block header -->
-
-                <header>
-    <nav class="navbar navbar-expand-xl drac-bg-purple">
-        <div class="container-fluid">
-            
-            <button class="navbar-toggler w-100 text-center" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsMenu"
-                aria-controls="navbarsMenu" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse flex-column ml-auto" id="navbarsMenu">
-                <ul class="navbar-nav text-md-center">
-
-                    <!-- block preview -->
-                    <li class="nav-item">
-                            
-        <div class="container">
-            <div class="row row-preview">
-                <div class="col">
-                    <a href="ai-tools.html"
-                        class="btn-preview drac-btn drac-btn-outline drac-text-white drac-text-cyan-green--hover">
-                        <i class="fa fa-arrow-left"></i> Previous
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="ai-swarm.html"
-                        class="btn-preview drac-btn drac-btn-outline drac-text-white drac-text-cyan-green--hover" style="padding-left: 3%;">
-                        Next <i class="fa fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-                    </li>
-                    <!--  endblock -->
-
-                    <!-- block search -->
-                    <li class="nav-item">
+<body data-topic="features/ai-agent-designs.html" data-root="../" data-demo="-1">
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><b data-i="terminal"></b>korTTY</a><span class="division">Docs</span>
+<nav><a href="../index.html" class="">Übersicht</a><a href="../getting-started/installation.html">Erste Schritte</a><a href="../reference/menu.html">Referenz</a></nav>
+<button class="quick" data-search aria-label="Suche"><i data-i="search"></i><span>Suche</span></button>
+<button class="quick" id="openFavorites" aria-label="Favoriten" aria-haspopup="dialog"><i data-i="star"></i><span>Favoriten</span><b hidden></b></button>
+<a class="github" href="https://github.com/chardonnay/korTTY" aria-label="GitHub"><i data-i="github"></i></a>
+<button id="mode" aria-label="Farbschema wechseln" data-i="sun"></button>
+<button id="menu" aria-label="Kapitel einblenden" data-i="menu"></button>
+</div></header>
+<div class="guideScroll" tabindex="0">
 
 
+<main class="layout"><aside>
+<h4>Erste Schritte</h4>
+<a class="" href="../getting-started/installation.html">Installation</a>
 
+<a class="" href="../getting-started/building-packages.html">KorTTY-Pakete erstellen</a>
 
+<a class="" href="../getting-started/first-launch.html">Erster Start – Master-Passwort</a>
 
-<div role="search" class="search-box kt-search">
-	<form id="rtd-search-form" class="wy-form kt-search-form" action="../search.html" method="get">
-		<input type="text" name="q" id="mkdocs-search-query"
-		class="kt-search-input drac-input drac-input-search drac-input-white drac-text-white drac-bg-black-secondary"
-		placeholder="Durchsuchen"
-		autocomplete="off" title="Type search term here" /><button type="button" class="kt-search-clear" hidden
-		        aria-label="Suche zurücksetzen" title="Suche zurücksetzen">&times;</button>
-	</form>
-	<div id="mkdocs-search-results" class="kt-search-suggest"
-	     data-no-results-text="Keine Treffer"
-	     data-preparing-text="Suche wird vorbereitet …"
-	     data-more-text="{n} weitere Treffer anzeigen"></div>
-	<script>
-	  (function () {
-	    var box = document.currentScript.parentNode;
-	    var panel = box.querySelector('.kt-search-suggest');
-	    var input = box.querySelector('#mkdocs-search-query');
-	    var clear = box.querySelector('.kt-search-clear');
+<a class="" href="../getting-started/main-window.html">Übersicht des Hauptfensters</a>
+<h4>Referenz</h4>
+<a class="" href="../reference/menu.html">Menüreferenz</a>
 
-	    // Emptying the panel is what hides it (CSS :empty), so closing is just that.
-	    function close () { while (panel.firstChild) { panel.removeChild(panel.firstChild); } }
-	    // The button is only useful once there is something to clear.
-	    function sync () { clear.hidden = !input.value; }
+<a class="" href="../reference/keyboard-shortcuts.html">Tastaturkürzel</a>
 
-	    input.addEventListener('input', sync);
-	    clear.addEventListener('click', function () {
-	      input.value = '';
-	      sync();
-	      // search/main.js renders on keyup, which a programmatic clear never fires, so
-	      // the panel has to be emptied here or the old hits would outlive the query.
-	      close();
-	      input.focus();
-	    });
+<a class="" href="../reference/architecture.html">Architektur</a>
 
-	    document.addEventListener('click', function (e) { if (!box.contains(e.target)) { close(); } });
+<a class="" href="../reference/config-files.html">Konfigurationsdateien</a>
 
-	    // Escape has to be handled on keyUP, and on the document rather than the input.
-	    // search/main.js binds doSearch to the field's keyup, so anything that closed the
-	    // panel on keydown was undone microseconds later by that re-render — which is why
-	    // Escape appeared to do nothing at all. Listening on the document means this runs
-	    // after the field's own handler has already re-rendered, so closing sticks.
-	    // What the panel looked like BEFORE that re-render is the interesting state, so it
-	    // is captured on keydown: the usual two steps, Escape dismisses the suggestions,
-	    // Escape again empties the box.
-	    var panelWasOpen = false;
-	    document.addEventListener('keydown', function (e) {
-	      if (e.key === 'Escape') {
-	        panelWasOpen = !!panel.firstChild;
-	      }
-	    });
-	    document.addEventListener('keyup', function (e) {
-	      if (e.key !== 'Escape') {
-	        return;
-	      }
-	      // Only clear the field while it has focus — Escape elsewhere on the page is not ours.
-	      if (!panelWasOpen && document.activeElement === input && input.value) {
-	        input.value = '';
-	        sync();
-	      }
-	      close();
-	    });
+<a class="" href="../reference/enterprise-policy.html">Richtlinienkonfiguration</a>
 
-	    sync();  // a ?q= deep link arrives with the field already filled
-	  })();
-	</script>
-</div>
-                    </li>
-                    <!--  endblock -->
+<a class="" href="../reference/control-api.html">Steuerungs-API</a>
 
-                    <!-- block source -->
-                    <li class="nav-item">
-                        
-                    </li>
-                    <!--  endblock -->
+<a class="" href="../reference/cli.html">Steuerungs-CLI</a>
 
-                </ul>
-            </div>
+<details ><summary>Einstellungen</summary>
+<a class="" href="../reference/settings/index.html">Einstellungsreferenz</a>
 
-        </div>
-    </nav>
-</header>
-<div class="kt-lang-bar">
-  <a class="kt-lang-switch" href="../../en/features/ai-agent-designs.html"
-     title="English" hreflang="en">EN</a>
-</div>
+<a class="" href="../reference/settings/appearance.html">Aussehen, Themen und Schriftart</a>
 
-            <!-- endblock -->
+<a class="" href="../reference/settings/colors.html">Farben</a>
 
-            <!-- block content -->
-                <section class="p-md-5 section-content">
-    <article>
-        <p><h1 id="ki-agent-designs">KI-Agent-Designs<a class="headerlink" href="#ki-agent-designs" title="Permanent link">&para;</a></h1>
+<a class="" href="../reference/settings/terminal.html">Terminal</a>
+
+<a class="" href="../reference/settings/messaging.html">Messaging</a>
+
+<a class="" href="../reference/settings/window.html">Fenster</a>
+
+<a class="" href="../reference/settings/keyboard.html">Tastatur</a>
+
+<a class="" href="../reference/settings/resources.html">Ressourcen</a>
+
+<a class="" href="../reference/settings/logging.html">Protokollierung</a>
+
+<a class="" href="../reference/settings/export.html">Exportieren</a>
+
+<a class="" href="../reference/settings/backup.html">Sicherung</a>
+
+<a class="" href="../reference/settings/updates.html">Aktualisierungen</a>
+
+<a class="" href="../reference/settings/security.html">Sicherheit</a>
+
+<a class="" href="../reference/settings/language.html">Sprache</a>
+
+<a class="" href="../reference/settings/translation.html">Übersetzung</a>
+
+<a class="" href="../reference/settings/video.html">Video</a>
+
+<a class="" href="../reference/settings/ai.html">KI</a>
+
+<a class="" href="../reference/settings/ai-skills.html">KI-Skills</a>
+
+<a class="" href="../reference/settings/sftp.html">SFTP-Manager</a>
+
+<a class="" href="../reference/settings/editor.html">Editor</a>
+
+<details ><summary>Snippet-Editor</summary>
+<a class="" href="../reference/settings/snippet-editor/index.html">Snippet-Editor</a>
+
+<a class="" href="../reference/hardening-options.html">Härtungsoptionen</a>
+
+<a class="" href="../reference/input-hardening.html">Eingabe-Härtung</a>
+
+<a class="" href="../reference/language-migration.html">Sprachvereinigung</a>
+</details>
+
+</details>
+
+<h4>Funktionen</h4>
+<a class="" href="connections.html">Verbindungen</a>
+
+<a class="" href="terminal.html">Terminalsitzungen</a>
+
+<a class="" href="shell-integration.html">Shell-Integration</a>
+
+<a class="" href="terminal-notifications.html">Terminal-Benachrichtigungen</a>
+
+<a class="" href="highlighting.html">Hervorhebung von Schlüsselwörtern</a>
+
+<a class="" href="command-palette.html">Befehlspalette</a>
+
+<a class="" href="tunnels.html">SSH-Tunnel (Portweiterleitung)</a>
+
+<a class="" href="jump-server.html">Jump-Server (Bastion Host)</a>
+
+<a class="" href="serial.html">Serielle Verbindungen</a>
+
+<a class="" href="sftp.html">SFTP-Dateimanager</a>
+
+<a class="" href="file-browser.html">Dateibrowser</a>
+
+<a class="" href="snippets.html">Snippet-Manager</a>
+
+<a class="" href="jobscheduler.html">JobScheduler</a>
+
+<a class="" href="projects.html">Projekte (Arbeitsbereiche)</a>
+
+<a class="" href="teamwork.html">Teamarbeit (gemeinsame Verbindungen)</a>
+
+<a class="" href="ai-assistant.html">KI-Assistent</a>
+
+<a class="" href="local-models.html">Lokale Modelle (llama.cpp und MLX)</a>
+
+<a class="" href="rag.html">RAG-Wissensspeicher</a>
+
+<a class="" href="ai-tools.html">Terminal-KI-Agent und -Tools</a>
+
+<a class="current" href="ai-agent-designs.html">KI-Agent-Designs</a>
+
+<a class="" href="ai-swarm.html">KI-Schwarm</a>
+
+<a class="" href="ai-memory.html">KI-Memory</a>
+
+<a class="" href="security.html">Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung</a>
+
+<a class="" href="session-isolation.html">Sitzungs-Isolation</a>
+
+<a class="" href="backup.html">Sichern und wiederherstellen</a>
+
+<a class="" href="recording.html">Terminalaufzeichnung</a>
+
+<a class="" href="session-journal.html">Sitzungsjournal</a>
+
+<a class="" href="ascii-art.html">ASCII-Art</a>
+
+<a class="" href="terminal-effect-plugins.html">Terminaleffekt-Plugins</a>
+
+<a class="" href="coding-agents.html">Coding-Agents</a>
+
+<a class="" href="i18n.html">Sprachen und dynamische Übersetzung</a>
+<h4>Über korTTY</h4>
+<a class="" href="../about/release-notes.html">Versionshinweise</a>
+
+<a class="" href="../about/feedback.html">Feedback und Support</a>
+
+<a class="" href="../about/anonymous-data.html">Anonyme Daten zur Applikationsoptimierung</a>
+
+</aside>
+<article><small>Funktionen</small>
+<h1 id="ki-agent-designs">KI-Agent-Designs<a class="headerlink" href="#ki-agent-designs" title="Permanent link">&para;</a></h1>
 <p><em>KI → KI-Manager → KI-Agent Design</em> bestimmt, wie die Ausführungen des <a href="ai-tools.html">KI-Agent</a> im Terminal angezeigt werden: als Zeilen im Terminal selbst, in einer schmalen Leiste darunter oder darüber, auf einer Schiene oder in einer Spalte daneben, als Karte, die darüber schwebt, im klassischen Aktivitäts-Panel oder in einer Kombination davon. Eine <strong>Kombination</strong> wählt für jede Rolle ein Design aus, und Sie können eine Kombination als Standard festlegen und einzelnen Verbindungen eine andere zuweisen.</p>
-<p><img alt="AI Agent Design with the standard combination: the live preview shows a sample run as a block in the terminal, waiting for an approval, with the metro line and the approval row below" src="../../en/assets/screenshots/plugins/ai-agent-design.png" /></p>
 <p>Öffnen Sie <strong>KI → KI-Manager → KI-Agent Design</strong>. <strong>Ansicht → KI-Agent-Panel → Design ...</strong> öffnet den KI-Manager und wählt diesen Reiter direkt aus. Wenn <strong>Tool-Fenster als Tabs öffnen</strong> aktiviert ist, öffnet sich der KI-Manager im Hauptfenster. Sperrt eine Organisationsrichtlinie Plugins, sind der Reiter und der Schnellzugriff im Menü Ansicht deaktiviert.</p>
 <h2 id="rollen-und-designs">Rollen und Designs<a class="headerlink" href="#rollen-und-designs" title="Permanent link">&para;</a></h2>
 <p>Die Tabelle listet jedes Design mit seiner Nummer, gruppiert nach Rolle. Ein Haken in <strong>Aktiv</strong> wählt das Design für seine Rolle in der angezeigten Kombination aus, sodass jede Rolle immer genau einen Haken hat.</p>
@@ -900,7 +228,6 @@
 <p><strong>Standard</strong> ist die Vorgabe für jede Verbindung, die keine eigene Kombination wählt; die Vorgabe ist in der Liste mit ★ markiert. Die beiden eingebauten Kombinationen können nicht geändert werden: Wenn Sie ein anderes Design auswählen, während eine dieser angezeigt wird, erstellen Sie Ihre eigene Kopie mit dieser Änderung. <strong>Neu</strong> startet eine Kopie der Standardkombination, <strong>Duplizieren</strong> kopiert die angezeigte, <strong>Umbenennen</strong> und <strong>Löschen</strong> wirken sich auf Ihre eigenen Kombinationen aus, und <strong>Als Standard verwenden</strong> macht die angezeigte Kombination zur Vorgabe. Das Löschen der Vorgabe lässt <strong>Standard</strong> erneut als Vorgabe gelten. Jede Änderung wird sofort gespeichert.</p>
 <h2 id="vorschau">Vorschau<a class="headerlink" href="#vorschau" title="Permanent link">&para;</a></h2>
 <p>Die Vorschau ist ein echtes Terminalpaneel mit einer kurzen Shell-Sitzung, in der eine Beispielausführung abgespielt wird: Der Agent untersucht die Sitzung, analysiert sie, führt zwei Befehle aus, bittet darum, das Journal zu verkleinern, erhält die Antwort <strong>1</strong> und beendet sich mit seiner Antwort. Er verwendet Ihre Standardterminalfarben und Schrift, etwas kleiner. Das Auswählen einer Zeile in der Tabelle zeigt dieses Design in der aktuellen Kombination an, ohne es zu speichern; <strong>Erneut abspielen</strong> startet die Ausführung erneut.</p>
-<p><img alt="The preview after the sample run: the block in the terminal collapsed to the answer, the metro line with every station reached" src="../../en/assets/screenshots/plugins/ai-agent-design-finished.png" /></p>
 <h2 id="blocke-im-terminal-03">Blöcke im Terminal (03)<a class="headerlink" href="#blocke-im-terminal-03" title="Permanent link">&para;</a></h2>
 <p>Der Lauf erscheint als Block direkt über der Promptzeile des Shells. Sein Header nennt den Agenten und Ihre Frage, zeigt die vergangene Zeit sowie die gemeldeten Tokens; darunter gibt es eine Zeile pro Schritt mit dessen Ergebnis, und der laufende Schritt zeigt einen kleinen Spinner. korTTY schreibt den Block direkt in das Terminal und sendet nichts an den Server, und die Promptzeile, in der Sie tippen, wird nie neu geschrieben, sodass Sie den nächsten Befehl eingeben können, während der Agent arbeitet.</p>
 <ul>
@@ -915,7 +242,6 @@
 <p>Die Leiste blendet sich einige Sekunden nach dem Ende der letzten Ausführung aus; die Verzögerung wird im Dialog festgelegt. <em>Ansicht → KI-Agent-Panel → Statusleiste ein- oder ausblenden</em> blendet sie wieder ein oder aus.</p>
 <h2 id="weitere-statusanzeigen">Weitere Statusanzeigen<a class="headerlink" href="#weitere-statusanzeigen" title="Permanent link">&para;</a></h2>
 <p>Wie der <strong>Linienplan</strong> (08) folgt jede Anzeige hier der Terminal-Ausführung, die auf Eingabe wartet, oder andernfalls deren neuester noch laufender Ausführung, und blendet nach dem Ende der letzten Ausführung aus. <em>Ansicht → KI-Agent-Panel → Statusleiste ein- oder ausblenden</em> blendet eine davon wieder ein oder aus. Eine Anzeige oberhalb oder neben dem Terminal nimmt dem Terminal Platz weg, während sie angezeigt wird.</p>
-<p><img alt="The four status displays beside the blocks in the terminal, each waiting for an approval: the Powerline status line with its steps unfolded, the top bar with its drawer, the minimap rail with a lens and the neon ticker" src="../../en/assets/screenshots/plugins/ai-agent-status-designs.png" /></p>
 <ul>
 <li><strong>Powerline-Statuszeile (01)</strong> — Eine Zeile unter dem Terminal im Powerline-Stil: der Agent, der Schritt, an dem er arbeitet (mit Spinner), wie viele Befehle er ausgeführt hat, die Tokens und die Zeit. ▴ faltet die Schritte der Ausführung über die untersten Terminalzeilen auf und ▾ faltet sie wieder zusammen; eine offene Genehmigung faltet sie von selbst auf.</li>
 <li><strong>Kopfleiste mit Schublade (12)</strong> — Eine Leiste über dem Terminal, die nicht im Weg des Prompts und der neuesten Ausgabe steht. Eine schimmernde Linie zeigt an, dass der Agent arbeitet, und wird grün oder rot, wenn die Ausführung endet; darunter die Anzahl der Befehle und der aktuelle Schritt. ▾ klappt die Schritte über die ältere Ausgabe.</li>
@@ -924,7 +250,6 @@
 </ul>
 <h2 id="verlaufs-panels">Verlaufs-Panels<a class="headerlink" href="#verlaufs-panels" title="Permanent link">&para;</a></h2>
 <p>Statt Zeilen im Terminal listen diese Designs den Lauf in einem Panel unter oder neben dem Terminal auf. Ein Panel bleibt nach dem Ende des Laufs erhalten, sodass sein Ergebnis weiterhin gelesen werden kann; ✕ blendet es bis zum nächsten Lauf aus, und <em>Ansicht → KI-Agent-Panel → Statusleiste ein- oder ausblenden</em> blendet es wieder ein. Jedes Panel zeigt eine offene Genehmigung mit ihren Schaltflächen, und die Tasten <strong>1</strong>, <strong>2</strong> und <strong>3</strong> beantworten sie ebenfalls im Terminal. Die Antwort wird wie zuvor auch in das Terminal geschrieben.</p>
-<p><img alt="The six history panels, each waiting for an approval: the side timeline, plan and execution, the card stack, the tmux pane, the conversation and the log table" src="../../en/assets/screenshots/plugins/ai-agent-history-panels.png" /></p>
 <ul>
 <li><strong>Zeitachse an der Seite (02)</strong> — Eine Spalte rechts neben dem Terminal mit einer vertikalen Linie und einem Knoten pro Schritt: Befehle in Blau, Analysen in Violett, eine offene Genehmigung in Bernstein mit ihren Buttons direkt am Knoten, die Antwort am Ende. Die Linie zeichnet sich zu jedem neuen Knoten und der laufende Knoten pulsiert. Das Terminal behält seine volle Höhe bei.</li>
 <li><strong>Plan und Ausführung (06)</strong> — Zwei Spalten unter dem Terminal. Links die Schritte des Laufs als Checkliste, deren Häkchen sich selbst zeichnen; rechts nur das, was gerade läuft: der Befehl mit seinem Exit-Code und seinen letzten Ausgabezeilen, eine offene Genehmigung oder nach dem Lauf die Antwort. Eine dünne Leiste oben füllt sich mit dem Fortschritt.</li>
@@ -934,14 +259,12 @@
 <li><strong>Protokoll-Tabelle (16)</strong> — Eine dichte Tabelle unter dem Terminal mit der Zeit, Art, Schritt, Ergebnis, Dauer und Tokenzahl jedes Schritts. Eine neue Zeile blinkt blau, die laufende Zeile hat einen kleinen Spinner, und eine offene Genehmigung verschiebt ihre Schaltflächen in die Kopfzeile. Ein Doppelklick auf eine Zeile zeigt deren Ausgabe, auf der letzten Zeile die Antwort.</li>
 </ul>
 <h2 id="im-terminal-fokus-modus-und-die-cursorzeile">Im Terminal: Fokus-Modus und die Cursorzeile<a class="headerlink" href="#im-terminal-fokus-modus-und-die-cursorzeile" title="Permanent link">&para;</a></h2>
-<p><img alt="On the left focus mode, the agent's lines marked by a glowing bar while the rest of the terminal is dimmed; on the right the suggestion at the cursor line with its keys and the waiting line at the bottom" src="../../en/assets/screenshots/plugins/ai-agent-terminal-designs.png" /></p>
 <ul>
 <li><strong>Fokus-Modus (17)</strong> — Ein Verlaufs-Design, das in das Terminal schreibt, was der Agent tut, als hätte er es selbst eingegeben: jeder Befehl als <code>$ command</code> mit seinen letzten Ausgabezeilen, seine Schlussfolgerungen, eine offene Genehmigung mit ihren Tasten und nach dem Lauf die Antwort. Ein leuchtender Balken markiert diese Zeilen, ein Licht läuft darunter entlang, während der Agent arbeitet, und der Rest des Terminals wird abgedunkelt; die Zeile, die Sie eingeben, bleibt hell. Wenn der Lauf endet, wird das Terminal wieder heller und die Zeilen bleiben im Scrollback.</li>
 <li><strong>Vorschlag an der Cursorzeile (14)</strong> — Ein Genehmigungsdesign: Der Befehl, den der Agent ausführen möchte, erscheint als Geister-Text genau dort, wo Sie tippen, mit einem Hinweis darunter, und eine Zeile am unteren Rand des Terminals zeigt an, dass der Agent wartet. <span class="keys"><kbd class="key-enter">Enter</kbd></span> führt ihn einmal aus; <span class="keys"><kbd class="key-tab">Tab</kbd></span> übernimmt: Die Ausführung endet und der Befehl wird am Prompt eingegeben, damit Sie ihn bearbeiten können; <span class="keys"><kbd class="key-escape">Esc</kbd></span> lehnt ab. Die Tasten <strong>1</strong>, <strong>2</strong> und <strong>3</strong> antworten wie überall. Eine Passwortanfrage verwendet weiterhin die Zeile unter dem Terminal.</li>
 </ul>
 <h2 id="schwebende-anzeigen">Schwebende Anzeigen<a class="headerlink" href="#schwebende-anzeigen" title="Permanent link">&para;</a></h2>
 <p>Diese Status-Designs schweben über dem Terminal, das seine volle Größe beibehält. Sie bleiben von den Zeilen unterhalb des Terminals fern und werden nach Beendigung der letzten Ausführung ausgeblendet, wie die Balken.</p>
-<p><img alt="The four floating displays: the frosted glass HUD, the status pill, the toasts with an approval and the orbit" src="../../en/assets/screenshots/plugins/ai-agent-floating-designs.png" /></p>
 <ul>
 <li><strong>Milchglas-HUD (04)</strong> — Eine halbtransparente Karte über der unteren rechten Ecke mit der Frage, dem gerade ausgeführten Schritt, dem Fortschritt in Segmenten und den Tokens. Während Sie im Terminal tippen, blendet sie sich auf 35 % ab, damit der Text darunter lesbar bleibt. ⤢ faltet die Schritte der Ausführung darüber auf.</li>
 <li><strong>Spotlight und Pille (05)</strong> — Eine kleine Pille in der oberen rechten Ecke mit dem aktuellen Schritt, wie weit der Lauf fortgeschritten ist und der Zeit; ein Klick faltet die Schritte darunter aus. <em>Ansicht → KI-Agent-Panel → In Spotlight fragen …</em> öffnet ein Feld in der Mitte des Terminals, in dem Sie den Agenten befragen, mit dem zu verwendenden Profil und Ihren früheren Fragen auf <span class="keys"><kbd class="key-arrow-up">Up</kbd></span> und <span class="keys"><kbd class="key-arrow-down">Down</kbd></span>. <span class="keys"><kbd class="key-enter">Enter</kbd></span> startet den Lauf so, wie <code>agent …</code> es in der Shell würde, und das Feld schrumpft zur Pille.</li>
@@ -949,7 +272,6 @@
 <li><strong>Orbit-Anzeige (15)</strong> — Ein 72-Pixel-Kreis in der unteren rechten Ecke: Sein Ring füllt sich mit dem Fortschritt des Laufs, Punkte kreisen darum, während der Agent arbeitet, und in der Mitte werden die Schrittzahl und die Zeit angezeigt; ein Label daneben benennt den aktuellen Befehl. Ein Klick lässt die Schritte aus dem Kreis herausblühen.</li>
 </ul>
 <h2 id="anordnungen">Anordnungen<a class="headerlink" href="#anordnungen" title="Permanent link">&para;</a></h2>
-<p><img alt="On the left picture in picture with the run's steps and an approval, on the right picture in picture holding the log table" src="../../en/assets/screenshots/plugins/ai-agent-arrangements.png" /></p>
 <ul>
 <li><strong>Bild im Bild (19)</strong> — Ein kleines Fenster, das über dem Terminal schwebt. Ziehen Sie es am Titel, und es zeigt die vier Ecken, in die es sich bewegen kann, und springt beim Loslassen in die nächstgelegene. ⧉ macht es zu einem eigenen Fenster, beispielsweise für einen zweiten Bildschirm, und dockt es zurück; – faltet es auf seinen Titel zusammen, × blendet es bis zum nächsten Lauf aus. Mit einem Verlaufs-Panel in der Kombination hält das Fenster dieses Panel; andernfalls listet es die Schritte des Laufs und eine offene Genehmigung mit ihren Schaltflächen. Mehrere Läufe im selben Terminal werden zu Tabs.</li>
 <li><strong>Mitdenkendes Dock (20)</strong> — Wählt die Statusanzeige anhand der Terminalgröße: ein breites und hohes Terminal (ab 150 Spalten und 30 Zeilen) erhält die Zeitachse an der Seite, ein kleines (unter 70 Spalten oder 16 Zeilen) die Statuspille, alles dazwischen die Powerline-Statuszeile. Eine einmal gewählte Anzeige bleibt bestehen, bis die Größe eindeutig auf der anderen Seite liegt, sodass das Ziehen einer Aufteilung nicht zum Flackern führt. Nach dem letzten Lauf zeigt ein Countdown-Ring an, wie lange das Ergebnis bleibt.</li>
@@ -961,7 +283,6 @@
 <h2 id="im-ki-chat-fortsetzen">Im KI-Chat fortsetzen<a class="headerlink" href="#im-ki-chat-fortsetzen" title="Permanent link">&para;</a></h2>
 <p>Wenn ein Terminal-Lauf beendet ist, erscheint unter dem Terminal eine Leiste. Sie zeigt den Status des Laufs (✓ <em>Lauf beendet</em> oder ✕ <em>Lauf abgebrochen oder fehlgeschlagen</em>) und seine Aufgabe, danach die Schaltfläche <strong>Im KI-Chat fortsetzen</strong>, das Feld <strong>Nachfrage zum Lauf…</strong> und <strong>✕</strong>, um die Leiste auszublenden. Die Leiste erscheint in jedem Design, auch im klassischen Panel. Sie bleibt sichtbar, bis der nächste Lauf startet, bis Sie sie ausblenden oder bis der Chat geöffnet wird.</p>
 <p><strong>Im KI-Chat fortsetzen</strong> öffnet den Lauf in einem KI-Chat, siehe <a href="ai-assistant.html#chats-aus-ki-agentenlaufen">Chats aus KI-Agent-Läufen</a>: Die Aufgabe ist die erste Nachricht, die finale Antwort die Erwiderung, und die Schritte des Laufs werden unter der Erwiderung in einer eingeklappten <strong>Schritte</strong>-Liste aufgeführt. Ein zweiter Klick auf die Schaltfläche fokussiert denselben Chat, anstatt einen neuen zu erstellen.</p>
-<p><img alt="The bar under a finished run: the status and the task, the button Continue in AI chat, the follow-up field and the hide button" src="../../en/assets/screenshots/plugins/ai-agent-continue-in-chat.png" /></p>
 <p>Geben Sie eine Folgefrage in das Feld ein und drücken Sie <span class="keys"><kbd class="key-enter">Enter</kbd></span>: Der Chat öffnet sich und die Frage wird dort gesendet. Ein Drücken von <span class="keys"><kbd class="key-enter">Enter</kbd></span> in einem leeren Feld öffnet nur den Chat. Eine Frage, die der Chat im Moment nicht annehmen kann, weil er noch antwortet, wird stattdessen in das Eingabefeld des Chats übernommen.</p>
 <p>Die gleiche Aktion finden Sie als Eintrag <strong>Im KI-Chat fortsetzen</strong> im Lauf-Menü, siehe unten. Er ist grau dargestellt, solange KI-Funktionen deaktiviert sind oder die Richtlinie Ihrer Organisation keine KI-Chats zulässt; die Leiste behält dann ihre Bedienelemente sichtbar bei, ebenfalls grau dargestellt.</p>
 <div class="admonition note">
@@ -1071,29 +392,36 @@
 <td>Die eigene Kombination der Verbindung; bei der Standardverbindung nicht vorhanden</td>
 </tr>
 </tbody>
-</table></p>
-    </article>
-</section>
-            <!-- endblock -->
+</table>
+<footer><a href="ai-tools.html">← Terminal-KI-Agent und -Tools</a><a href="ai-swarm.html">KI-Schwarm →</a></footer></article>
+<section class="toc"><h4>Auf dieser Seite</h4><a href="#rollen-und-designs">Rollen und Designs</a><a href="#kombinationen">Kombinationen</a><a href="#vorschau">Vorschau</a><a href="#blocke-im-terminal-03">Blöcke im Terminal (03)</a><a href="#linienplan-08">Linienplan (08)</a><a href="#weitere-statusanzeigen">Weitere Statusanzeigen</a><a href="#verlaufs-panels">Verlaufs-Panels</a><a href="#im-terminal-fokus-modus-und-die-cursorzeile">Im Terminal: Fokus-Modus und die Cursorzeile</a><a href="#schwebende-anzeigen">Schwebende Anzeigen</a><a href="#anordnungen">Anordnungen</a><a href="#genehmigungen-und-passworter">Genehmigungen und Passwörter</a><a href="#losungsoptionen-und-speicher-in-designs">Lösungsoptionen und Speicher in Designs</a><a href="#im-ki-chat-fortsetzen">Im KI-Chat fortsetzen</a><a href="#lauf-menu-und-schritt-menu">Lauf-Menü und Schritt-Menü</a><a href="#optionen">Optionen</a><a href="#ein-design-pro-verbindung">Ein Design pro Verbindung</a><a href="#farben">Farben</a><a href="#an-den-rand-angedockt">An den Rand angedockt</a><a href="#gespeicherte-einstellungen">Gespeicherte Einstellungen</a><button class="quick" data-search><i data-i="spark"></i>KI fragen</button></section>
+</main>
+</div>
+<dialog><form><i data-i="search"></i><input maxlength="1500" aria-label="Suchanfrage" placeholder="Was möchtest du wissen?" autocomplete="off"><button type="button" aria-label="Schließen" data-i="close"></button></form>
+<div class="options"><button id="askAI"><i data-i="spark"></i>KI fragen</button><span id="hint"></span></div><div id="results"></div></dialog>
+<dialog id="favorites" aria-labelledby="favTitle">
+<div class="favTop"><i data-i="star"></i><h2 id="favTitle">Favoriten</h2><button aria-label="Schließen" id="favClose" data-i="close"></button></div>
+<div id="favLibrary">
+<label class="favFilter"><i data-i="search"></i><input id="favQuery" type="search" placeholder="Namen, Notizen und Abschnitte suchen" aria-label="Favoriten durchsuchen" autocomplete="off"></label>
+<button id="favPage"></button>
+<button id="favUnlock" hidden>Tresor entsperren …</button>
+<button id="favSync" hidden title="Privaten Ordner zum Abgleich wählen. Auf beiden Geräten dasselbe persönliche Master-Passwort verwenden.">Sync einrichten …</button>
+<button id="favStop" hidden>Sync ausschalten</button>
+<div id="favAuto" hidden role="status"></div>
+<div id="favPrivacy">Nur in diesem Browser für diese Website gespeichert, unverschlüsselt. Beim Löschen der Websitedaten gehen Favoriten und Notizen verloren.</div>
+<div id="favList"></div>
+</div>
+<form id="favEditor" hidden>
+<div id="favSource"></div>
+<label>Name<input id="favName" required maxlength="160" autocomplete="off"></label>
+<label>Notiz <span>optional</span><textarea rows="5" id="favNote" maxlength="8000" placeholder="Was möchtest du dir merken?"></textarea></label>
+<div class="favActions"><button type="button" id="favDelete">Entfernen</button><button type="button" id="favCancel">Abbrechen</button><button type="submit" id="favSave">Speichern</button></div>
+</form>
+<p id="favStatus" role="status"></p>
+</dialog>
+<script src="../index-data.js" defer></script><script src="../app.js" defer></script>
+<script defer src="../favorites.js"></script>
+<script defer src="../assets/ui/flows.js"></script>
 
-            <!-- block footer -->
-<footer class="kt-footer">
-  <div class="kt-footer__line">MIT-lizenziert &middot; Entwickelt von Daniel Mengel</div>
-  <div class="kt-footer__line">korTTY <strong>v2.30.0</strong></div>
-</footer>
-
-            <!-- endblock -->
-        </div>
-
-    </main>
-
-        <script>var base_url = '..';</script>
-        <script src="../assets/js/jquery-3.3.1.slim.min.js"></script>
-        <script src="../assets/js/bootstrap.bundle.min.js"></script>
-        <script src="../assets/js/mkdocs.js"></script>
-			<script src="../assets/javascripts/kt-zoom.js" defer></script>
-			<script src="../search/main.js" defer></script>
-
-</body>
-
-</html>
+<script src="../assets/ui/ai-agent-designs.js" defer></script>
+<script src="../walkthrough.js" defer></script><script src="../zoom.js" defer></script></body></html>

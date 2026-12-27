@@ -1,843 +1,172 @@
 <!doctype html>
-<html lang="de" data-bs-theme="dark">
-
-<head>
-        <title>SFTP-Dateimanager - korTTY Anleitung</title>
-        <meta charset="utf-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-        
-        <link rel="canonical" href="https://chardonnay.github.io/korTTY/guide/de/features/sftp.html">
-        <meta name="author" content="korTTY">
-        <link rel="stylesheet" href="../assets/css/darcula-highlight.min.css">
-        <link rel="stylesheet" href="../assets/css/bootstrap.min.css">
-        <link rel="stylesheet" href="../assets/css/dracula-ui.min.css">
-        <link rel="stylesheet" href="../assets/css/mkdocs.min.css">
-        <link href="../assets/stylesheets/kortty.css" rel="stylesheet">
-        <link rel="icon" type="image/x-icon" href="../../en/assets/images/favicon.png">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../favicon.svg"><title>SFTP-Dateimanager · korTTY</title>
+<link rel="stylesheet" href="../style.css">
+<script>try{document.documentElement.dataset.mode=localStorage.mode||'dark'}catch{}</script><link rel="stylesheet" href="../extra.css"><link rel="stylesheet" href="../favorites.css"></head>
 
 
-</head>
-
-<body class="drac-bg-black-secondary drac-text-grey-ternary drac-text drac-scrollbar-purple">
-
-    <main class="d-flex">
-
-        <!-- block sidebar -->
-            <nav id="sidebar" class="sidebar drac-bg-black">
-    <div class="custom-menu">
-        <button type="button" id="sidebarCollapse" class="btn btn-primary">
-            <i class="fa fa-bars"></i>
-            <span class="sr-only">Menu</span>
-        </button>
-    </div>
-
-    <div class="p-4">
-        
-            <img class="logo" src="../../en/assets/images/favicon.png" height="150px">
-        
-
-        <div class="drac-text-center">
-            
-                <span class="drac-text drac-line-height drac-text-white">korTTY Anleitung</span>
-            
-        </div>
-
-        <div class="drac-box flex-column">
-            <ul class="dot-ul">
-                <li><div class="dot-li drac-bg-cyan"></div></li>
-                <li><div class="dot-li drac-bg-green"></div></li>
-                <li><div class="dot-li drac-bg-orange"></div></li>
-                <li><div class="dot-li drac-bg-pink"></div></li>
-                <li><div class="dot-li drac-bg-purple"></div></li>
-                <li><div class="dot-li drac-bg-red"></div></li>
-                <li><div class="dot-li drac-bg-yellow"></div></li>
-            </ul>
-        </div>
-
-        <hr class="drac-divider" />
-
-        <!-- block menu -->
-        <ul class="mb-5 drac-list drac-list-none">
-            
-            <li class="drac-box">
-                <a href="../index.html"
-                    class="
-                    drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-                    Startseite
-                </a>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#erste-schritte-collapse" aria-expanded="false">
-                    Erste Schritte
-                </a>
-                <div class="collapse" id="erste-schritte-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/installation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Installation
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/building-packages.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KorTTY-Pakete erstellen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/first-launch.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Erster Start – Master-Passwort
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/main-window.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Übersicht des Hauptfensters
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#referenz-collapse" aria-expanded="false">
-                    Referenz
-                </a>
-                <div class="collapse" id="referenz-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/menu.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Menüreferenz
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/keyboard-shortcuts.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Tastaturkürzel
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/architecture.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Architektur
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/config-files.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Konfigurationsdateien
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/enterprise-policy.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Richtlinienkonfiguration
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/control-api.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Steuerungs-API
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/cli.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Steuerungs-CLI
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="#" class="
-            drac-anchor-secondary btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-            data-bs-toggle="collapse" data-bs-target="#einstellungen-collapse" aria-expanded="false">
-            Einstellungen
-        </a>
-
-        <div class="collapse" id="einstellungen-collapse">
-            <ul class="mb-5 drac-list drac-list-none">
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/index.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Einstellungsreferenz
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/appearance.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Aussehen, Themen und Schriftart
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/colors.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Farben
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/terminal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/messaging.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Messaging
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/window.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Fenster
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/keyboard.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Tastatur
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/resources.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Ressourcen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/logging.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Protokollierung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/export.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Exportieren
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/backup.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/updates.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Aktualisierungen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/security.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherheit
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/language.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprache
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/translation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Übersetzung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/video.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Video
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/ai.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/ai-skills.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Skills
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/sftp.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SFTP-Manager
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/editor.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Editor
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="#" class="
-            drac-anchor-secondary btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-            data-bs-toggle="collapse" data-bs-target="#snippet-editor-collapse" aria-expanded="false">
-            Snippet-Editor
-        </a>
-
-        <div class="collapse" id="snippet-editor-collapse">
-            <ul class="mb-5 drac-list drac-list-none">
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/snippet-editor/index.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Snippet-Editor
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/hardening-options.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Härtungsoptionen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/input-hardening.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Eingabe-Härtung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/language-migration.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprachvereinigung
-        </a>
-    </li>
-            </ul>
-        </div>
-    </li>
-            </ul>
-        </div>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class=" active 
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover"
-                    data-bs-toggle="collapse" data-bs-target="#funktionen-collapse" aria-expanded="true">
-                    Funktionen
-                </a>
-                <div class="collapse show" id="funktionen-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="connections.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Verbindungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminalsitzungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="shell-integration.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Shell-Integration
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal-notifications.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal-Benachrichtigungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="highlighting.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Hervorhebung von Schlüsselwörtern
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="command-palette.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Befehlspalette
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="tunnels.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SSH-Tunnel (Portweiterleitung)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="jump-server.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Jump-Server (Bastion Host)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="serial.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Serielle Verbindungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="sftp.html"
-            class=" active 
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SFTP-Dateimanager
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="file-browser.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Dateibrowser
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="snippets.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Snippet-Manager
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="jobscheduler.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            JobScheduler
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="projects.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Projekte (Arbeitsbereiche)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="teamwork.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Teamarbeit (gemeinsame Verbindungen)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-assistant.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Assistent
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="local-models.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Lokale Modelle (llama.cpp und MLX)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="rag.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            RAG-Wissensspeicher
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-tools.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal-KI-Agent und -Tools
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-agent-designs.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Agent-Designs
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-swarm.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Schwarm
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-memory.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Memory
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="security.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="session-isolation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sitzungs-Isolation
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="backup.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sichern und wiederherstellen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="recording.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminalaufzeichnung
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="session-journal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sitzungsjournal
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ascii-art.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            ASCII-Art
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal-effect-plugins.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminaleffekt-Plugins
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="coding-agents.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Coding-Agents
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="i18n.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprachen und dynamische Übersetzung
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#über-kortty-collapse" aria-expanded="false">
-                    Über korTTY
-                </a>
-                <div class="collapse" id="über-kortty-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/release-notes.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Versionshinweise
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/feedback.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Feedback und Support
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/anonymous-data.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Anonyme Daten zur Applikationsoptimierung
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-        </ul>
-        <!-- endblock -->
-    </div>
-</nav>
-        <!-- endblock -->
-
-        <nav class="divider drac-bg-purple-cyan"></nav>
-
-        <div class="content">
-            <!-- block header -->
-
-                <header>
-    <nav class="navbar navbar-expand-xl drac-bg-purple">
-        <div class="container-fluid">
-            
-            <button class="navbar-toggler w-100 text-center" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsMenu"
-                aria-controls="navbarsMenu" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse flex-column ml-auto" id="navbarsMenu">
-                <ul class="navbar-nav text-md-center">
-
-                    <!-- block preview -->
-                    <li class="nav-item">
-                            
-        <div class="container">
-            <div class="row row-preview">
-                <div class="col">
-                    <a href="serial.html"
-                        class="btn-preview drac-btn drac-btn-outline drac-text-white drac-text-cyan-green--hover">
-                        <i class="fa fa-arrow-left"></i> Previous
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="file-browser.html"
-                        class="btn-preview drac-btn drac-btn-outline drac-text-white drac-text-cyan-green--hover" style="padding-left: 3%;">
-                        Next <i class="fa fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-                    </li>
-                    <!--  endblock -->
-
-                    <!-- block search -->
-                    <li class="nav-item">
+<body data-topic="features/sftp.html" data-root="../" data-demo="1">
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><b data-i="terminal"></b>korTTY</a><span class="division">Docs</span>
+<nav><a href="../index.html" class="">Übersicht</a><a href="../getting-started/installation.html">Erste Schritte</a><a href="../reference/menu.html">Referenz</a></nav>
+<button class="quick" data-search aria-label="Suche"><i data-i="search"></i><span>Suche</span></button>
+<button class="quick" id="openFavorites" aria-label="Favoriten" aria-haspopup="dialog"><i data-i="star"></i><span>Favoriten</span><b hidden></b></button>
+<a class="github" href="https://github.com/chardonnay/korTTY" aria-label="GitHub"><i data-i="github"></i></a>
+<button id="mode" aria-label="Farbschema wechseln" data-i="sun"></button>
+<button id="menu" aria-label="Kapitel einblenden" data-i="menu"></button>
+</div></header>
+<div class="guideScroll" tabindex="0">
 
 
+<main class="layout"><aside>
+<h4>Erste Schritte</h4>
+<a class="" href="../getting-started/installation.html">Installation</a>
 
+<a class="" href="../getting-started/building-packages.html">KorTTY-Pakete erstellen</a>
 
+<a class="" href="../getting-started/first-launch.html">Erster Start – Master-Passwort</a>
 
-<div role="search" class="search-box kt-search">
-	<form id="rtd-search-form" class="wy-form kt-search-form" action="../search.html" method="get">
-		<input type="text" name="q" id="mkdocs-search-query"
-		class="kt-search-input drac-input drac-input-search drac-input-white drac-text-white drac-bg-black-secondary"
-		placeholder="Durchsuchen"
-		autocomplete="off" title="Type search term here" /><button type="button" class="kt-search-clear" hidden
-		        aria-label="Suche zurücksetzen" title="Suche zurücksetzen">&times;</button>
-	</form>
-	<div id="mkdocs-search-results" class="kt-search-suggest"
-	     data-no-results-text="Keine Treffer"
-	     data-preparing-text="Suche wird vorbereitet …"
-	     data-more-text="{n} weitere Treffer anzeigen"></div>
-	<script>
-	  (function () {
-	    var box = document.currentScript.parentNode;
-	    var panel = box.querySelector('.kt-search-suggest');
-	    var input = box.querySelector('#mkdocs-search-query');
-	    var clear = box.querySelector('.kt-search-clear');
+<a class="" href="../getting-started/main-window.html">Übersicht des Hauptfensters</a>
+<h4>Referenz</h4>
+<a class="" href="../reference/menu.html">Menüreferenz</a>
 
-	    // Emptying the panel is what hides it (CSS :empty), so closing is just that.
-	    function close () { while (panel.firstChild) { panel.removeChild(panel.firstChild); } }
-	    // The button is only useful once there is something to clear.
-	    function sync () { clear.hidden = !input.value; }
+<a class="" href="../reference/keyboard-shortcuts.html">Tastaturkürzel</a>
 
-	    input.addEventListener('input', sync);
-	    clear.addEventListener('click', function () {
-	      input.value = '';
-	      sync();
-	      // search/main.js renders on keyup, which a programmatic clear never fires, so
-	      // the panel has to be emptied here or the old hits would outlive the query.
-	      close();
-	      input.focus();
-	    });
+<a class="" href="../reference/architecture.html">Architektur</a>
 
-	    document.addEventListener('click', function (e) { if (!box.contains(e.target)) { close(); } });
+<a class="" href="../reference/config-files.html">Konfigurationsdateien</a>
 
-	    // Escape has to be handled on keyUP, and on the document rather than the input.
-	    // search/main.js binds doSearch to the field's keyup, so anything that closed the
-	    // panel on keydown was undone microseconds later by that re-render — which is why
-	    // Escape appeared to do nothing at all. Listening on the document means this runs
-	    // after the field's own handler has already re-rendered, so closing sticks.
-	    // What the panel looked like BEFORE that re-render is the interesting state, so it
-	    // is captured on keydown: the usual two steps, Escape dismisses the suggestions,
-	    // Escape again empties the box.
-	    var panelWasOpen = false;
-	    document.addEventListener('keydown', function (e) {
-	      if (e.key === 'Escape') {
-	        panelWasOpen = !!panel.firstChild;
-	      }
-	    });
-	    document.addEventListener('keyup', function (e) {
-	      if (e.key !== 'Escape') {
-	        return;
-	      }
-	      // Only clear the field while it has focus — Escape elsewhere on the page is not ours.
-	      if (!panelWasOpen && document.activeElement === input && input.value) {
-	        input.value = '';
-	        sync();
-	      }
-	      close();
-	    });
+<a class="" href="../reference/enterprise-policy.html">Richtlinienkonfiguration</a>
 
-	    sync();  // a ?q= deep link arrives with the field already filled
-	  })();
-	</script>
-</div>
-                    </li>
-                    <!--  endblock -->
+<a class="" href="../reference/control-api.html">Steuerungs-API</a>
 
-                    <!-- block source -->
-                    <li class="nav-item">
-                        
-                    </li>
-                    <!--  endblock -->
+<a class="" href="../reference/cli.html">Steuerungs-CLI</a>
 
-                </ul>
-            </div>
+<details ><summary>Einstellungen</summary>
+<a class="" href="../reference/settings/index.html">Einstellungsreferenz</a>
 
-        </div>
-    </nav>
-</header>
-<div class="kt-lang-bar">
-  <a class="kt-lang-switch" href="../../en/features/sftp.html"
-     title="English" hreflang="en">EN</a>
-</div>
+<a class="" href="../reference/settings/appearance.html">Aussehen, Themen und Schriftart</a>
 
-            <!-- endblock -->
+<a class="" href="../reference/settings/colors.html">Farben</a>
 
-            <!-- block content -->
-                <section class="p-md-5 section-content">
-    <article>
-        <p><h1 id="manager-fur-sftp-dateien">Manager für SFTP-Dateien<a class="headerlink" href="#manager-fur-sftp-dateien" title="Permanent link">&para;</a></h1>
+<a class="" href="../reference/settings/terminal.html">Terminal</a>
+
+<a class="" href="../reference/settings/messaging.html">Messaging</a>
+
+<a class="" href="../reference/settings/window.html">Fenster</a>
+
+<a class="" href="../reference/settings/keyboard.html">Tastatur</a>
+
+<a class="" href="../reference/settings/resources.html">Ressourcen</a>
+
+<a class="" href="../reference/settings/logging.html">Protokollierung</a>
+
+<a class="" href="../reference/settings/export.html">Exportieren</a>
+
+<a class="" href="../reference/settings/backup.html">Sicherung</a>
+
+<a class="" href="../reference/settings/updates.html">Aktualisierungen</a>
+
+<a class="" href="../reference/settings/security.html">Sicherheit</a>
+
+<a class="" href="../reference/settings/language.html">Sprache</a>
+
+<a class="" href="../reference/settings/translation.html">Übersetzung</a>
+
+<a class="" href="../reference/settings/video.html">Video</a>
+
+<a class="" href="../reference/settings/ai.html">KI</a>
+
+<a class="" href="../reference/settings/ai-skills.html">KI-Skills</a>
+
+<a class="" href="../reference/settings/sftp.html">SFTP-Manager</a>
+
+<a class="" href="../reference/settings/editor.html">Editor</a>
+
+<details ><summary>Snippet-Editor</summary>
+<a class="" href="../reference/settings/snippet-editor/index.html">Snippet-Editor</a>
+
+<a class="" href="../reference/hardening-options.html">Härtungsoptionen</a>
+
+<a class="" href="../reference/input-hardening.html">Eingabe-Härtung</a>
+
+<a class="" href="../reference/language-migration.html">Sprachvereinigung</a>
+</details>
+
+</details>
+
+<h4>Funktionen</h4>
+<a class="" href="connections.html">Verbindungen</a>
+
+<a class="" href="terminal.html">Terminalsitzungen</a>
+
+<a class="" href="shell-integration.html">Shell-Integration</a>
+
+<a class="" href="terminal-notifications.html">Terminal-Benachrichtigungen</a>
+
+<a class="" href="highlighting.html">Hervorhebung von Schlüsselwörtern</a>
+
+<a class="" href="command-palette.html">Befehlspalette</a>
+
+<a class="" href="tunnels.html">SSH-Tunnel (Portweiterleitung)</a>
+
+<a class="" href="jump-server.html">Jump-Server (Bastion Host)</a>
+
+<a class="" href="serial.html">Serielle Verbindungen</a>
+
+<a class="current" href="sftp.html">SFTP-Dateimanager</a>
+
+<a class="" href="file-browser.html">Dateibrowser</a>
+
+<a class="" href="snippets.html">Snippet-Manager</a>
+
+<a class="" href="jobscheduler.html">JobScheduler</a>
+
+<a class="" href="projects.html">Projekte (Arbeitsbereiche)</a>
+
+<a class="" href="teamwork.html">Teamarbeit (gemeinsame Verbindungen)</a>
+
+<a class="" href="ai-assistant.html">KI-Assistent</a>
+
+<a class="" href="local-models.html">Lokale Modelle (llama.cpp und MLX)</a>
+
+<a class="" href="rag.html">RAG-Wissensspeicher</a>
+
+<a class="" href="ai-tools.html">Terminal-KI-Agent und -Tools</a>
+
+<a class="" href="ai-agent-designs.html">KI-Agent-Designs</a>
+
+<a class="" href="ai-swarm.html">KI-Schwarm</a>
+
+<a class="" href="ai-memory.html">KI-Memory</a>
+
+<a class="" href="security.html">Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung</a>
+
+<a class="" href="session-isolation.html">Sitzungs-Isolation</a>
+
+<a class="" href="backup.html">Sichern und wiederherstellen</a>
+
+<a class="" href="recording.html">Terminalaufzeichnung</a>
+
+<a class="" href="session-journal.html">Sitzungsjournal</a>
+
+<a class="" href="ascii-art.html">ASCII-Art</a>
+
+<a class="" href="terminal-effect-plugins.html">Terminaleffekt-Plugins</a>
+
+<a class="" href="coding-agents.html">Coding-Agents</a>
+
+<a class="" href="i18n.html">Sprachen und dynamische Übersetzung</a>
+<h4>Über korTTY</h4>
+<a class="" href="../about/release-notes.html">Versionshinweise</a>
+
+<a class="" href="../about/feedback.html">Feedback und Support</a>
+
+<a class="" href="../about/anonymous-data.html">Anonyme Daten zur Applikationsoptimierung</a>
+
+</aside>
+<article><small>Funktionen</small>
+<h1 id="manager-fur-sftp-dateien">Manager für SFTP-Dateien<a class="headerlink" href="#manager-fur-sftp-dateien" title="Permanent link">&para;</a></h1>
 <p>Der integrierte SFTP-Manager bietet einen grafischen Dateimanager zum Übertragen von Dateien zwischen Ihrem lokalen Computer und Remote-Servern über SFTP. Es verfügt über ein Dual-Panel-Layout, vollständige Unterstützung für Dateivorgänge und eine nahtlose Integration mit dem Snippet-Editor für die Fernbearbeitung von Dateien.</p>
 <h2 id="sftp-manager-offnen">SFTP-Manager öffnen<a class="headerlink" href="#sftp-manager-offnen" title="Permanent link">&para;</a></h2>
 <p>Sie können den SFTP-Manager auf zwei Arten öffnen:</p>
@@ -874,7 +203,6 @@
 </tr>
 </tbody>
 </table>
-<p><img alt="SFTP Manager with the server panel active: hidden entries first, a row of buttons under each list" src="../../en/assets/screenshots/sftp/sftp-manager.png" /></p>
 <h3 id="aktives-panel">Aktives Panel<a class="headerlink" href="#aktives-panel" title="Permanent link">&para;</a></h3>
 <p>Das Panel, in dem Sie arbeiten, ist das <strong>aktive Panel</strong>: Durch Klicken irgendwo im Panel oder durch Bewegen des Tastaturfokus hinein wird es in der Akzentfarbe eingerahmt, der Punkt vor seinem Titel farbig markiert und die ausgewählten Zeilen in der Akzentfarbe dargestellt. Das andere Panel behält seine Auswahl, wird gedämpft angezeigt, sodass Sie auf einen Blick sehen können, welche Liste Ihre letzte Klick- und Tastenkombination wie <span class="keys"><kbd class="key-delete">Del</kbd></span> und <span class="keys"><kbd class="key-f2">F2</kbd></span> beeinflusst.</p>
 <p>Jedes Panel hat seine eigene Schaltflächenreihe unter seiner Liste, und jede Schaltfläche wirkt auf das Panel, in dem sie sich befindet: <strong>Aktualisieren</strong>, <strong>Neuer Ordner</strong>, <strong>Löschen</strong>, <strong>Rechte</strong>, <strong>Archiv</strong> und <strong>Bearbeiten</strong> in beiden Reihen, <strong>Hochladen</strong> am rechten Ende der lokalen Reihe und <strong>Herunterladen</strong> am linken Ende der Serverreihe, wo sich die beiden Panels treffen.</p>
@@ -956,14 +284,12 @@
 <p>Eine Datei und ein Ordner können nicht miteinander verglichen werden; die Statusleiste weist darauf hin.</p>
 <h2 id="zwei-dateien-vergleichen">Zwei Dateien vergleichen<a class="headerlink" href="#zwei-dateien-vergleichen" title="Permanent link">&para;</a></h2>
 <p>Die beiden Dateien öffnen sich nebeneinander in einem Fenster, wobei ihre Änderungen markiert sind, ähnlich dem Vergleich von zwei Snippets im Snippet-Manager. Die Zeile darüber zählt die hinzugefügten und entfernten Zeilen. Dateien größer als 4 MB und Dateien, die kein Text sind (ein NUL-Byte nahe am Anfang), werden nicht verglichen. Eine Datei auf dem Server wird über SFTP gelesen; dafür ist eine Verbindung erforderlich und sie wird verweigert, wenn Ihre Organisation nicht zulässt, dass Serverdateien in einen Editor geladen werden. In einem Ordnervergleich öffnet ein Doppelklick auf eine Datei, die an beiden Seiten vorhanden ist, die beiden Dateien auf dieselbe Weise.</p>
-<p><img alt="Two versions of a deploy script side by side, with the AI panel beside them" src="../../en/assets/screenshots/sftp/sftp-file-diff.png" /></p>
 <h3 id="ki-anfragen">KI anfragen<a class="headerlink" href="#ki-anfragen" title="Permanent link">&para;</a></h3>
 <p><strong>KI fragen</strong> öffnet ein Panel neben den beiden Dateien und erweitert das Fenster dafür, sodass die Dateien nebeneinander bleiben. Wählen Sie eine vorbereitete Frage (wo die Dateien unterschiedlich sind, was die Unterschiede bewirken oder was in der rechten Version verbessert werden könnte) oder schreiben Sie Ihre eigene, wählen Sie das KI-Profil, wenn mehrere vorhanden sind, und klicken Sie auf <strong>Fragen</strong>; die Schaltfläche daneben stoppt die Anfrage. Beide Dateien mit Zeilennummern und ihrem einheitlichen Diff werden an das Profil übergeben, und Geheimnisse, die es erkennt, wie z. B. Schlüssel und Passwörter, werden zunächst maskiert, sofern das Profil nicht auf diesem Computer ausgeführt wird. Die Antwort erscheint unter der Frage, und die Anfrage zählt zur Nutzung des Profils wie jede andere KI-Anfrage. Dies eignet sich für Shell-Skripte und Konfigurationsdateien, bei denen eine geänderte Zeile das Verhalten eines Dienstes verändern kann.</p>
 <p><strong>A-</strong> und <strong>A+</strong> neben dem Titel des Panels verkleinern bzw. vergrößern die Frage und die Antworten, ebenso wie <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-minus">-</kbd></span> und <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-plus">+</kbd></span> (<span class="keys"><kbd class="key-command">Cmd</kbd></span> auf macOS); korTTY merkt sich die Größe für den nächsten Vergleich. Wenn das Panel im Weg ist, versteckt der Knopf <strong>✕</strong> in der oberen rechten Ecke es und gibt die Breite wieder an die Dateien zurück; <strong>KI fragen</strong> zeigt es erneut mit der letzten Antwort.</p>
 <p><strong>KI fragen</strong> kann nur angeklickt werden, wenn die KI-Funktionen aktiviert sind, Ihre Organisation KI-Anfragen zulässt und mindestens ein KI-Profil existiert; andernfalls zeigt das Überfahren mit der Maus an, was fehlt.</p>
 <h3 id="eine-neue-datei-aus-beiden-dateien">Eine neue Datei aus beiden Dateien<a class="headerlink" href="#eine-neue-datei-aus-beiden-dateien" title="Permanent link">&para;</a></h3>
 <p>Im oberen Bereich des KI-Panels wählen <strong>Fragen</strong> und <strong>Neue Datei</strong>, was die KI tun soll. Mit <strong>Neue Datei</strong> schreibt die KI eine neue, dritte Datei aus den beiden, wie Sie es beschreiben: wählen Sie eine vorbereitete Anweisung wie <strong>Das Beste aus beiden</strong> oder <strong>Die rechte Datei verbessern</strong>, oder schreiben Sie Ihre eigene, und klicken Sie auf <strong>Datei erstellen</strong>. Die KI listet zunächst auf, was sie geändert hat, und sendet dann die komplette Datei. Der Vergleich zeigt anschließend die rechte Datei gegenüber der neuen an, und die Liste über den Dateien wählt die beiden angezeigten Dateien aus: links und rechts, rechts und die neue Datei oder links und die neue Datei. Eine Antwort ohne komplette Datei, zum Beispiel eine, die abgeschnitten wurde, wird angezeigt, aber nicht als Datei übernommen.</p>
-<p><img alt="The new file from the AI shown against the right file, with the AI panel in New file mode" src="../../en/assets/screenshots/sftp/sftp-file-diff-new-file.png" /></p>
 <p>Unter der Antwort bietet <strong>Neue Datei</strong> an, was mit der Datei zu tun ist:</p>
 <table>
 <thead>
@@ -987,20 +313,15 @@
 </tr>
 </tbody>
 </table>
-<p><img alt="Saving the new file on the server" src="../../en/assets/screenshots/sftp/sftp-save-new-file.png" /></p>
 <p>Auf diesem Computer öffnet <strong>Durchsuchen...</strong> den Speicherdialog des Systems. Auf dem Server listet es die Ordner und Dateien des Servers auf: ein Doppelklick öffnet einen Ordner (<code>..</code> ist der Ordner darüber), ein Klick auf eine Datei übernimmt ihren Namen, und der Name kann auch eingegeben werden. Ein Ordner, der in das Pfadfeld über der Liste eingegeben wird, öffnet sich mit <span class="keys"><kbd class="key-enter">Enter</kbd></span>.</p>
-<p><img alt="Choosing the folder and the file name on the server" src="../../en/assets/screenshots/sftp/sftp-remote-save-chooser.png" /></p>
 <p>Falls die Datei bereits existiert, fragt korTTY vor dem Überschreiben und speichert zunächst die vorherige Version neben ihr als <code>.bak</code>, sofern Sie <strong>Eine vorhandene Datei vorher als .bak sichern</strong> nicht deaktivieren. Beim Überschreiben bleiben die Dateiberechtigungen erhalten, und das Backup erhält dieselben Rechte; eine Konfiguration, bei der nur der Eigentümer lesen darf, bleibt unverändert. Das Speichern auf dem Server erfordert eine Verbindung und wird nicht angeboten, wenn Ihre Organisation die Serverdateien in Editoren schreibgeschützt hält oder den Dateitransfer deaktiviert. Wenn die neue Datei über eine der beiden verglichenen Dateien gespeichert wird, zeigt der Vergleich, was diese Datei jetzt enthält.</p>
 <h2 id="ordner-vergleichen-und-synchronisieren">Ordner vergleichen und synchronisieren<a class="headerlink" href="#ordner-vergleichen-und-synchronisieren" title="Permanent link">&para;</a></h2>
 <p>Wenn ein lokaler Ordner mit einem Serverordner (die beiden angezeigten oder zwei ausgewählte) verglichen wird, werden alle Unterordner einbezogen. Zuerst fragt er nach Mustern zum Ausschließen, jeweils eine pro Zeile, wie <code>node_modules</code> oder <code>.cache</code>. Anschließend werden beide Ordner im Hintergrund gelesen; die Leiste über den Listen zählt, was gelesen wurde, und ein Knopf am Ende stoppt den Vergleich. Name, Größe und Änderungszeit werden verglichen, und Zeitunterschiede von weniger als 2 Sekunden gelten als gleich, weil SFTP-Version 3 ganze Sekunden beibehält. Symbolische Links werden auf beiden Seiten ausgeschlossen, und mehr als 100 000 Einträge auf einer Seite stoppen den Vergleich.</p>
 <p>Das Ergebnis bleibt in der Leiste über den Listen: wie viele Einträge nur auf einer Seite existieren, neuere auf einer Seite sind, unterschiedlich (gleich alt aber unterschiedlicher Größe oder eine Datei auf einer Seite und ein Ordner auf der anderen) und gleich sind. Die Zeilen nehmen Farben an, jede aus ihrer eigenen Sicht: grün nur hier, orange neuer hier, rot unterschiedlich und gedämpft, wenn gleich oder älter hier. Ein Ordner ist rot, wenn etwas darin unterschiedlich ist, und die Farben folgen Ihnen in die Unterordner der verglichenen Ordner. <strong>Nur Unterschiede</strong> verbirgt, was gleich ist; <strong>Erneut vergleichen</strong> (der Pfeil) und <strong>Vergleich beenden</strong> (das Kreuz) stehen am Ende der Leiste. Ein Doppelklick auf eine verglichene Datei, die auf beiden Seiten existiert, zeigt die beiden Dateien nebeneinander.</p>
-<p><img alt="A comparison of a local folder with its copy on the server" src="../../en/assets/screenshots/sftp/sftp-compare.png" /></p>
 <p><strong>Auf den Server</strong> kopiert das, was auf dem Server fehlt, was hier neuer ist und was gleich alt aber anders groß ist; <strong>Auf diesen Computer</strong> tut das Gleiche in die andere Richtung. Ein Dialog listet zunächst auf, was kopiert wird und wie viel. Dateien, die im Ziel existieren, werden ohne Nachfrage pro Datei ersetzt, und jede Kopie behält die Änderungszeit ihres Originals bei, sodass der nächste Vergleich die beiden als gleich erkennt. Eine neuere Datei im Ziel bleibt unverändert, ebenso ein Pfad, der auf einer Seite eine Datei und auf der anderen einen Ordner ist.</p>
 <p>Der Dialog verfügt außerdem über ein Kontrollkästchen, das standardmäßig deaktiviert ist und löscht, was ausschließlich auf dem Ziel vorhanden ist; nach einer zweiten Bestätigung wird es endgültig gelöscht. Die Kopien laufen in der <a href="#ubertragungsliste">Transferliste</a>, und die Ordner werden erneut verglichen, sobald sie abgeschlossen sind. Wenn Ihre Organisation die Dateiübertragung deaktiviert, zeigen beide Schaltflächen nur den Grund in der Statusleiste an.</p>
-<p><img alt="The dialog before synchronizing to the server" src="../../en/assets/screenshots/sftp/sftp-sync-dialog.png" /></p>
 <h3 id="zwei-ordner-auf-der-gleichen-seite">Zwei Ordner auf der gleichen Seite<a class="headerlink" href="#zwei-ordner-auf-der-gleichen-seite" title="Permanent link">&para;</a></h3>
 <p>Zwei lokale Ordner, oder zwei Ordner auf dem Server, werden auf die gleiche Weise verglichen, mit denselben Mustern zum Ausschließen, aber das Ergebnis öffnet sich in einem eigenen Fenster: die Panels können nur einen lokalen Ordner gegen einen Serverordner einfärben. Das Fenster listet jeden Pfad mit seiner Vergleichsart auf, wie <strong>Nur rechts</strong> oder <strong>Links neuer</strong>, sowie seine Größe und Zeit auf beiden Seiten, mit <strong>Nur Unterschiede</strong> zunächst aktiviert. Ein Doppelklick auf eine Datei, die auf beiden Seiten existiert, zeigt die beiden Dateien nebeneinander. Synchronisieren wird hier nicht angeboten.</p>
-<p><img alt="Two releases on the server compared in their own window" src="../../en/assets/screenshots/sftp/sftp-folder-compare.png" /></p>
 <h2 id="dateioperationen">Dateioperationen<a class="headerlink" href="#dateioperationen" title="Permanent link">&para;</a></h2>
 <p>Jedes Panel verfügt über eigene Schaltflächen unter seiner Liste und ein Rechtsklick-Kontextmenü; eine Schaltfläche wirkt auf das Panel, in dem sie sich befindet (siehe <a href="#aktives-panel">Aktives Panel</a>):</p>
 <table>
@@ -1068,7 +389,6 @@
 <p>Ein Name für <strong>Umbenennen</strong> oder <strong>Neuer Ordner</strong> muss ein einzelnes Element im angezeigten Ordner sein: er darf nicht leer, <code>.</code> oder <code>..</code> sein, und darf <code>/</code> oder <code>\</code> nicht enthalten. Das Dialogfeld bleibt mit einem Fehler offen, bis der Name nutzbar ist.</p>
 <h3 id="archive-erstellen">Archive erstellen<a class="headerlink" href="#archive-erstellen" title="Permanent link">&para;</a></h3>
 <p>Der obere Teil des Archivdialogs gibt an, was archiviert wird und wo: der Computer (<strong>Server</strong> mit dem Verbindungsnamen und user@host, oder <strong>Dieser Computer</strong> mit seinem Namen), der angezeigte Ordner, wie viele Ordner und Dateien ausgewählt sind, und deren Namen. Das Archiv wird auf demselben Computer geschrieben.</p>
-<p><img alt="Archive dialog naming the server, the folder, two folders and two files" src="../../en/assets/screenshots/sftp/sftp-archive-dialog.png" /></p>
 <p>Bevor ein Server-Archivdialog öffnet, fragt korTTY den Server einmal nach den vorhandenen Archivierungswerkzeugen, und die Statusleiste gibt dies gleichzeitig an. Für einen Server, der keine Befehle ausführt (wie ein Konto, das nur SFTP zulässt) oder der nach 8 Sekunden nicht geantwortet hat, geht korTTY davon aus, dass <code>zip</code> und <code>tar</code> installiert sind. Für die geschätzte Größe eines Serverarchivs misst der Dialog die ausgewählten Ordner auf dieselbe Weise wie <strong>Größe berechnen</strong>, im Hintergrund, und addiert sie, sobald <code>du</code> antwortet; ein Ordner, den er nicht messen kann, wird ausgelassen, und der Dialog gibt dies an.</p>
 <p>Der Dialog nimmt das Format (ZIP, TAR.BZ2 oder 7z; ein Format, dessen Tool der Server nicht hat, wird als <em>nicht installiert</em> markiert), den Archivpfad und eine Kompressionsstufe von keiner bis zur besten. Die übrigen Felder sind optional:</p>
 <ul>
@@ -1169,7 +489,6 @@
 </ul>
 <h3 id="ubertragungsliste">Übertragungsliste<a class="headerlink" href="#ubertragungsliste" title="Permanent link">&para;</a></h3>
 <p>Uploads und Downloads laufen im Hintergrund, standardmäßig drei Dateien gleichzeitig (<em>Settings → SFTP Manager → <a href="../reference/settings/sftp.html#ubertragungen">Parallele Übertragungen</a></em>, 1 bis 8), jeweils über einen eigenen SFTP-Kanal. Ein Tab, der die Sitzung eines Terminals übernimmt, kopiert maximal zwei Dateien gleichzeitig. Die erste Übertragung öffnet die <strong>Übertragungen</strong>-Liste am unteren Rand des Tabs; der Pfeil links davon verkleinert sie auf die Überschrift. Jede Zeile ist eine Datei oder ein Ordner, den Sie übertragen haben, mit ihrer Richtung, einer Fortschrittsleiste, den bisher übertragenen Bytes, der Geschwindigkeit und der verbleibenden Zeit; eine Ordnerzeile summiert die darin enthaltenen Dateien. Die Statusleiste zeigt, wie viele Dateien aller laufenden Übertragungen abgeschlossen sind und die Gesamtschnelligkeit an, und sagt <strong>Upload abgeschlossen</strong> oder <strong>Download abgeschlossen</strong>, wenn ein Batch beendet ist.</p>
-<p><img alt="Übertragungsliste mit einem Ordner-Upload, einer fehlgeschlagenen Datei darin, einem laufenden Download und fertigen Zeilen" src="../../en/assets/screenshots/sftp/sftp-transfer-list.png" /></p>
 <table>
 <thead>
 <tr>
@@ -1241,7 +560,6 @@
 </tr>
 </tbody>
 </table>
-<p><img alt="Dialog Datei existiert bereits bei einem Upload auf eine ältere Datei" src="../../en/assets/screenshots/sftp/sftp-conflict-dialog.png" /></p>
 <ul>
 <li><strong>Für alle weiteren Konflikte dieser Art übernehmen</strong> beantwortet jeden späteren Konflikt derselben Art in diesem Stapel, ohne erneut zu fragen. Die Arten werden auseinandergehalten: Das Ersetzen aller Dateien ersetzt nie einen symbolischen Link oder einen Ordner.</li>
 <li><strong>Ein Ordner wird mit einem gleichnamigen Ordner zusammengeführt</strong>, ohne nachzufragen; nur die darin enthaltenen Dateien können in Konflikt geraten.</li>
@@ -1258,7 +576,6 @@
 <p>Das Berechtigungsfeld von <strong>Besitzer/Berechtigungen setzen</strong> und des Remote-Archivdialogs akzeptiert genau drei Oktalziffern, wie <code>755</code> oder <code>644</code>; lassen Sie es leer (oder unverändert), um den aktuellen Modus beizubehalten. Alles andere lässt das Dialogfeld mit einem Fehler offen, sodass kein anderer Text jemals <code>chmod</code> erreicht.</p>
 <p>In <strong>Besitzer/Berechtigungen setzen</strong> zeigt ein Raster von Kontrollkästchen unter dem Feld den Modus als Lesen, Schreiben und Ausführen für Besitzer, Gruppe und andere an. Das Ankreuzen eines Kontrollkästchens schreibt die drei Ziffern in das Feld, und das Eingeben von drei Ziffern aktiviert die Kontrollkästchen. Neben dem Feld wird der Modus ausgeschrieben wie <code>ls -l</code> es anzeigt (<code>rwxr-xr-x</code>), oder als <em>unverändert</em>, wenn das Feld leer ist. Für einen Ordner bedeutet Ausführen, dass der Ordner geöffnet werden kann und sein Inhalt erreicht werden kann.</p>
 <p><strong>Besitzer/Berechtigungen setzen</strong> ändert auch den Benutzer und die Gruppe lokaler Dateien und Ordner; ein anderer Besitzer benötigt in der Regel Administratorrechte. <strong>Rekursiv auf Verzeichnisse anwenden</strong> überspringt symbolische Links innerhalb eines Ordners, genau wie <code>chmod -R</code>. Ein unbekannter Name oder eine abgelehnte Änderung wird mit dem Namen des Eintrags gemeldet.</p>
-<p><img alt="Set Owner/Permissions with the permission checkboxes" src="../../en/assets/screenshots/sftp/sftp-permissions-dialog.png" /></p>
 <h3 id="bearbeiten-von-dateien-mit-dem-snippet-editor">Bearbeiten von Dateien mit dem Snippet-Editor<a class="headerlink" href="#bearbeiten-von-dateien-mit-dem-snippet-editor" title="Permanent link">&para;</a></h3>
 <p>Die Aktion <strong>Im Snippet-Editor bearbeiten</strong> ist nur für eine einzelne ausgewählte Datei aktiviert. Es ist deaktiviert für:</p>
 <ul>
@@ -1364,29 +681,36 @@
 </tbody>
 </table>
 <p>Wenn der Server korTTY das Ausführen von Befehlen erlaubt und <code>find</code>, läuft die Suche dort und nur die passenden Pfade werden über die Verbindung übertragen; andernfalls durchsucht korTTY die Ordner per SFTP, was langsamer ist und nach dem Lesen von 200.000 Einträgen stoppt. Symbolische Links werden aufgelistet, aber nie verfolgt, sodass ein Link, der zurück zum Stamm führt, die Suche nicht in eine Schleife bringt. <strong>Auf diesem Dateisystem bleiben</strong> (standardmäßig aktiviert und nur mit <strong>Unterordner einbeziehen</strong>) hält <code>find</code> von anderen gemounteten Dateisystemen wie Netzwerklaufwerken und <code>/proc</code> fern; die Durchsuchung per SFTP kann Dateisysteme nicht unterscheiden. Ordner, die Sie nicht lesen können, werden übersprungen. Die Suche liest nur Namen auf dem Server, sodass sie verfügbar bleibt, wenn eine Unternehmensrichtlinie Dateitransfers blockiert.</p>
-<hr /></p>
-    </article>
-</section>
-            <!-- endblock -->
+<hr />
+<footer><a href="serial.html">← Serielle Verbindungen</a><a href="file-browser.html">Dateibrowser →</a></footer></article>
+<section class="toc"><h4>Auf dieser Seite</h4><a href="#sftp-manager-offnen">SFTP-Manager öffnen</a><a href="#aus-einem-terminal-tab-offnen">Aus einem Terminal-Tab öffnen</a><a href="#schnittstelle">Schnittstelle</a><a href="#sortierreihenfolge">Sortierreihenfolge</a><a href="#durchsuchen-des-servers">Durchsuchen des Servers</a><a href="#verbindung-verloren">Verbindung verloren</a><a href="#wieder-offnen-mit-einem-projekt">Wieder öffnen mit einem Projekt</a><a href="#was-wird-verglichen">Was wird verglichen</a><a href="#zwei-dateien-vergleichen">Zwei Dateien vergleichen</a><a href="#ordner-vergleichen-und-synchronisieren">Ordner vergleichen und synchronisieren</a><a href="#dateioperationen">Dateioperationen</a><a href="#suche">Suche</a><button class="quick" data-search><i data-i="spark"></i>KI fragen</button></section>
+</main>
+</div>
+<dialog><form><i data-i="search"></i><input maxlength="1500" aria-label="Suchanfrage" placeholder="Was möchtest du wissen?" autocomplete="off"><button type="button" aria-label="Schließen" data-i="close"></button></form>
+<div class="options"><button id="askAI"><i data-i="spark"></i>KI fragen</button><span id="hint"></span></div><div id="results"></div></dialog>
+<dialog id="favorites" aria-labelledby="favTitle">
+<div class="favTop"><i data-i="star"></i><h2 id="favTitle">Favoriten</h2><button aria-label="Schließen" id="favClose" data-i="close"></button></div>
+<div id="favLibrary">
+<label class="favFilter"><i data-i="search"></i><input id="favQuery" type="search" placeholder="Namen, Notizen und Abschnitte suchen" aria-label="Favoriten durchsuchen" autocomplete="off"></label>
+<button id="favPage"></button>
+<button id="favUnlock" hidden>Tresor entsperren …</button>
+<button id="favSync" hidden title="Privaten Ordner zum Abgleich wählen. Auf beiden Geräten dasselbe persönliche Master-Passwort verwenden.">Sync einrichten …</button>
+<button id="favStop" hidden>Sync ausschalten</button>
+<div id="favAuto" hidden role="status"></div>
+<div id="favPrivacy">Nur in diesem Browser für diese Website gespeichert, unverschlüsselt. Beim Löschen der Websitedaten gehen Favoriten und Notizen verloren.</div>
+<div id="favList"></div>
+</div>
+<form id="favEditor" hidden>
+<div id="favSource"></div>
+<label>Name<input id="favName" required maxlength="160" autocomplete="off"></label>
+<label>Notiz <span>optional</span><textarea rows="5" id="favNote" maxlength="8000" placeholder="Was möchtest du dir merken?"></textarea></label>
+<div class="favActions"><button type="button" id="favDelete">Entfernen</button><button type="button" id="favCancel">Abbrechen</button><button type="submit" id="favSave">Speichern</button></div>
+</form>
+<p id="favStatus" role="status"></p>
+</dialog>
+<script src="../index-data.js" defer></script><script src="../app.js" defer></script>
+<script defer src="../favorites.js"></script>
+<script defer src="../assets/ui/flows.js"></script>
 
-            <!-- block footer -->
-<footer class="kt-footer">
-  <div class="kt-footer__line">MIT-lizenziert &middot; Entwickelt von Daniel Mengel</div>
-  <div class="kt-footer__line">korTTY <strong>v2.30.0</strong></div>
-</footer>
-
-            <!-- endblock -->
-        </div>
-
-    </main>
-
-        <script>var base_url = '..';</script>
-        <script src="../assets/js/jquery-3.3.1.slim.min.js"></script>
-        <script src="../assets/js/bootstrap.bundle.min.js"></script>
-        <script src="../assets/js/mkdocs.js"></script>
-			<script src="../assets/javascripts/kt-zoom.js" defer></script>
-			<script src="../search/main.js" defer></script>
-
-</body>
-
-</html>
+<script src="../assets/ui/sftp.js" defer></script>
+<script src="../walkthrough.js" defer></script><script src="../zoom.js" defer></script></body></html>
