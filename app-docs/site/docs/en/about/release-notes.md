@@ -15,6 +15,8 @@ What changed in the current release. The version this guide was built for is sho
 
 ### AI Manager
 
+- The AI setup wizard now keeps manual choices and completed steps compact and shows each cloud provider’s logo next to its name.
+
 - MiniMax-M3.1-Flash uses low reasoning effort for code analysis, Mermaid diagrams and applying improvements by default. Choose a level up to **Max** in the profile to override it.
 
 - Check token budgets, assign roles, compare profiles, preview request paths and test connections in one window. Search by model or profile and edit timeouts directly from the results.

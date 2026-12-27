@@ -31,6 +31,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -45,6 +46,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -91,28 +93,28 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
      * {@link AiCloudModelCatalog}, keyed by the endpoint host, so wizard and profile editors share
      * one curated list.
      */
-    private record CloudProvider(String name, String url, String keyUrl) {
+    private record CloudProvider(String name, String icon, String url, String keyUrl) {
         boolean isCustom() {
             return url == null;
         }
     }
 
     private static final List<CloudProvider> CLOUD_PROVIDERS = List.of(
-        new CloudProvider("OpenAI", "https://api.openai.com/v1/chat/completions",
+        new CloudProvider("OpenAI", "openai", "https://api.openai.com/v1/chat/completions",
             "https://platform.openai.com/api-keys"),
-        new CloudProvider("Anthropic (Claude)", "https://api.anthropic.com/v1/messages",
+        new CloudProvider("Anthropic (Claude)", "claude-color", "https://api.anthropic.com/v1/messages",
             "https://console.anthropic.com/settings/keys"),
-        new CloudProvider("Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        new CloudProvider("Google Gemini", "gemini-color", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
             "https://aistudio.google.com/apikey"),
-        new CloudProvider("Mistral", "https://api.mistral.ai/v1/chat/completions",
+        new CloudProvider("Mistral", "mistral-color", "https://api.mistral.ai/v1/chat/completions",
             "https://console.mistral.ai/api-keys"),
-        new CloudProvider("DeepSeek", "https://api.deepseek.com/v1/chat/completions",
+        new CloudProvider("DeepSeek", "deepseek-color", "https://api.deepseek.com/v1/chat/completions",
             "https://platform.deepseek.com/api_keys"),
-        new CloudProvider("Groq", "https://api.groq.com/openai/v1/chat/completions",
+        new CloudProvider("Groq", "groq", "https://api.groq.com/openai/v1/chat/completions",
             "https://console.groq.com/keys"),
-        new CloudProvider("OpenRouter", "https://openrouter.ai/api/v1/chat/completions",
+        new CloudProvider("OpenRouter", "openrouter", "https://openrouter.ai/api/v1/chat/completions",
             "https://openrouter.ai/keys"),
-        new CloudProvider("MiniMax", "https://api.minimax.io/v1/text/chatcompletion_v2",
+        new CloudProvider("MiniMax", "minimax-color", "https://api.minimax.io/v1/text/chatcompletion_v2",
             "https://www.minimax.io/platform")
     );
 
@@ -416,6 +418,7 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
             // A passed stage is a shortcut back to it; the summary's "Change" links do the same.
             Button jump = new Button();
             jump.setGraphic(row);
+            jump.setWrapText(true);
             jump.getStyleClass().add("ai-wizard-stage-button");
             jump.setMaxWidth(Double.MAX_VALUE);
             jump.setAlignment(Pos.CENTER_LEFT);
@@ -869,8 +872,17 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
         return I18n.get("ai.wizard.scan.customServer");
     }
 
+    private static void configureChoice(ButtonBase button) {
+        // A wrapping graphic needs the available width when JavaFX measures the button's height.
+        // Let siblings in the same row share the height of the tallest wrapped choice.
+        button.setWrapText(true);
+        button.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        button.setAlignment(Pos.CENTER_LEFT);
+    }
+
     private Button manualCard(String title, String description, Runnable action) {
         Label titleLabel = new Label(title);
+        titleLabel.setWrapText(true);
         titleLabel.getStyleClass().add("ai-wizard-card-title");
         Label descriptionLabel = new Label(description);
         descriptionLabel.getStyleClass().add("ai-wizard-card-desc");
@@ -880,8 +892,7 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
         Button card = new Button();
         card.setGraphic(new VBox(3, titleLabel, descriptionLabel));
         card.getStyleClass().add("ai-wizard-card");
-        card.setMaxWidth(Double.MAX_VALUE);
-        card.setAlignment(Pos.CENTER_LEFT);
+        configureChoice(card);
         card.setOnAction(e -> action.run());
         return card;
     }
@@ -1014,6 +1025,7 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
             dot.getStyleClass().add("off");
         }
         Label titleLabel = new Label(title);
+        titleLabel.setWrapText(true);
         titleLabel.getStyleClass().add("ai-wizard-card-title");
         Label detailLabel = new Label(detail);
         detailLabel.getStyleClass().add("ai-wizard-card-desc");
@@ -1139,6 +1151,7 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
 
     private ToggleButton pathCard(WizardPath path) {
         Label title = new Label(pathTitle(path));
+        title.setWrapText(true);
         title.getStyleClass().add("ai-wizard-card-title");
         Label description = new Label(pathDescription(path));
         description.getStyleClass().add("ai-wizard-card-desc");
@@ -1148,8 +1161,7 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
         ToggleButton card = new ToggleButton();
         card.setGraphic(new VBox(3, title, description));
         card.getStyleClass().add("ai-wizard-card");
-        card.setMaxWidth(Double.MAX_VALUE);
-        card.setAlignment(Pos.CENTER_LEFT);
+        configureChoice(card);
         return card;
     }
 
@@ -1161,7 +1173,7 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
 
     private Node buildCloudProvider() {
         List<CloudProvider> providers = new ArrayList<>(CLOUD_PROVIDERS);
-        providers.add(new CloudProvider(I18n.get("ai.wizard.cloud.preset.other"), null, null));
+        providers.add(new CloudProvider(I18n.get("ai.wizard.cloud.preset.other"), null, null, null));
         if (selectedCloudProvider == null) {
             selectedCloudProvider = providers.get(0);
         }
@@ -1219,7 +1231,16 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
     }
 
     private ToggleButton providerTile(CloudProvider provider) {
-        Label badge = new Label(initials(provider));
+        Label badge = new Label();
+        if (provider.isCustom()) {
+            badge.setText("+");
+        } else {
+            ImageView logo = new ImageView(getClass().getResource("/icons/ai-providers/" + provider.icon() + ".png").toExternalForm());
+            logo.setFitWidth(20);
+            logo.setFitHeight(20);
+            logo.setPreserveRatio(true);
+            badge.setGraphic(logo);
+        }
         badge.getStyleClass().add("ai-wizard-tile-badge");
         Label name = new Label(provider.name());
         name.setWrapText(true);
@@ -1227,33 +1248,10 @@ public class AiProfileWizardDialog extends ThemeAwareDialog<AiProfile> {
         content.setAlignment(Pos.CENTER_LEFT);
         ToggleButton tile = new ToggleButton();
         tile.setGraphic(content);
+        tile.setAccessibleText(provider.name());
         tile.getStyleClass().add("ai-wizard-tile");
-        tile.setMaxWidth(Double.MAX_VALUE);
-        tile.setAlignment(Pos.CENTER_LEFT);
+        configureChoice(tile);
         return tile;
-    }
-
-    /** Two letters that stand for the provider on its tile: the first of each word or camel-case part. */
-    static String initials(CloudProvider provider) {
-        if (provider.isCustom()) {
-            return "…";
-        }
-        String name = provider.name();
-        StringBuilder result = new StringBuilder();
-        char previous = ' ';
-        for (int i = 0; i < name.length() && result.length() < 2; i++) {
-            char c = name.charAt(i);
-            boolean wordStart = Character.isLetter(c) && !Character.isLetter(previous);
-            boolean camelCase = Character.isUpperCase(c) && Character.isLowerCase(previous);
-            if (wordStart || camelCase) {
-                result.append(Character.toUpperCase(c));
-            }
-            previous = c;
-        }
-        if (result.length() < 2 && name.length() > 1) {
-            result.append(Character.toUpperCase(name.charAt(1)));
-        }
-        return result.toString();
     }
 
     private Node buildCloudKey() {
