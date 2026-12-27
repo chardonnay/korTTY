@@ -204,8 +204,7 @@ public final class LocalProcessInspector {
         if (direct.isPresent()) {
             return direct;
         }
-        if (!SCRIPT_HOSTS.contains(basename) && !SCRIPT_HOST_ALIASES.contains(basename)
-                && !PYTHON_HOST.matcher(basename).matches()) {
+        if (!isScriptHost(basename)) {
             return Optional.empty();
         }
         List<String> candidates = arguments == null || arguments.isEmpty()
@@ -284,8 +283,20 @@ public final class LocalProcessInspector {
 
     private static Optional<CodingAgentKind> classifyInfo(ProcessHandle handle, ProcessHandle.Info info) {
         List<String> arguments = info.arguments().map(List::of).orElse(List.of());
-        return classify(info.command().orElse(null), arguments, info.commandLine().orElse(null),
+        String command = info.command().orElse(null);
+        String line = info.commandLine().orElse(null);
+        // Windows ProcessHandle exposes the executable but often omits both argument sources.
+        if (line == null && arguments.isEmpty() && com.sun.jna.Platform.isWindows()
+                && isScriptHost(executableBasename(command))) {
+            line = WindowsCommandLine.read(handle.pid());
+        }
+        return classify(command, arguments, line,
             () -> ProcessTitles.titleOf(handle));
+    }
+
+    private static boolean isScriptHost(String basename) {
+        return SCRIPT_HOSTS.contains(basename) || SCRIPT_HOST_ALIASES.contains(basename)
+            || PYTHON_HOST.matcher(basename).matches();
     }
 
     private static boolean isLiveAndAccepted(ProcessHandle handle, Predicate<ProcessHandle> accept) {

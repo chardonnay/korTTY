@@ -23,6 +23,26 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 class LocalProcessInspectorTest {
+    @Test
+    public void detectsWindowsNodeAgentBelowShell() {
+        if (!com.sun.jna.Platform.isWindows()) {
+            throw new SkipException("Windows only");
+        }
+        Process node;
+        try {
+            node = new ProcessBuilder("node.exe", "-e", "setInterval(() => {}, 1000)",
+                "C:/Program Files/demo/node_modules/minimax-code/cli.js").start();
+        } catch (IOException e) {
+            throw new SkipException("Cannot launch Node.js", e);
+        }
+        try {
+            assertThat(new LocalProcessInspector().findAgentProcess(ProcessHandle.current().pid())
+                .map(AgentProcess::kind)).hasValue(CodingAgentKind.MINIMAX_CODE);
+        } finally {
+            node.destroyForcibly();
+        }
+    }
+
 
     private static boolean isWindows() {
         return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
