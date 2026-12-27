@@ -12,6 +12,7 @@ on:
       - "src/main/resources/i18n/**"
       - "build.gradle.kts"
       - "scripts/doc-*.py"
+      - "scripts/doc-mockups/**"
       - "scripts/sync-version.py"
       - "scripts/external-api-check.py"
       - "scripts/validate-doc-svg.sh"
@@ -25,6 +26,7 @@ on:
       - "src/main/resources/i18n/**"
       - "build.gradle.kts"
       - "scripts/doc-*.py"
+      - "scripts/doc-mockups/**"
       - "scripts/sync-version.py"
       - "scripts/external-api-check.py"
       - "scripts/validate-doc-svg.sh"
@@ -62,6 +64,9 @@ jobs:
 
       - name: Version in sync
         run: python scripts/sync-version.py --check
+
+      - name: Interactive guide coverage
+        run: python scripts/doc-mockups/registry.py
 
       - name: Manifest + asset integrity
         run: python scripts/doc-links.py

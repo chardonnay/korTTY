@@ -88,7 +88,7 @@
   <path class="line" d="M 215 535 V 610"/>
   <path class="line" d="M 640 535 V 570 H 505 V 610"/>
   <path class="line" d="M 1065 535 V 610"/>
-  <path class="dash" d="M 780 497 C 850 560 940 560 1035 610"/>
+  <path class="dash" d="M780 497 H850 V556 H1010 V610"/>
 
   <text class="note" x="105" y="700">Model leases, atomic HNSW snapshots and lazy browser renderers keep native inference, retrieved data and UI resources independently bounded.</text>
 </svg>

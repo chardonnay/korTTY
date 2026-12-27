@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">Terminal session lifecycle</title>
+  <desc id="desc">A terminal tab moves from new tab through connecting to connected, and from there either to close on a clean logout or into a connection-lost state that keeps the tab open. A failed connect and a lost connection both lead to reconnect, which returns through connection setup. Split panes, broadcast, terminal effects and fullscreen are grouped as modes of a connected session rather than lifecycle states of their own.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#00657d"/></marker><style>text{font-family:Arial,Helvetica,sans-serif;fill:#132037;font-size:16px}.bg{fill:#f7f9fc}.state{fill:#ffffff;stroke:#0079ad;stroke-width:2;rx:16}.active{stroke:#007054}.warn{stroke:#ae5a00}.err{stroke:#b8284c}.group{fill:#edf2f9;stroke:#d5e5fc;stroke-width:2;stroke-dasharray:6 5;rx:16}.mode{fill:#ffffff;stroke:#0079ad;stroke-width:1.5;rx:12}.title{font-size:28px;font-weight:700;fill:#11233a}.small{font-size:14px;fill:#3a516c}.edge{font-size:13px;fill:#384d64}.line{stroke:#00657d;stroke-width:2;fill:none;marker-end:url(#arrow)}</style></defs>
+  <rect class="bg" width="1280" height="720"/>
+  <text class="title" x="40" y="54">Terminal Session Lifecycle</text>
+  <text class="small" x="40" y="82">How one tab moves between connecting, connected, lost and closed. Split panes, broadcast and effects are modes of a connected session, not states of their own.</text>
+
+  <!-- Happy path: one straight line, left to right -->
+  <rect class="state" x="48" y="150" width="160" height="62"/>
+  <text x="128" y="187" text-anchor="middle">New tab</text>
+
+  <rect class="state warn" x="298" y="150" width="170" height="62"/>
+  <text x="383" y="187" text-anchor="middle">Connecting</text>
+
+  <rect class="state active" x="558" y="150" width="170" height="62"/>
+  <text x="643" y="187" text-anchor="middle">Connected</text>
+
+  <rect class="state" x="1080" y="150" width="140" height="62"/>
+  <text x="1150" y="187" text-anchor="middle">Close</text>
+
+  <!-- What goes wrong -->
+  <rect class="state err" x="298" y="310" width="170" height="82"/>
+  <text x="383" y="344" text-anchor="middle">Failed</text>
+  <text class="small" x="383" y="368" text-anchor="middle">no auto-reconnect</text>
+
+  <rect class="state err" x="558" y="310" width="200" height="82"/>
+  <text x="658" y="344" text-anchor="middle">Connection lost</text>
+  <text class="small" x="658" y="368" text-anchor="middle">tab stays open · cursor stops</text>
+
+  <!-- Recovery -->
+  <rect class="state warn" x="418" y="470" width="200" height="82"/>
+  <text x="518" y="504" text-anchor="middle">Reconnect</text>
+  <text class="small" x="518" y="528" text-anchor="middle">double-click · automatic</text>
+
+  <!-- Modes of a connected session: grouped, so one connector replaces nine -->
+  <rect class="group" x="790" y="290" width="440" height="358"/>
+  <text x="814" y="322">Modes of a connected session</text>
+  <text class="small" x="814" y="344">Toggled while connected; closing the tab works from any mode.</text>
+
+  <rect class="mode" x="818" y="368" width="384" height="52"/>
+  <text x="1010" y="399" text-anchor="middle">Split pane</text>
+
+  <rect class="mode" x="818" y="436" width="384" height="52"/>
+  <text x="1010" y="467" text-anchor="middle">Broadcast</text>
+
+  <rect class="mode" x="818" y="504" width="384" height="52"/>
+  <text x="1010" y="535" text-anchor="middle">Effect active</text>
+
+  <rect class="mode" x="818" y="572" width="384" height="52"/>
+  <text x="1010" y="603" text-anchor="middle">Fullscreen UI — scrollbars hidden</text>
+
+  <!-- Connectors: right-angled, no crossings -->
+  <path class="line" d="M208 181 H298"/>
+  <path class="line" d="M468 181 H558"/>
+  <path class="line" d="M728 181 H1080"/>
+  <text class="edge" x="904" y="171" text-anchor="middle">exit · logout · Ctrl+W</text>
+
+  <path class="line" d="M430 212 V310"/>
+  <path class="line" d="M600 212 V310"/>
+  <text class="edge" x="614" y="278">network drop · server gone</text>
+
+  <path class="line" d="M370 392 V430 H460 V470"/>
+  <path class="line" d="M680 392 V430 H576 V470"/>
+
+  <path class="line" d="M418 511 H253 V244 H330 V212"/>
+  <text class="edge" x="241" y="452" text-anchor="end">returns through</text>
+  <text class="edge" x="241" y="470" text-anchor="end">connection setup</text>
+
+  <path class="line" d="M700 212 V240 H1010 V290"/>
+
+  <text class="small" x="40" y="682">A lost connection keeps the tab open in the red disconnected state instead of closing it; a clean remote logout still closes the tab.</text>
+  <text class="small" x="40" y="702">Reconnect re-runs connection setup for the same connection. Closing a tab stops its effects, journal and terminal resources.</text>
+</svg>

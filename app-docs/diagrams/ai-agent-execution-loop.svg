@@ -74,6 +74,6 @@
   <path class="line" d="M140 374 V450"/>
   <text class="small" x="150" y="418">yes</text>
 
-  <path class="dash" d="M880 490 C660 490 540 430 460 388 C420 366 400 350 360 332" />
+  <path class="dash" d="M880 490 H360 V332" />
   <text class="small" x="560" y="430">denied tools return to plan</text>
 </svg>

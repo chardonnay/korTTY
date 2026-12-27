@@ -5,7 +5,7 @@ guide=src/main/resources/guide
 root=$(git rev-parse --show-toplevel)
 gitdir=$(git rev-parse --absolute-git-dir)
 cd "$root"
-set -- "$1" app-docs/site app-docs/diagrams app-docs/screenshots build.gradle.kts scripts/build-docs-site.py scripts/extract_guide_segments.py .github/workflows/docs-autocommit.yml "$guide"
+set -- "$1" app-docs/site app-docs/diagrams app-docs/screenshots build.gradle.kts scripts/doc-mockups scripts/build-docs-site.py scripts/extract_guide_segments.py .github/workflows/docs-autocommit.yml "$guide"
 mode=$1
 shift
 
@@ -29,7 +29,14 @@ refresh() (
             echo "Run gradlew setupDocsVenv before building the guide." >&2
             exit 1
         fi
-        "$python" scripts/build-docs-site.py >&2
+        # The German edition uses reviewed JavaFX scenes, also on headless builders.
+        if git cat-file -e "$revision:scripts/doc-mockups/render_site.py" 2>/dev/null; then
+            git ls-files -z -- "$guide/de/assets/ui" | git checkout-index -z --stdin
+            "$python" scripts/build-docs-site.py --bundled >&2
+            mv "$guide" "$scratch/scene-input"
+        else
+            "$python" scripts/build-docs-site.py >&2
+        fi
         find build/guide -name 'sitemap.xml*' -delete
         mkdir -p src/main/resources
         mv build/guide "$guide"

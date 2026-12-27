@@ -1,848 +1,176 @@
 <!doctype html>
-<html lang="de" data-bs-theme="dark">
-
-<head>
-        <title>RAG-Wissensspeicher - korTTY Anleitung</title>
-        <meta charset="utf-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-        
-        <link rel="canonical" href="https://chardonnay.github.io/korTTY/guide/de/features/rag.html">
-        <meta name="author" content="korTTY">
-        <link rel="stylesheet" href="../assets/css/darcula-highlight.min.css">
-        <link rel="stylesheet" href="../assets/css/bootstrap.min.css">
-        <link rel="stylesheet" href="../assets/css/dracula-ui.min.css">
-        <link rel="stylesheet" href="../assets/css/mkdocs.min.css">
-        <link href="../assets/stylesheets/kortty.css" rel="stylesheet">
-        <link rel="icon" type="image/x-icon" href="../../en/assets/images/favicon.png">
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../favicon.svg"><title>RAG-Wissensspeicher · korTTY</title>
+<link rel="stylesheet" href="../style.css">
+<script>try{document.documentElement.dataset.mode=localStorage.mode||'dark'}catch{}</script><link rel="stylesheet" href="../extra.css"><link rel="stylesheet" href="../favorites.css"></head>
 
 
-</head>
-
-<body class="drac-bg-black-secondary drac-text-grey-ternary drac-text drac-scrollbar-purple">
-
-    <main class="d-flex">
-
-        <!-- block sidebar -->
-            <nav id="sidebar" class="sidebar drac-bg-black">
-    <div class="custom-menu">
-        <button type="button" id="sidebarCollapse" class="btn btn-primary">
-            <i class="fa fa-bars"></i>
-            <span class="sr-only">Menu</span>
-        </button>
-    </div>
-
-    <div class="p-4">
-        
-            <img class="logo" src="../../en/assets/images/favicon.png" height="150px">
-        
-
-        <div class="drac-text-center">
-            
-                <span class="drac-text drac-line-height drac-text-white">korTTY Anleitung</span>
-            
-        </div>
-
-        <div class="drac-box flex-column">
-            <ul class="dot-ul">
-                <li><div class="dot-li drac-bg-cyan"></div></li>
-                <li><div class="dot-li drac-bg-green"></div></li>
-                <li><div class="dot-li drac-bg-orange"></div></li>
-                <li><div class="dot-li drac-bg-pink"></div></li>
-                <li><div class="dot-li drac-bg-purple"></div></li>
-                <li><div class="dot-li drac-bg-red"></div></li>
-                <li><div class="dot-li drac-bg-yellow"></div></li>
-            </ul>
-        </div>
-
-        <hr class="drac-divider" />
-
-        <!-- block menu -->
-        <ul class="mb-5 drac-list drac-list-none">
-            
-            <li class="drac-box">
-                <a href="../index.html"
-                    class="
-                    drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-                    Startseite
-                </a>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#erste-schritte-collapse" aria-expanded="false">
-                    Erste Schritte
-                </a>
-                <div class="collapse" id="erste-schritte-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/installation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Installation
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/building-packages.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KorTTY-Pakete erstellen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/first-launch.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Erster Start – Master-Passwort
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../getting-started/main-window.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Übersicht des Hauptfensters
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#referenz-collapse" aria-expanded="false">
-                    Referenz
-                </a>
-                <div class="collapse" id="referenz-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/menu.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Menüreferenz
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/keyboard-shortcuts.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Tastaturkürzel
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/architecture.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Architektur
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/config-files.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Konfigurationsdateien
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/enterprise-policy.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Richtlinienkonfiguration
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/control-api.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Steuerungs-API
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../reference/cli.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Steuerungs-CLI
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="#" class="
-            drac-anchor-secondary btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-            data-bs-toggle="collapse" data-bs-target="#einstellungen-collapse" aria-expanded="false">
-            Einstellungen
-        </a>
-
-        <div class="collapse" id="einstellungen-collapse">
-            <ul class="mb-5 drac-list drac-list-none">
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/index.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Einstellungsreferenz
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/appearance.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Aussehen, Themen und Schriftart
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/colors.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Farben
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/terminal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/messaging.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Messaging
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/window.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Fenster
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/keyboard.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Tastatur
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/resources.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Ressourcen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/logging.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Protokollierung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/export.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Exportieren
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/backup.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/updates.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Aktualisierungen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/security.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherheit
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/language.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprache
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/translation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Übersetzung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/video.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Video
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/ai.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/ai-skills.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Skills
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/sftp.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SFTP-Manager
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/editor.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Editor
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="#" class="
-            drac-anchor-secondary btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-            data-bs-toggle="collapse" data-bs-target="#snippet-editor-collapse" aria-expanded="false">
-            Snippet-Editor
-        </a>
-
-        <div class="collapse" id="snippet-editor-collapse">
-            <ul class="mb-5 drac-list drac-list-none">
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/settings/snippet-editor/index.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Snippet-Editor
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/hardening-options.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Härtungsoptionen
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/input-hardening.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Eingabe-Härtung
-        </a>
-    </li>
-                    
-    <li class="drac-box-ternary">
-        <a href="../reference/language-migration.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprachvereinigung
-        </a>
-    </li>
-            </ul>
-        </div>
-    </li>
-            </ul>
-        </div>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class=" active 
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover"
-                    data-bs-toggle="collapse" data-bs-target="#funktionen-collapse" aria-expanded="true">
-                    Funktionen
-                </a>
-                <div class="collapse show" id="funktionen-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="connections.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Verbindungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminalsitzungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="shell-integration.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Shell-Integration
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal-notifications.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal-Benachrichtigungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="highlighting.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Hervorhebung von Schlüsselwörtern
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="command-palette.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Befehlspalette
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="tunnels.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SSH-Tunnel (Portweiterleitung)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="jump-server.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Jump-Server (Bastion Host)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="serial.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Serielle Verbindungen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="sftp.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            SFTP-Dateimanager
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="file-browser.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Dateibrowser
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="snippets.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Snippet-Manager
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="jobscheduler.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            JobScheduler
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="projects.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Projekte (Arbeitsbereiche)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="teamwork.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Teamarbeit (gemeinsame Verbindungen)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-assistant.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Assistent
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="local-models.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Lokale Modelle (llama.cpp und MLX)
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="rag.html"
-            class=" active 
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            RAG-Wissensspeicher
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-tools.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminal-KI-Agent und -Tools
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-agent-designs.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Agent-Designs
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-swarm.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Schwarm
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ai-memory.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            KI-Memory
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="security.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="session-isolation.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sitzungs-Isolation
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="backup.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sichern und wiederherstellen
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="recording.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminalaufzeichnung
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="session-journal.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sitzungsjournal
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="ascii-art.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            ASCII-Art
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="terminal-effect-plugins.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Terminaleffekt-Plugins
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="coding-agents.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Coding-Agents
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="i18n.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Sprachen und dynamische Übersetzung
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="drac-box">
-                <a href=".."
-                    class="
-                    drac-anchor btn-toggle d-inline-flex align-items-center border-0 drac-text-purple--hover collapsed"
-                    data-bs-toggle="collapse" data-bs-target="#über-kortty-collapse" aria-expanded="false">
-                    Über korTTY
-                </a>
-                <div class="collapse" id="über-kortty-collapse">
-                    <ul class="mb-5 drac-list drac-list-none">
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/release-notes.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Versionshinweise
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/feedback.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Feedback und Support
-        </a>
-    </li>
-                            
-    <li class="drac-box-ternary">
-        <a href="../about/anonymous-data.html"
-            class="
-            drac-anchor d-inline-flex align-items-center border-0 drac-text-purple--hover">
-            Anonyme Daten zur Applikationsoptimierung
-        </a>
-    </li>
-                    </ul>
-                </div>
-            </li>
-        </ul>
-        <!-- endblock -->
-    </div>
-</nav>
-        <!-- endblock -->
-
-        <nav class="divider drac-bg-purple-cyan"></nav>
-
-        <div class="content">
-            <!-- block header -->
-
-                <header>
-    <nav class="navbar navbar-expand-xl drac-bg-purple">
-        <div class="container-fluid">
-            
-            <button class="navbar-toggler w-100 text-center" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsMenu"
-                aria-controls="navbarsMenu" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse flex-column ml-auto" id="navbarsMenu">
-                <ul class="navbar-nav text-md-center">
-
-                    <!-- block preview -->
-                    <li class="nav-item">
-                            
-        <div class="container">
-            <div class="row row-preview">
-                <div class="col">
-                    <a href="local-models.html"
-                        class="btn-preview drac-btn drac-btn-outline drac-text-white drac-text-cyan-green--hover">
-                        <i class="fa fa-arrow-left"></i> Previous
-                    </a>
-                </div>
-                <div class="col">
-                    <a href="ai-tools.html"
-                        class="btn-preview drac-btn drac-btn-outline drac-text-white drac-text-cyan-green--hover" style="padding-left: 3%;">
-                        Next <i class="fa fa-arrow-right"></i>
-                    </a>
-                </div>
-            </div>
-        </div>
-                    </li>
-                    <!--  endblock -->
-
-                    <!-- block search -->
-                    <li class="nav-item">
+<body data-topic="features/rag.html" data-root="../" data-demo="-1">
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><b data-i="terminal"></b>korTTY</a><span class="division">Docs</span>
+<nav><a href="../index.html" class="">Übersicht</a><a href="../getting-started/installation.html">Erste Schritte</a><a href="../reference/menu.html">Referenz</a></nav>
+<button class="quick" data-search aria-label="Suche"><i data-i="search"></i><span>Suche</span></button>
+<button class="quick" id="openFavorites" aria-label="Favoriten" aria-haspopup="dialog"><i data-i="star"></i><span>Favoriten</span><b hidden></b></button>
+<a class="github" href="https://github.com/chardonnay/korTTY" aria-label="GitHub"><i data-i="github"></i></a>
+<button id="mode" aria-label="Farbschema wechseln" data-i="sun"></button>
+<button id="menu" aria-label="Kapitel einblenden" data-i="menu"></button>
+</div></header>
+<div class="guideScroll" tabindex="0">
 
 
+<main class="layout"><aside>
+<h4>Erste Schritte</h4>
+<a class="" href="../getting-started/installation.html">Installation</a>
 
+<a class="" href="../getting-started/building-packages.html">KorTTY-Pakete erstellen</a>
 
+<a class="" href="../getting-started/first-launch.html">Erster Start – Master-Passwort</a>
 
-<div role="search" class="search-box kt-search">
-	<form id="rtd-search-form" class="wy-form kt-search-form" action="../search.html" method="get">
-		<input type="text" name="q" id="mkdocs-search-query"
-		class="kt-search-input drac-input drac-input-search drac-input-white drac-text-white drac-bg-black-secondary"
-		placeholder="Durchsuchen"
-		autocomplete="off" title="Type search term here" /><button type="button" class="kt-search-clear" hidden
-		        aria-label="Suche zurücksetzen" title="Suche zurücksetzen">&times;</button>
-	</form>
-	<div id="mkdocs-search-results" class="kt-search-suggest"
-	     data-no-results-text="Keine Treffer"
-	     data-preparing-text="Suche wird vorbereitet …"
-	     data-more-text="{n} weitere Treffer anzeigen"></div>
-	<script>
-	  (function () {
-	    var box = document.currentScript.parentNode;
-	    var panel = box.querySelector('.kt-search-suggest');
-	    var input = box.querySelector('#mkdocs-search-query');
-	    var clear = box.querySelector('.kt-search-clear');
+<a class="" href="../getting-started/main-window.html">Übersicht des Hauptfensters</a>
+<h4>Referenz</h4>
+<a class="" href="../reference/menu.html">Menüreferenz</a>
 
-	    // Emptying the panel is what hides it (CSS :empty), so closing is just that.
-	    function close () { while (panel.firstChild) { panel.removeChild(panel.firstChild); } }
-	    // The button is only useful once there is something to clear.
-	    function sync () { clear.hidden = !input.value; }
+<a class="" href="../reference/keyboard-shortcuts.html">Tastaturkürzel</a>
 
-	    input.addEventListener('input', sync);
-	    clear.addEventListener('click', function () {
-	      input.value = '';
-	      sync();
-	      // search/main.js renders on keyup, which a programmatic clear never fires, so
-	      // the panel has to be emptied here or the old hits would outlive the query.
-	      close();
-	      input.focus();
-	    });
+<a class="" href="../reference/architecture.html">Architektur</a>
 
-	    document.addEventListener('click', function (e) { if (!box.contains(e.target)) { close(); } });
+<a class="" href="../reference/config-files.html">Konfigurationsdateien</a>
 
-	    // Escape has to be handled on keyUP, and on the document rather than the input.
-	    // search/main.js binds doSearch to the field's keyup, so anything that closed the
-	    // panel on keydown was undone microseconds later by that re-render — which is why
-	    // Escape appeared to do nothing at all. Listening on the document means this runs
-	    // after the field's own handler has already re-rendered, so closing sticks.
-	    // What the panel looked like BEFORE that re-render is the interesting state, so it
-	    // is captured on keydown: the usual two steps, Escape dismisses the suggestions,
-	    // Escape again empties the box.
-	    var panelWasOpen = false;
-	    document.addEventListener('keydown', function (e) {
-	      if (e.key === 'Escape') {
-	        panelWasOpen = !!panel.firstChild;
-	      }
-	    });
-	    document.addEventListener('keyup', function (e) {
-	      if (e.key !== 'Escape') {
-	        return;
-	      }
-	      // Only clear the field while it has focus — Escape elsewhere on the page is not ours.
-	      if (!panelWasOpen && document.activeElement === input && input.value) {
-	        input.value = '';
-	        sync();
-	      }
-	      close();
-	    });
+<a class="" href="../reference/enterprise-policy.html">Richtlinienkonfiguration</a>
 
-	    sync();  // a ?q= deep link arrives with the field already filled
-	  })();
-	</script>
-</div>
-                    </li>
-                    <!--  endblock -->
+<a class="" href="../reference/control-api.html">Steuerungs-API</a>
 
-                    <!-- block source -->
-                    <li class="nav-item">
-                        
-                    </li>
-                    <!--  endblock -->
+<a class="" href="../reference/cli.html">Steuerungs-CLI</a>
 
-                </ul>
-            </div>
+<details ><summary>Einstellungen</summary>
+<a class="" href="../reference/settings/index.html">Einstellungsreferenz</a>
 
-        </div>
-    </nav>
-</header>
-<div class="kt-lang-bar">
-  <a class="kt-lang-switch" href="../../en/features/rag.html"
-     title="English" hreflang="en">EN</a>
-</div>
+<a class="" href="../reference/settings/appearance.html">Aussehen, Themen und Schriftart</a>
 
-            <!-- endblock -->
+<a class="" href="../reference/settings/colors.html">Farben</a>
 
-            <!-- block content -->
-                <section class="p-md-5 section-content">
-    <article>
-        <p><h1 id="rag-wissensspeicher">RAG Wissensspeicher<a class="headerlink" href="#rag-wissensspeicher" title="Permanent link">&para;</a></h1>
+<a class="" href="../reference/settings/terminal.html">Terminal</a>
+
+<a class="" href="../reference/settings/messaging.html">Messaging</a>
+
+<a class="" href="../reference/settings/window.html">Fenster</a>
+
+<a class="" href="../reference/settings/keyboard.html">Tastatur</a>
+
+<a class="" href="../reference/settings/resources.html">Ressourcen</a>
+
+<a class="" href="../reference/settings/logging.html">Protokollierung</a>
+
+<a class="" href="../reference/settings/export.html">Exportieren</a>
+
+<a class="" href="../reference/settings/backup.html">Sicherung</a>
+
+<a class="" href="../reference/settings/updates.html">Aktualisierungen</a>
+
+<a class="" href="../reference/settings/security.html">Sicherheit</a>
+
+<a class="" href="../reference/settings/language.html">Sprache</a>
+
+<a class="" href="../reference/settings/translation.html">Übersetzung</a>
+
+<a class="" href="../reference/settings/video.html">Video</a>
+
+<a class="" href="../reference/settings/ai.html">KI</a>
+
+<a class="" href="../reference/settings/ai-skills.html">KI-Skills</a>
+
+<a class="" href="../reference/settings/sftp.html">SFTP-Manager</a>
+
+<a class="" href="../reference/settings/editor.html">Editor</a>
+
+<details ><summary>Snippet-Editor</summary>
+<a class="" href="../reference/settings/snippet-editor/index.html">Snippet-Editor</a>
+
+<a class="" href="../reference/hardening-options.html">Härtungsoptionen</a>
+
+<a class="" href="../reference/input-hardening.html">Eingabe-Härtung</a>
+
+<a class="" href="../reference/language-migration.html">Sprachvereinigung</a>
+</details>
+
+</details>
+
+<h4>Funktionen</h4>
+<a class="" href="connections.html">Verbindungen</a>
+
+<a class="" href="terminal.html">Terminalsitzungen</a>
+
+<a class="" href="shell-integration.html">Shell-Integration</a>
+
+<a class="" href="terminal-notifications.html">Terminal-Benachrichtigungen</a>
+
+<a class="" href="highlighting.html">Hervorhebung von Schlüsselwörtern</a>
+
+<a class="" href="command-palette.html">Befehlspalette</a>
+
+<a class="" href="tunnels.html">SSH-Tunnel (Portweiterleitung)</a>
+
+<a class="" href="jump-server.html">Jump-Server (Bastion Host)</a>
+
+<a class="" href="serial.html">Serielle Verbindungen</a>
+
+<a class="" href="sftp.html">SFTP-Dateimanager</a>
+
+<a class="" href="file-browser.html">Dateibrowser</a>
+
+<a class="" href="snippets.html">Snippet-Manager</a>
+
+<a class="" href="jobscheduler.html">JobScheduler</a>
+
+<a class="" href="projects.html">Projekte (Arbeitsbereiche)</a>
+
+<a class="" href="teamwork.html">Teamarbeit (gemeinsame Verbindungen)</a>
+
+<a class="" href="ai-assistant.html">KI-Assistent</a>
+
+<a class="" href="local-models.html">Lokale Modelle (llama.cpp und MLX)</a>
+
+<a class="current" href="rag.html">RAG-Wissensspeicher</a>
+
+<a class="" href="ai-tools.html">Terminal-KI-Agent und -Tools</a>
+
+<a class="" href="ai-agent-designs.html">KI-Agent-Designs</a>
+
+<a class="" href="ai-swarm.html">KI-Schwarm</a>
+
+<a class="" href="ai-memory.html">KI-Memory</a>
+
+<a class="" href="security.html">Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung</a>
+
+<a class="" href="session-isolation.html">Sitzungs-Isolation</a>
+
+<a class="" href="backup.html">Sichern und wiederherstellen</a>
+
+<a class="" href="recording.html">Terminalaufzeichnung</a>
+
+<a class="" href="session-journal.html">Sitzungsjournal</a>
+
+<a class="" href="ascii-art.html">ASCII-Art</a>
+
+<a class="" href="terminal-effect-plugins.html">Terminaleffekt-Plugins</a>
+
+<a class="" href="coding-agents.html">Coding-Agents</a>
+
+<a class="" href="i18n.html">Sprachen und dynamische Übersetzung</a>
+<h4>Über korTTY</h4>
+<a class="" href="../about/release-notes.html">Versionshinweise</a>
+
+<a class="" href="../about/feedback.html">Feedback und Support</a>
+
+<a class="" href="../about/anonymous-data.html">Anonyme Daten zur Applikationsoptimierung</a>
+
+</aside>
+<article><small>Funktionen</small>
+<h1 id="rag-wissensspeicher">RAG Wissensspeicher<a class="headerlink" href="#rag-wissensspeicher" title="Permanent link">&para;</a></h1>
 <p>Ein <strong>Wissensspeicher</strong> ermöglicht es einem KI-Profil, mit relevanten Auszügen aus lokalen Dateien zu antworten, ohne die vollständige Quellsammlung an das Modell zu senden. Der Standardspeicher verwendet einen lokalen Kosinus-Ähnlichkeits-HNSW-Snapshot; Als optionaler zweiter Wissensspeicher-Typ steht ein bestehender Qdrant-Service zur Verfügung.</p>
 <p><img alt="Knowledge-store indexing and retrieval pipeline" src="../assets/diagrams/rag-knowledge-pipeline.svg" /></p>
 <h2 id="erstellen-sie-einen-lokalen-wissensspeicher">Erstellen Sie einen lokalen Wissensspeicher<a class="headerlink" href="#erstellen-sie-einen-lokalen-wissensspeicher" title="Permanent link">&para;</a></h2>
 <p>Öffnen Sie <strong>KI &gt; KI-Manager &gt; Wissensspeicher</strong> und wählen Sie <strong>Wissensspeicher erstellen</strong>. Der Anfängerfluss benötigt einen Namen, ein installiertes Einbettungsmodell, Rollenverteilungen und mindestens eine überprüfte Quelle. Der Speichertyp, <strong>Embedding-Dimensionen</strong> und die optionalen Qdrant-Felder (<strong>Qdrant-Endpunkt</strong>, <strong>Sammlung</strong>, <strong>API-Key</strong>) bleiben unter <strong>Erweitert</strong> zusammengeklappt; korTTY verwaltet die lokalen HNSW-Graphparameter intern, sodass der normale Gebrauch keine Vektorindex-Tuning erfordert.</p>
-<p><img alt="Wissensspeicher with a local HNSW demo store and one manual folder source" src="../../en/assets/screenshots/ai/knowledge-stores.png" /></p>
 <p>Sie können die Größe des Dialogs ändern. Wenn Sie <strong>Erweitert</strong> aufklappen, vergrößert sich das Fenster, soweit auf dem Bildschirm Platz ist. Scrollen Sie bei Bedarf im Formular, um alle Felder zu erreichen. <strong>Speichern</strong> und <strong>Abbrechen</strong> bleiben unter dem Formular sichtbar.</p>
 <p>Wenn kein Einbettungsmodell installiert ist, öffnet derselbe Ablauf den Einrichtungsassistenten <a href="local-models.html">local-model </a> mit vorab ausgewählter Einbettungsrolle. Installieren Sie das vorausgewählte Modell Qwen3-Embedding 0.6B <code>Q8_0</code> oder wählen Sie eine der Katalogalternativen aus, die der Assistent für den Speicher dieses Computers anbietet – Qwen3-Embedding 4B oder 8B <code>Q4_K_M</code> auf Computern mit mindestens 16 oder 24 GiB, das mehrsprachige BGE-M3 <code>Q8_0</code> oder das sehr kleine und schnelle Nomic Embed Text v1.5 <code>Q8_0</code> – Kehren Sie dann zu <strong>Erstellen</strong> zurück. Ein Index ist an genau dieses Einbettungsmodell und die Dimensionsanzahl gebunden. Um eines davon zu ändern, muss es neu erstellt werden.</p>
 <p>So fügen Sie Inhalte hinzu:</p>
@@ -853,7 +181,6 @@
 <li>Bestätigen Sie erst, nachdem die Vorschau mit dem übereinstimmt, was Sie indizieren wollten.</li>
 <li>Warten Sie, bis die Textextraktion, das Chunking, die Einbettungen und die Snapshot-Aktivierung abgeschlossen sind. Sie können den Vorgang vor der Aktivierung abbrechen, ohne den vorherigen Snapshot zu beschädigen.</li>
 </ol>
-<p><img alt="Real review preview with unchanged, changed, and skipped demo files" src="../../en/assets/screenshots/ai/rag-preview.png" /></p>
 <p>Die Quelltabelle zeigt den Pfad, den Quellentyp, den Synchronisationsmodus, Status, Datei/Chunk-Anzahl, Problemanzahl und die letzte erfolgreiche Indizierung. Diese Werte bleiben auch nach Neustarts erhalten. Verfügbare Quellaktionen umfassen <strong>Dateien hinzufügen</strong>, <strong>Ordner hinzufügen</strong>, <strong>Jetzt aktualisieren</strong>, <strong>Sync-Modus</strong>, <strong>Erweitert</strong>, <strong>Aktivieren / deaktivieren</strong> und <strong>Entfernen</strong>; <strong>Abbrechen</strong> stoppt einen laufenden Scan- oder Indexierungsjob. Die Speichertabelle enthält <strong>Wissensspeicher erstellen</strong>, <strong>Konfigurieren</strong>, <strong>Speicher löschen</strong>, <strong>Testsuche</strong> und <strong>Aktualisieren</strong>.</p>
 <div class="admonition important">
 <p class="admonition-title">Ein Ordner wird immer zuerst überprüft</p>
@@ -986,29 +313,36 @@
 </tr>
 </tbody>
 </table>
-<p>Stellen Sie nach der Wiederherstellung auf einem anderen Computer die ursprünglichen Quellpfade wieder her oder verbinden Sie sie erneut, installieren Sie das Einbettungsmodell neu und führen Sie <strong>Jetzt aktualisieren</strong> aus, um den lokalen Snapshot neu zu erstellen. Qdrant-Daten bleiben in der Verantwortung der Qdrant-Bereitstellung.</p></p>
-    </article>
-</section>
-            <!-- endblock -->
+<p>Stellen Sie nach der Wiederherstellung auf einem anderen Computer die ursprünglichen Quellpfade wieder her oder verbinden Sie sie erneut, installieren Sie das Einbettungsmodell neu und führen Sie <strong>Jetzt aktualisieren</strong> aus, um den lokalen Snapshot neu zu erstellen. Qdrant-Daten bleiben in der Verantwortung der Qdrant-Bereitstellung.</p>
+<footer><a href="local-models.html">← Lokale Modelle (llama.cpp und MLX)</a><a href="ai-tools.html">Terminal-KI-Agent und -Tools →</a></footer></article>
+<section class="toc"><h4>Auf dieser Seite</h4><a href="#erstellen-sie-einen-lokalen-wissensspeicher">Erstellen Sie einen lokalen Wissensspeicher</a><a href="#unterstutzte-formate">Unterstützte Formate</a><a href="#sicheres-scannen-von-ordnern">Sicheres Scannen von Ordnern</a><a href="#automatische-und-manuelle-synchronisierung">Automatische und manuelle Synchronisierung</a><a href="#indizierung-und-ausfallsicherheit">Indizierung und Ausfallsicherheit</a><a href="#verwenden-sie-einen-wissensspeicher-mit-einem-ki-profil">Verwenden Sie einen Wissensspeicher mit einem KI-Profil</a><a href="#testabruf">Testabruf</a><a href="#dateien-und-sicherungsverhalten">Dateien und Sicherungsverhalten</a><button class="quick" data-search><i data-i="spark"></i>KI fragen</button></section>
+</main>
+</div>
+<dialog><form><i data-i="search"></i><input maxlength="1500" aria-label="Suchanfrage" placeholder="Was möchtest du wissen?" autocomplete="off"><button type="button" aria-label="Schließen" data-i="close"></button></form>
+<div class="options"><button id="askAI"><i data-i="spark"></i>KI fragen</button><span id="hint"></span></div><div id="results"></div></dialog>
+<dialog id="favorites" aria-labelledby="favTitle">
+<div class="favTop"><i data-i="star"></i><h2 id="favTitle">Favoriten</h2><button aria-label="Schließen" id="favClose" data-i="close"></button></div>
+<div id="favLibrary">
+<label class="favFilter"><i data-i="search"></i><input id="favQuery" type="search" placeholder="Namen, Notizen und Abschnitte suchen" aria-label="Favoriten durchsuchen" autocomplete="off"></label>
+<button id="favPage"></button>
+<button id="favUnlock" hidden>Tresor entsperren …</button>
+<button id="favSync" hidden title="Privaten Ordner zum Abgleich wählen. Auf beiden Geräten dasselbe persönliche Master-Passwort verwenden.">Sync einrichten …</button>
+<button id="favStop" hidden>Sync ausschalten</button>
+<div id="favAuto" hidden role="status"></div>
+<div id="favPrivacy">Nur in diesem Browser für diese Website gespeichert, unverschlüsselt. Beim Löschen der Websitedaten gehen Favoriten und Notizen verloren.</div>
+<div id="favList"></div>
+</div>
+<form id="favEditor" hidden>
+<div id="favSource"></div>
+<label>Name<input id="favName" required maxlength="160" autocomplete="off"></label>
+<label>Notiz <span>optional</span><textarea rows="5" id="favNote" maxlength="8000" placeholder="Was möchtest du dir merken?"></textarea></label>
+<div class="favActions"><button type="button" id="favDelete">Entfernen</button><button type="button" id="favCancel">Abbrechen</button><button type="submit" id="favSave">Speichern</button></div>
+</form>
+<p id="favStatus" role="status"></p>
+</dialog>
+<script src="../index-data.js" defer></script><script src="../app.js" defer></script>
+<script defer src="../favorites.js"></script>
+<script defer src="../assets/ui/flows.js"></script>
 
-            <!-- block footer -->
-<footer class="kt-footer">
-  <div class="kt-footer__line">MIT-lizenziert &middot; Entwickelt von Daniel Mengel</div>
-  <div class="kt-footer__line">korTTY <strong>v2.30.0</strong></div>
-</footer>
-
-            <!-- endblock -->
-        </div>
-
-    </main>
-
-        <script>var base_url = '..';</script>
-        <script src="../assets/js/jquery-3.3.1.slim.min.js"></script>
-        <script src="../assets/js/bootstrap.bundle.min.js"></script>
-        <script src="../assets/js/mkdocs.js"></script>
-			<script src="../assets/javascripts/kt-zoom.js" defer></script>
-			<script src="../search/main.js" defer></script>
-
-</body>
-
-</html>
+<script src="../assets/ui/rag.js" defer></script>
+<script src="../walkthrough.js" defer></script><script src="../zoom.js" defer></script></body></html>

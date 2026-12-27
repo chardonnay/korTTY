@@ -99,11 +99,11 @@
   <text class="detail" x="1015" y="533">WebView Prettier + SQL</text>
   <text class="detail" x="1016" y="549">JVM and native formatters</text>
 
-  <path class="line" d="M 505 210 C 420 245 280 280 170 350"/>
-  <path class="line" d="M 575 210 C 550 245 510 275 483 350"/>
-  <path class="line" d="M 730 210 C 750 245 780 275 796 350"/>
-  <path class="line" d="M 800 210 C 900 245 1010 280 1109 350"/>
-  <path class="dash" d="M 620 189 C 640 250 600 420 285 523"/>
+  <path class="line" d="M505 210 V244 H170 V280"/>
+  <path class="line" d="M575 210 V262 H483 V280"/>
+  <path class="line" d="M730 210 V262 H796 V280"/>
+  <path class="line" d="M800 210 V244 H1109 V280"/>
+  <path class="dash" d="M620 189 H640 V590 H326 V523 H285"/>
 
   <rect class="panel" x="120" y="625" width="1040" height="55"/>
   <text class="note" x="150" y="650">Embedded AI adds authenticated llama.cpp leases; RAG adds allowlisted extraction, embeddings and local HNSW snapshots.</text>

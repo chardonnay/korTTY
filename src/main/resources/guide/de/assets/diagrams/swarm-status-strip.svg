@@ -108,7 +108,7 @@
   <circle cx="558" cy="366" r="6" fill="#ef5350"/>
   <text class="chiptext" x="572" y="371">1 failed</text>
 
-  <path class="line" d="M694 328 C694 372 630 380 630 424"/>
+  <path class="line" d="M694 322 V430"/>
 
   <!-- Explainer cards -->
   <rect class="box" x="40" y="430" width="380" height="170"/>

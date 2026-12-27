@@ -84,6 +84,7 @@ final class BackupSecretReKeyer {
 
     private void reKeyFile(Path extractDir, String name, MasterPasswordReEncryptor reEncryptor) throws Exception {
         switch (name) {
+            case GuideFavoriteStore.FILE_NAME -> GuideFavoriteStore.rekey(extractDir, backupPassword, currentPassword);
             case XMLConnectionRepository.CONNECTIONS_FILE -> reKeyConnections(extractDir.resolve(name), reEncryptor);
             case CredentialManager.CREDENTIALS_FILE -> {
                 CredentialManager credentials = new CredentialManager(extractDir);

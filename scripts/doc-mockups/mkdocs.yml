@@ -1,0 +1,109 @@
+site_name: korTTY Handbuch
+theme:
+  name: null
+  custom_dir: theme
+use_directory_urls: false
+plugins: []
+hooks: [indexer.py]
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.details
+  - pymdownx.inlinehilite
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.keys
+  - pymdownx.snippets
+  - pymdownx.smartsymbols
+
+
+nav:
+  - Startseite: index.md
+  - Erste Schritte:
+      - getting-started/installation.md
+      - getting-started/building-packages.md
+      - getting-started/first-launch.md
+      - getting-started/main-window.md
+  - Referenz:
+      - reference/menu.md
+      - reference/keyboard-shortcuts.md
+      - reference/architecture.md
+      - reference/config-files.md
+      - reference/enterprise-policy.md
+      - reference/control-api.md
+      - reference/cli.md
+      - Einstellungen:
+          - reference/settings/index.md
+          - reference/settings/appearance.md
+          - reference/settings/colors.md
+          - reference/settings/terminal.md
+          - reference/settings/messaging.md
+          - reference/settings/window.md
+          - reference/settings/keyboard.md
+          - reference/settings/resources.md
+          - reference/settings/logging.md
+          - reference/settings/export.md
+          - reference/settings/backup.md
+          - reference/settings/updates.md
+          - reference/settings/security.md
+          - reference/settings/language.md
+          - reference/settings/translation.md
+          - reference/settings/video.md
+          - reference/settings/ai.md
+          - reference/settings/ai-skills.md
+          - reference/settings/sftp.md
+          - reference/settings/editor.md
+          - Snippet-Editor:
+              - reference/settings/snippet-editor/index.md
+              - reference/hardening-options.md
+              - reference/input-hardening.md
+              - reference/language-migration.md
+  - Funktionen:
+      - features/connections.md
+      - features/terminal.md
+      - features/shell-integration.md
+      - features/terminal-notifications.md
+      - features/highlighting.md
+      - features/command-palette.md
+      - features/tunnels.md
+      - features/jump-server.md
+      - features/serial.md
+      - features/sftp.md
+      - features/file-browser.md
+      - features/snippets.md
+      - features/jobscheduler.md
+      - features/projects.md
+      - features/teamwork.md
+      - features/ai-assistant.md
+      - features/local-models.md
+      - features/rag.md
+      - features/ai-tools.md
+      - features/ai-agent-designs.md
+      - features/ai-swarm.md
+      - features/ai-memory.md
+      - features/security.md
+      - features/session-isolation.md
+      - features/backup.md
+      - features/recording.md
+      - features/session-journal.md
+      - features/ascii-art.md
+      - features/terminal-effect-plugins.md
+      - features/coding-agents.md
+      - features/i18n.md
+  - Über korTTY:
+      - about/release-notes.md
+      - about/feedback.md
+      - about/anonymous-data.md

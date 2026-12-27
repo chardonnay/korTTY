@@ -48,5 +48,5 @@
 
   <path class="dash" d="M888 480 H872"/>
   <path class="dash" d="M888 500 H872"/>
-  <text class="small" x="640" y="686">The AI Agent panel can dock to the bottom, left, or right of the terminal area.</text>
+  <text class="small" x="357" y="710">The AI Agent panel can dock to the bottom, left, or right of the terminal area.</text>
 </svg>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="{{'favicon.svg'|url}}"><title>{{page.title|e}} · korTTY</title>
+<link rel="stylesheet" href="{{'style.css'|url}}">
+<script>try{document.documentElement.dataset.mode=localStorage.mode||'dark'}catch{}</script><link rel="stylesheet" href="{{'extra.css'|url}}"><link rel="stylesheet" href="{{'favorites.css'|url}}"></head>
+{% set home=page.is_homepage %}
+{% set demo={'features/connections.html':0,'features/sftp.html':1,'features/ai-assistant.html':2}.get(page.url,0 if home else -1) %}
+<body data-topic="{{page.url}}" data-root="{{base_url}}/" data-demo="{{demo}}">
+<header><div class="wrap bar">
+<a class="brand" href="{{'index.html'|url}}"><b data-i="terminal"></b>korTTY</a><span class="division">Docs</span>
+<nav><a href="{{'index.html'|url}}" class="{{'active' if home}}">Übersicht</a><a href="{{'getting-started/installation.html'|url}}">Erste Schritte</a><a href="{{'reference/menu.html'|url}}">Referenz</a></nav>
+<button class="quick" data-search aria-label="Suche"><i data-i="search"></i><span>Suche</span></button>
+<button class="quick" id="openFavorites" aria-label="Favoriten" aria-haspopup="dialog"><i data-i="star"></i><span>Favoriten</span><b hidden></b></button>
+<a class="github" href="https://github.com/chardonnay/korTTY" aria-label="GitHub"><i data-i="github"></i></a>
+<button id="mode" aria-label="Farbschema wechseln" data-i="sun"></button>
+{% if not home %}<button id="menu" aria-label="Kapitel einblenden" data-i="menu"></button>{% endif %}
+</div></header>
+<div class="guideScroll" tabindex="0">
+{% macro mock() %}
+<section class="mock" aria-label="Interaktive Simulation">
+<div class="showcase"></div>
+<div class="tabs">{% for icon,name in [('terminal','Verbindungen'),('folder','SFTP'),('spark','KI-Manager')] %}<button><i data-i="{{icon}}"></i>{{name}}</button>{% endfor %}</div></section>
+{% endmacro %}
+{% if home %}
+<main class="wrap"><div class="hero"><section class="intro">
+<small><u></u> DOKUMENTATION</small>
+<h1>korTTY<span> Handbuch</span></h1>
+<p>Von der ersten SSH-Verbindung bis zum eigenen KI-Assistenten. Hier findest du Anleitungen und Beispiele für deinen Terminal-Alltag.</p>
+<button data-search class="ask"><i data-i="spark"></i> Doku durchsuchen<span class="aiSuffix"> oder KI fragen</span> <kbd>Strg K</kbd></button>
+<div class="popular">Beliebt {% for tag in ['SSH-Schlüssel','SFTP','Tastenkürzel'] %}<button data-term="{{tag}}">{{tag}}</button>{% endfor %}</div>
+</section>{{mock()}}</div>
+<section class="topics"><h2>Direkt einsteigen</h2><div class="cards">
+{% for icon,name,desc,path in [('rocket','Erste Schritte','korTTY installieren und zum ersten Mal starten.','getting-started/installation'),('terminal','Verbindungen','SSH-Profile speichern und Server verbinden.','features/connections'),('folder','SFTP & Dateien','Dateien zwischen Rechner und Server übertragen.','features/sftp'),('spark','KI-Assistent','Modelle einrichten und Terminalausgaben analysieren.','features/ai-assistant'),('key','Tastenkürzel','Befehle und Funktionen per Tastatur aufrufen.','reference/keyboard-shortcuts'),('settings','Einstellungen','Farben, Schrift und Terminalverhalten anpassen.','reference/settings/index')] %}
+<a class="card" href="{{(path+'.html')|url}}"><b data-i="{{icon}}"></b><div><h3>{{name}}</h3>{{desc}}</div><i data-i="arrow"></i></a>
+{% endfor %}</div></section>
+<details class="all" id="demos"><summary><span id="count"></span> interaktive Anleitungen</summary><div id="walk-list" class="catalog"></div></details><details class="all"><summary>Alle Kapitel anzeigen</summary><div class="catalog">{{ self.chapters() }}</div></details></main>
+{% else %}
+<main class="layout"><aside>
+{% block chapters %}{% for group in nav if group.children %}<h4>{{group.title}}</h4>{% for item in group.children recursive %}
+{% if item.children %}<details {{'open' if item.active}}><summary>{{item.title}}</summary>{{ loop(item.children) }}</details>
+{% else %}<a class="{{'current' if item.active}}" href="{{item.url|url}}">{{item.title|e}}</a>{% endif %}
+{% endfor %}{% endfor %}{% endblock %}
+</aside>
+<article><small>{{page.parent.title}}</small>
+{{page.content}}
+<footer>{% if page.previous_page %}<a href="{{page.previous_page.url|url}}">← {{page.previous_page.title}}</a>{% endif %}{% if page.next_page %}<a href="{{page.next_page.url|url}}">{{page.next_page.title}} →</a>{% endif %}</footer></article>
+<section class="toc"><h4>Auf dieser Seite</h4>{% for h in page.toc %}{% for c in h.children %}<a href="{{c.url}}">{{c.title}}</a>{% endfor %}{% endfor %}<button class="quick" data-search><i data-i="spark"></i>KI fragen</button></section>
+</main>{% endif %}
+</div>
+<dialog><form><i data-i="search"></i><input maxlength="1500" aria-label="Suchanfrage" placeholder="Was möchtest du wissen?" autocomplete="off"><button type="button" aria-label="Schließen" data-i="close"></button></form>
+<div class="options"><button id="askAI"><i data-i="spark"></i>KI fragen</button><span id="hint"></span></div><div id="results"></div></dialog>
+<dialog id="favorites" aria-labelledby="favTitle">
+<div class="favTop"><i data-i="star"></i><h2 id="favTitle">Favoriten</h2><button aria-label="Schließen" id="favClose" data-i="close"></button></div>
+<div id="favLibrary">
+<label class="favFilter"><i data-i="search"></i><input id="favQuery" type="search" placeholder="Namen, Notizen und Abschnitte suchen" aria-label="Favoriten durchsuchen" autocomplete="off"></label>
+<button id="favPage"></button>
+<button id="favUnlock" hidden>Tresor entsperren …</button>
+<button id="favSync" hidden title="Privaten Ordner zum Abgleich wählen. Auf beiden Geräten dasselbe persönliche Master-Passwort verwenden.">Sync einrichten …</button>
+<button id="favStop" hidden>Sync ausschalten</button>
+<div id="favAuto" hidden role="status"></div>
+<div id="favPrivacy">Nur in diesem Browser für diese Website gespeichert, unverschlüsselt. Beim Löschen der Websitedaten gehen Favoriten und Notizen verloren.</div>
+<div id="favList"></div>
+</div>
+<form id="favEditor" hidden>
+<div id="favSource"></div>
+<label>Name<input id="favName" required maxlength="160" autocomplete="off"></label>
+<label>Notiz <span>optional</span><textarea rows="5" id="favNote" maxlength="8000" placeholder="Was möchtest du dir merken?"></textarea></label>
+<div class="favActions"><button type="button" id="favDelete">Entfernen</button><button type="button" id="favCancel">Abbrechen</button><button type="submit" id="favSave">Speichern</button></div>
+</form>
+<p id="favStatus" role="status"></p>
+</dialog>
+<script src="{{'index-data.js'|url}}" defer></script><script src="{{'app.js'|url}}" defer></script>
+<script defer src="{{ 'favorites.js'|url }}"></script>
+<script defer src="{{ 'assets/ui/flows.js'|url }}"></script>
+{% set native_ui = config.extra.scene_files.get(page.url) %}
+{% if home %}
+{% for scene in ['connections','sftp','ai-assistant'] %}
+<script defer src="{{ ('assets/ui/' ~ scene ~ '.js')|url }}"></script>
+<script defer src="{{ 'retain.js'|url }}" data-scene="{{ scene }}"></script>
+{% endfor %}
+{% elif native_ui %}<script src="{{ native_ui|url }}" defer></script>{% endif %}
+<script src="{{'walkthrough.js'|url}}" defer></script><script src="{{'zoom.js'|url}}" defer></script></body></html>

@@ -1,0 +1,79 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>korTTY · Vergleich</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:94%;max-width:1800px;background:#0a101b;color:#eff5ff;font:16px/1.5 "Segoe UI",sans-serif}header,nav,.control,section{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin:28px 0 16px;justify-content:space-between}h1{font-size:clamp(23px,3vw,34px);line-height:1.2;margin:5px 0}
+small{font-size:12px;letter-spacing:.13em;color:#56ddc1;font-weight:600}select,button{background:#152237;color:inherit;padding:9px 14px;font:inherit;border:1px solid #2d3f57;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:#57e4c1}button[aria-pressed=true]{color:#091d24;background:#5ce8ca}
+nav{padding:14px 0;border-block:1px solid #273951;justify-content:space-between}.note{font-size:14px;color:#a6bad1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px auto}
+article{min-width:0}section{font-size:15px;justify-content:space-between;margin:10px 0}section span{font-size:12px;color:#98acc8}
+.frame{display:flex;align-items:center;justify-content:center;min-height:320px;height:60vh;border:1px solid #283951;background:#101826;border-radius:12px;padding:12px;overflow:auto}
+.frame img,.frame svg{display:block;width:100%;height:100%;object-fit:contain;min-width:0}
+.frame text{white-space:pre}.clean .k-mouse,.clean .k-focus{display:none}
+.k-focus{animation:mark 2.4s ease-in-out infinite}@keyframes mark{50%{stroke-opacity:.35}}
+.k-mouse{animation:movein .65s ease-out both}@keyframes movein{from{transform:translate(-50px,30px)}}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.frame{height:auto;min-height:0}.frame img,.frame svg{max-height:60vh}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.frame.expanded{display:block;height:65vh;padding:0}
+.frame.expanded>*{max-height:none;min-width:100%;height:auto;width:var(--zoom)}
+@media(max-width:600px){select{max-width:100%}.frame.expanded{height:45vh}}
+</style></head>
+<body><header><div><small>KORTTY  /  __VERSION__</small><h1>Original und Mockup</h1><span class="note">__COUNT__ Anleitungen · korTTY für Windows</span></div><select id="topic" aria-label="Ansicht"></select></header>
+<nav><div class="control"><button id="prev" aria-label="Zurück">←</button><button id="next" aria-label="Weiter">→</button><button id="run" aria-pressed="false">Abspielen</button></div><b id="info"></b><label>Zoom <select id="scale"><option value="0">Einpassen</option><option value="1">1:1</option><option value="1.5">150 %</option><option value="2">200 %</option></select></label><label><input id="cue" type="checkbox" checked> Mauszeiger und Fokus</label></nav>
+<div class="grid"><article><section>Originalaufnahme <span id="origin">JavaFX · Testprofil</span></section><div class="frame"><img id="photo" alt="Fenster in korTTY"></div></article>
+<article><section>Mockup im Handbuch <span>SVG · Beispieldaten</span></section><div class="frame" id="drawing"></div></article></div>
+<p class="note">Beim Zoomen scrollen beide Ansichten zusammen. Mit ← und → wechselst du den Schritt. Für einen direkten Vergleich kannst du Mauszeiger und Fokus ausblenden. Die ersten beiden Installationsschritte zeigen die Originaldialoge aus der Windows-Installer-Vorschau.</p>
+<script>const root=''
+__REPLICA__
+const scenes=__SCENES__
+const photos=__PHOTOS__
+const assets=__ASSETS__
+const $=s=>document.getElementById(s)
+let i=0,timer=null
+for(let k of Object.keys(scenes).sort((a,b)=>scenes[a][0].localeCompare(scenes[b][0],"de"))){
+ const option=new Option(scenes[k][0],k)
+ $('topic').add(option)
+}
+function update(step){
+ let key=$('topic').value
+ window.korScene=scenes[key]
+ i=(step+3)%3
+ let [suffix,caption]=korScene[1][i]
+ $('photo').src=photos[key+suffix]
+ $('info').textContent=((i+1)+' / 3   ·   ')+caption
+ $('drawing').innerHTML=replica(key,i).replace(/assets\/ui\/([A-Za-z0-9.-]+)/g,(_,name)=>assets[name])
+ scaleViews()
+ $('origin').textContent=key==='installation' && i<2?'Windows Installer · MSI-Vorschau':'JavaFX · Testprofil'
+}
+function scaleViews(){
+ const zoom=Number($('scale').value)
+ const [suffix,,[x,y,w,h]]=korScene[1][i]
+ const width=korScene[2][suffix][0]
+ for(const f of framesUI){
+  f.classList.toggle('expanded',!!zoom)
+  f.style.setProperty('--zoom',width*zoom+'px')
+  const ratio=Math.max(zoom,f.clientWidth/width)
+  f.scrollTop=zoom?(y+h/2)*ratio-f.clientHeight/2:0
+  f.scrollLeft=zoom?(x+w/2)*ratio-f.clientWidth/2:0
+ }
+}
+const framesUI=Array.from(document.querySelectorAll('.frame'))
+for(const f of framesUI)f.onscroll=()=>{
+ if(!$('scale').selectedIndex)return
+ const other=framesUI.find(el=>el!==f)
+ if(other.scrollTop!==f.scrollTop)other.scrollTop=f.scrollTop
+ if(other.scrollLeft!==f.scrollLeft)other.scrollLeft=f.scrollLeft
+}
+$('scale').onchange=scaleViews
+$('photo').onload=scaleViews
+function stop(){clearInterval(timer);timer=null;$('run').textContent='Abspielen';$('run').setAttribute('aria-pressed','false')}
+$('topic').onchange=()=>{stop();update(0)}
+$('cue').onchange=()=>$('drawing').classList.toggle('clean',!$('cue').checked)
+$('next').onclick=()=>{stop();update(i+1)}
+$('prev').onclick=()=>{stop();update(i-1)}
+$('run').onclick=()=>{if(timer){stop();return}timer=setInterval(()=>update(i+1),4000);$('run').textContent='Pause';$('run').setAttribute('aria-pressed','true')}
+document.onkeydown=e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()}
+const start=location.hash.slice(1)
+$('topic').value=Object.hasOwn(scenes,start)?start:'installation'
+if(start){$('cue').checked=false;$('drawing').classList.add('clean')}
+update(0)
+</script></body></html>

@@ -13,8 +13,8 @@
   <rect class="box term" x="650" y="300" width="250" height="58"/><text x="703" y="335">TtyConnector</text>
   <rect class="box term" x="650" y="445" width="250" height="58"/><text x="696" y="480">SithTermFX widget</text>
   <rect class="box" x="965" y="445" width="160" height="58"/><text x="1016" y="480">User</text>
-  <path class="line" d="M280 174 H335"/><path class="line" d="M585 174 H650"/><path class="line" d="M650 174 H585"/><path class="line" d="M175 203 V300"/><path class="line" d="M280 329 H335"/><path class="line" d="M585 329 H650"/><path class="line" d="M775 358 V445"/><path class="line" d="M900 474 H965"/>
-  <path class="loop" d="M650 474 C520 565 390 500 460 358"/>
-  <text class="small" x="335" y="405">Session start applies appearance, overlay nodes, listeners, and optional connector wrapping.</text>
+  <path class="line" d="M280 174 H335"/><path class="line" d="M585 162 H650"/><path class="line" d="M650 186 H585"/><path class="line" d="M175 203 V300"/><path class="line" d="M280 329 H335"/><path class="line" d="M585 329 H650"/><path class="line" d="M775 358 V445"/><path class="line" d="M900 474 H965"/>
+  <path class="loop" d="M650 474 H460 V358"/>
+  <text class="small" x="85" y="593">Session start applies appearance, overlay nodes, listeners, and optional connector wrapping.</text>
   <text class="small" x="335" y="540">Disable, switch, or close tab calls stop() to remove overlays and bindings.</text>
 </svg>

@@ -90,6 +90,12 @@ public final class GuideViewer {
 
         WebEngine engine = webView.getEngine();
         installExternalLinkHandler(engine);
+        engine.getLoadWorker().stateProperty().addListener((obs, previous, current) -> {
+            if (!disposed && current == javafx.concurrent.Worker.State.SUCCEEDED) {
+                sizeDiagramViewer(webView, webView.getZoom());
+            }
+        });
+        if (app != null) GuideFavorites.install(engine, configDirectory(), app.getMasterPasswordManager(), stage, app.getGuideFavoriteSync());
 
         splitPane.getItems().add(webView);
         splitPane.getStyleClass().add("guide-split");
@@ -106,6 +112,14 @@ public final class GuideViewer {
             ToggleButton askToggle = new ToggleButton(I18n.get("guide.ask.toggle"));
             askToggle.setOnAction(event -> toggleAskPanel(askToggle.isSelected()));
             toolbar.getChildren().add(askToggle);
+            // DOM events only. No Java object, profile or token is exposed to JavaScript.
+            GuideQuestionLink.install(engine, question -> {
+                if (disposed || !askPanel.acceptQuestion(question)) {
+                    return;
+                }
+                askToggle.setSelected(true);
+                toggleAskPanel(true);
+            });
         } else {
             askPanel = null;
         }
@@ -267,13 +281,29 @@ public final class GuideViewer {
      * size, not the left half's.</p>
      */
     private void applyFontScale() {
-        webView.setZoom(fontScalePercent / 100.0);
+        double zoom = fontScalePercent / 100.0;
+        sizeDiagramViewer(webView, zoom);
+        webView.setZoom(zoom);
         if (askPanel != null) {
             askPanel.setFontScale(fontScalePercent);
         }
         fontResetButton.setText(fontScalePercent + " %");
         fontSmallerButton.setDisable(fontScalePercent <= GlobalSettings.MIN_GUIDE_FONT_SCALE_PERCENT);
         fontLargerButton.setDisable(fontScalePercent >= GlobalSettings.MAX_GUIDE_FONT_SCALE_PERCENT);
+    }
+
+    // Keep the modal within the JavaFX WebKit rendering budget on ultrawide displays.
+    // Page zoom also scales CSS pixels, so a CSS-only cap still exceeds that budget at A+.
+    static void sizeDiagramViewer(WebView view, double zoom) {
+        var document = view.getEngine().getDocument();
+        if (document == null) return;
+        var mock = document.getElementById("guide-mock-viewer");
+        if (mock != null) mock.setAttribute("data-scale", Double.toString(zoom));
+        var viewer = document.getElementById("guide-diagram-viewer");
+        if (viewer == null) return;
+        double scale = Math.max(1.0, zoom);
+        viewer.setAttribute("style", "max-width:" + (int) (2450 / scale)
+            + "px;max-height:" + (int) (1380 / scale) + "px");
     }
 
     /**

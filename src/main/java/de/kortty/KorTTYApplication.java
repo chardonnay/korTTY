@@ -95,6 +95,11 @@ public class KorTTYApplication extends Application {
     
     private ConfigurationManager configManager;
     private MasterPasswordManager masterPasswordManager;
+    private de.kortty.core.GuideFavoriteSync guideFavoriteSync;
+
+    public de.kortty.core.GuideFavoriteSync getGuideFavoriteSync() {
+        return guideFavoriteSync;
+    }
     private GPGKeyManager gpgKeyManager;
     private CredentialManager credentialManager;
     private EnvironmentManager environmentManager;
@@ -245,6 +250,7 @@ public class KorTTYApplication extends Application {
         // Initialize managers
         configManager = new ConfigurationManager(configDir);
         masterPasswordManager = new MasterPasswordManager(configDir);
+        guideFavoriteSync = new de.kortty.core.GuideFavoriteSync(configDir, masterPasswordManager);
         gpgKeyManager = new GPGKeyManager(configDir);
         credentialManager = new CredentialManager(configDir);
         environmentManager = new EnvironmentManager(configDir);
@@ -478,6 +484,7 @@ public class KorTTYApplication extends Application {
             
             // Load configuration
             configManager.load(masterPasswordManager.getDerivedKey());
+            guideFavoriteSync.start();
             
             // Load the per-feature stores one by one: a corrupt file in one of them must not skip
             // the unrelated managers behind it (the shared try block used to do exactly that).
@@ -832,6 +839,7 @@ public class KorTTYApplication extends Application {
             return;
         }
         shuttingDown = true;
+        if (guideFavoriteSync != null) guideFavoriteSync.close();
         logger.info("Shutting down {}...", APP_NAME);
         // Session workers would end on their own once korTTY's process is gone; end them now, cleanly.
         de.kortty.core.worker.SessionWorkerRegistry.terminateAll();
@@ -1067,6 +1075,7 @@ public class KorTTYApplication extends Application {
      * could not decrypt, then lets every open window refresh what depends on the vault.
      */
     public void onVaultUnlocked() {
+        if (guideFavoriteSync != null) guideFavoriteSync.start();
         logger.info("Master-password vault unlocked after startup");
         if (configManager != null && masterPasswordManager != null && masterPasswordManager.getDerivedKey() != null) {
             configManager.onVaultUnlocked(masterPasswordManager.getDerivedKey());
@@ -2055,6 +2064,7 @@ public class KorTTYApplication extends Application {
      */
     public void markRestoredBackupAwaitsRestart() {
         restoredBackupAwaitsRestart = true;
+        if (guideFavoriteSync != null) guideFavoriteSync.close();
         logger.warn("A restored backup replaced the master key; korTTY will not save its stores until it restarts");
     }
 
