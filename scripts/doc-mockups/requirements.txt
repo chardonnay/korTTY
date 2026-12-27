@@ -1,0 +1,3 @@
+-r ../../app-docs/site/requirements.txt
+pillow==13.0.0
+playwright==1.66.1

@@ -314,6 +314,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Build the korTTY docs site (offline).")
     ap.add_argument("--lang", choices=LANGS, help="build only this language")
     ap.add_argument("--no-strict", action="store_true", help="don't pass --strict")
+    ap.add_argument("--bundled", action="store_true", help="use the interactive German guide for the app")
     args = ap.parse_args()
 
     version = gradle_version()
@@ -321,7 +322,19 @@ def main() -> int:
     if not langs:
         sys.exit("FATAL: no language has content (missing docs/<lang>/index.md)")
 
-    built = [build_lang(l, not args.no_strict, version) for l in langs]
+    built = []
+    for lang in langs:
+        if args.bundled and lang == "de":
+            # Use reviewed scenes on headless builders. Pages still uses build_lang.
+            out = BUILD_OUT / lang
+            ui = REPO_ROOT / "src/main/resources/guide/de/assets/ui"
+            subprocess.run([sys.executable, "-B", str(REPO_ROOT / "scripts/doc-mockups/render_site.py"),
+                            str(ui), str(out)], check=True)
+            normalize_text_line_endings(out)
+            assert_offline(out)
+            built.append(out)
+        else:
+            built.append(build_lang(lang, not args.no_strict, version))
     print(f"\nDone. Built {', '.join(p.parent.name + '/' + p.name for p in built)} "
           f"under {BUILD_OUT}/.")
     return 0

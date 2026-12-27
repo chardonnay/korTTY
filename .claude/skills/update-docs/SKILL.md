@@ -85,6 +85,17 @@ and ship inside the app jar):
 ./scripts/optimize-png.sh <new-or-changed>.png ...   # or no args for all roots
 ```
 
+### 7a. Regenerate interactive walkthroughs
+
+Map every changed UI path to its scene in `scripts/doc-mockups/scenes.json`.
+For a new feature or dialog, update the English guide and manifest, implement
+the isolated JavaFX demo, bind the three animated steps to controls, and add
+the page to the interactive navigation. See `scripts/doc-mockups/README.md`.
+After generating German pages, run `./gradlew buildDocumentation`. Check the
+affected original and animation side by side, including their focus, labels,
+theme and clipping. Report new scenes, changed steps and any unverified UI.
+Never silence a failed check by loosening a threshold or reusing an old frame.
+
 ### 8. Sync version + validate (all must pass)
 ```bash
 python3 scripts/sync-version.py

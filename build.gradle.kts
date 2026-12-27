@@ -16,6 +16,7 @@ import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import java.util.Properties
 import java.util.concurrent.TimeUnit
+import java.time.Duration
 import java.util.zip.ZipFile
 
 group = "de.kortty"
@@ -556,6 +557,8 @@ tasks.named<JavaExec>("run") {
 val sithtermfxDir = layout.projectDirectory.dir("vendor/sithtermfx")
 
 tasks.register("cloneSithtermfx") {
+    // The local install task already skips precisely these pinned Maven artifacts.
+    onlyIf { !installedSithtermfxIsPresent() }
     group = "build"
     description = "Clone SithTermFX source at v$sithtermfxVersion into vendor/sithtermfx (no token required)."
     val dir = sithtermfxDir.asFile
@@ -1393,7 +1396,7 @@ tasks.register("setupDocsVenv") {
 
 tasks.register("buildDocsSite") {
     group = "documentation"
-    description = "Builds the bilingual offline guide site into build/guide for bundling and Pages."
+    description = "Builds the bilingual offline guide site into build/guide for the app, including the interactive German edition."
     inputs.dir("app-docs/site/docs")
     // overrides/ now also carries the offline search scripts (search/main.js,
     // search/worker.js), which shadow the ones MkDocs' search plugin ships.
@@ -1404,6 +1407,8 @@ tasks.register("buildDocsSite") {
     inputs.file("app-docs/site/mkdocs.de.yml")
     inputs.dir("app-docs/diagrams")
     inputs.file("scripts/build-docs-site.py")
+    inputs.dir("scripts/doc-mockups")
+    inputs.dir("src/main/resources/guide/de/assets/ui")
     // The toolchain shapes the generated HTML (Pygments alone decides how a `"` inside a code
     // block is written), so it belongs in the up-to-date check. Without it, upgrading a pinned
     // package left this task "up to date" against unchanged Markdown, stageGuideIntoResources
@@ -1419,7 +1424,7 @@ tasks.register("buildDocsSite") {
         val rc = runDocsCommand(
             rootDir,
             mapOf("KORTTY_VERSION" to project.version.toString()),
-            docsPythonExecutable(), builderScript.absolutePath
+            docsPythonExecutable(), builderScript.absolutePath, "--bundled"
         )
         if (rc != 0) {
             logger.warn(
@@ -1462,7 +1467,8 @@ tasks.register("stageGuideIntoResources") {
         // navigation, so any real theme marker distinguishes it: the Dracula build wraps every
         // page body in <article>, which the placeholder never emits. (Was "md-header" while the
         // site was built with Material — a marker that no longer exists in the output.)
-        if (!enIndex.isFile || !enIndex.readText().contains("<article")) {
+        if (!enIndex.isFile || !enIndex.readText().contains("<article") ||
+            !built.resolve("de/assets/ui/flows.js").isFile || !built.resolve("de/index.html").isFile) {
             logger.warn(
                 "stageGuideIntoResources: build/guide has no real MkDocs site (placeholder or empty); " +
                     "leaving the committed src/main/resources/guide untouched. " +
@@ -4591,4 +4597,163 @@ tasks.register<JavaExec>("closeConfirmationSmoke") {
     dependsOn(tasks.testClasses)
     mainClass.set("de.kortty.ui.CloseConfirmationSmoke")
     classpath = sourceSets.test.get().runtimeClasspath
+}
+
+// Interactive guide. Capture from the test runtime, never from an installed korTTY.
+// Separate from processResources: testClasses already depends on the application's resources.
+val mockRoot = layout.buildDirectory.dir("docMockups").get().asFile
+val mockTools = file("scripts/doc-mockups")
+val mockPythonOverride = providers.gradleProperty("docMockups.python").orNull
+val mockPython = mockPythonOverride ?: mockRoot.resolve(
+    if (isWindows) "venv/Scripts/python.exe" else "venv/bin/python"
+).absolutePath
+val setupMockups = tasks.register("setupDocMockups") {
+    group = "documentation"
+    onlyIf { mockPythonOverride == null }
+    inputs.files(mockTools.resolve("requirements.txt"), file("app-docs/site/requirements.txt"))
+    outputs.files(mockRoot.resolve("venv/ready"), mockRoot.resolve(if (isWindows) "venv/Scripts/python.exe" else "venv/bin/python"))
+    doLast {
+        val venv = mockRoot.resolve("venv")
+        val bootstrap = if (isWindows) "py" else "python3"
+        check(runDocsCommand(rootDir, emptyMap(), bootstrap, "-m", "venv", venv.absolutePath) == 0)
+        check(runDocsCommand(rootDir, emptyMap(), mockPython, "-m", "pip", "install", "-r",
+            mockTools.resolve("requirements.txt").absolutePath) == 0)
+        venv.resolve("ready").writeText("ok")
+    }
+}
+
+val mockScenes = providers.fileContents(layout.projectDirectory.file("scripts/doc-mockups/scenes.json"))
+    .asText.map { groovy.json.JsonSlurper().parseText(it) as Map<*, *> }
+val mockBatches = mapOf(
+    "Dialogs" to "DocDialogCapture",
+    "Settings" to "DocFeatureCapture",
+    "Assistant" to "DocFeatureCapture",
+    "Tools" to "DocFeatureCapture",
+    "Terminal" to "DocFeatureCapture",
+    "Browser" to "RemoteSidebarScreenshotGenerator",
+    "Transfer" to "SftpManagerScreenshotGenerator"
+)
+val captureDocMockups = mockBatches.map { (batch, runner) ->
+    tasks.register<JavaExec>("captureDoc$batch") {
+        group = "documentation"
+        dependsOn(tasks.testClasses)
+        classpath = sourceSets["test"].runtimeClasspath
+        mainClass.set("de.kortty.ui.$runner")
+        val output = mockRoot.resolve("captures/$batch")
+        val scenes = mockScenes.get().values.map { it as Map<*, *> }
+        val names = scenes.filter { it["batch"] == batch }.map { it["id"].toString() }
+        check(names.isNotEmpty())
+        inputs.property("sceneIds", names)
+        if (runner == "DocFeatureCapture") args(names)
+        inputs.property("guideVersion", project.version.toString())
+        outputs.dir(output)
+        timeout.set(Duration.ofMinutes(4))
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
+        systemProperty("kortty.screenshot.lang", "de")
+        lateinit var sandbox: File
+        doFirst {
+            sandbox = Files.createTempDirectory(temporaryDir.toPath(), "profile-").toFile()
+            workingDir(sandbox)
+            for (key in listOf("user.home", "java.io.tmpdir", "kortty.screenshot.outDir")) {
+                systemProperty(key, sandbox.absolutePath)
+            }
+            environment("TEMP", sandbox.absolutePath)
+            environment("TMP", sandbox.absolutePath)
+            // The sandbox is task-owned. Publish the batch only after a successful JVM exit.
+            val fresh = sandbox.resolve("frames")
+            systemProperty("kortty.doc.output", fresh.absolutePath)
+        }
+        doLast {
+            project.sync {
+                from(sandbox.resolve("frames"))
+                into(output)
+            }
+            check(sandbox.deleteRecursively())
+        }
+    }
+}
+
+fun mockCommand(taskName: String, action: String, descriptionText: String) =
+    tasks.register<Exec>(taskName) {
+        group = "documentation"
+        description = descriptionText
+        dependsOn(setupMockups)
+        inputs.dir(mockTools)
+        inputs.property("guideVersion", project.version.toString())
+        inputs.property("python", mockPython)
+        commandLine(mockPython, "-B", mockTools.resolve("build.py"), action, mockRoot, project.version)
+    }
+val generateDocMockups = mockCommand("generateDocMockups", "generate", "Export animated SVG scenes from live JavaFX controls.")
+generateDocMockups.configure {
+    dependsOn(captureDocMockups)
+    inputs.dir(mockRoot.resolve("captures"))
+    outputs.dir(mockRoot.resolve("generated"))
+}
+val generateDocComparison = mockCommand("generateDocComparison", "compare", "Create the offline original / mockup viewer.")
+generateDocComparison.configure {
+    dependsOn(generateDocMockups)
+    inputs.dir(mockRoot.resolve("generated"))
+    outputs.file(mockRoot.resolve("comparison.html"))
+}
+val verifyDocMockups = mockCommand("verifyDocMockups", "verify", "Check coverage, targets and render every step in Chrome.")
+verifyDocMockups.configure {
+    dependsOn(generateDocComparison)
+    inputs.file(mockRoot.resolve("comparison.html"))
+    inputs.dir(mockRoot.resolve("generated"))
+    inputs.dir("app-docs/site/docs/en/features")
+    outputs.file(mockRoot.resolve("verification.json"))
+}
+val renderDocumentation = mockCommand("renderDocumentation", "site", "Render the interactive German MkDocs guide.")
+renderDocumentation.configure {
+    dependsOn(verifyDocMockups)
+    inputs.dir(mockRoot.resolve("generated"))
+    inputs.dir("app-docs/diagrams")
+    inputs.files(fileTree("app-docs/site/docs/de") { include("**/*.md") })
+    outputs.dir(mockRoot.resolve("site"))
+}
+fun guideAudit(name: String, script: String, details: String) = tasks.register<Exec>(name) {
+    group = "verification"
+    description = details
+    dependsOn(renderDocumentation)
+    val site = mockRoot.resolve("site")
+    inputs.dir(site)
+    inputs.files(mockTools.resolve(script), mockTools.resolve("audit_tables.js"))
+    commandLine(mockPython, "-B", mockTools.resolve(script), site)
+}
+
+val verifyDocTables = guideAudit("verifyDocTables", "audit_tables.py", "Check every handbook table at four viewport widths.")
+val verifyDocDiagrams = guideAudit("verifyDocDiagrams", "audit_diagrams.py", "Check SVG text bounds and straight connectors in both themes.")
+val verifyDocZoom = guideAudit("verifyDocZoom", "audit_zoom.py", "Check diagram controls, mockup rendering and zoom in the handbook.")
+val buildDocumentation = tasks.register("buildDocumentation") {
+    group = "documentation"
+    description = "Build and verify the interactive German guide and comparison."
+    dependsOn(verifyDocTables, verifyDocDiagrams, verifyDocZoom)
+}
+if (providers.gradleProperty("docMockups").orNull?.toBooleanStrict()
+        ?: ((isWindows || osName.contains("mac") || System.getenv("DISPLAY") != null) && System.getenv("CI") == null)) {
+    tasks.named("build") { dependsOn(buildDocumentation) }
+}
+
+// Update the checked-in German guide only after all capture and browser checks pass.
+// Regular jars, IDE runs and headless packaging use these resources directly.
+tasks.register<Sync>("stageInteractiveGuide") {
+    group = "documentation"
+    description = "Refresh the bundled German handbook and its reviewed JavaFX scenes."
+    dependsOn(buildDocumentation)
+    from(mockRoot.resolve("site"))
+    into(guideResourcesDir.dir("de"))
+    exclude("**/sitemap.xml", "**/sitemap.xml.gz")
+}
+
+if (providers.gradleProperty("docMockups.bundle").orNull.toBoolean()) {
+    tasks.jar {
+        dependsOn(buildDocumentation)
+        val generatedGuide = mockRoot.resolve("site")
+        eachFile {
+            if (path.startsWith("guide/de/") && !file.toPath().startsWith(generatedGuide.toPath())) {
+                exclude()
+            }
+        }
+        from(generatedGuide) { into("guide/de") }
+    }
 }

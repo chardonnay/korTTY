@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
   <title id="title">Persistence &amp; encryption</title>
   <desc id="desc">How korTTY serializes config and encrypts secrets at rest.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#67e8f9"/></marker>
     <style>text{font-family:Arial,Helvetica,sans-serif;fill:#e6f3ff;font-size:16px}.bg{fill:#07111d}.box{fill:#13243a;stroke:#38bdf8;stroke-width:2;rx:12}.title{font-size:28px;font-weight:700;fill:#f8fafc}.subtitle{font-size:14px;fill:#b9c8da}.small{font-size:13px;fill:#b9c8da}.line{stroke:#67e8f9;stroke-width:2.6;fill:none;marker-end:url(#arrow)}.dash{stroke:#64748b;stroke-dasharray:7 7;fill:none}.secure{stroke:#f59e0b}.state{stroke:#34d399}.service{stroke:#60a5fa}.boxtitle{font-size:17px;font-weight:700;fill:#f8fafc}</style>
   </defs>
-  <rect class="bg" width="1200" height="640"/>
+  <rect class="bg" width="1200" height="675"/>
   <text class="title" x="40" y="52">Persistence &amp; Encryption</text>
   <text class="subtitle" x="40" y="80">korTTY serializes its config model to XML, then writes plaintext config straight to disk and routes secrets through AES-256-GCM encryption.</text>
 
@@ -44,21 +44,21 @@
   <path class="line" d="M260 298 H350"/>
   <text class="small" x="272" y="288">1. flush</text>
 
-  <path class="line" d="M590 280 C640 240 660 188 700 188"/>
-  <text class="small" x="600" y="212">2. config</text>
+  <path class="line" d="M590 280 H620 V188 H700"/>
+  <text class="small" x="631" y="178">2. config</text>
 
-  <path class="line" d="M590 320 C640 360 660 418 700 418"/>
-  <text class="small" x="600" y="392">3. secrets</text>
+  <path class="line" d="M590 320 H620 V418 H700"/>
+  <text class="small" x="631" y="442">3. secrets</text>
 
   <path class="line" d="M820 520 V476"/>
   <text class="small" x="828" y="504">derive key</text>
 
-  <path class="line" d="M940 188 C985 188 985 270 1010 285"/>
-  <text class="small" x="955" y="200">4. write</text>
+  <path class="line" d="M940 188 H1085 V250"/>
+  <text class="small" x="981" y="178">4. write</text>
 
-  <path class="line" d="M940 418 C985 418 985 326 1010 311"/>
-  <text class="small" x="950" y="392">5. write</text>
+  <path class="line" d="M940 418 H1085 V346"/>
+  <text class="small" x="981" y="408">5. write</text>
 
-  <path class="dash" d="M150 346 C150 560 700 600 940 560"/>
-  <text class="small" x="300" y="586">On startup the flow reverses: XML is read from ~/.kortty and secrets are decrypted back into the in-memory model.</text>
+  <path class="dash" d="M1128 346 V612 H150 V346"/>
+  <text class="small" x="260" y="648">At startup, korTTY reads the XML files from ~/.kortty and decrypts secrets in memory.</text>
 </svg>

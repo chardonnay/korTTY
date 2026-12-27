@@ -13,6 +13,8 @@ on:
       - "app-docs/screenshots/**"
       - "build.gradle.kts"
       - "scripts/build-docs-site.py"
+      - "scripts/doc-mockups/**"
+      - "src/main/resources/guide/de/assets/ui/**"
       - ".github/workflows/docs-site.yml"
   workflow_dispatch:
 
@@ -52,7 +54,7 @@ jobs:
           KORTTY_VERSION="$(grep -E '^version' build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
           export KORTTY_VERSION
           echo "Building korTTY guide v$KORTTY_VERSION"
-          python scripts/build-docs-site.py
+          python scripts/build-docs-site.py --bundled
 
       - name: Add guide language redirect
         run: |

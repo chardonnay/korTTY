@@ -99,6 +99,19 @@ docs. Run the maintenance skill:
 `owns_code` since its `last_synced_ref`, patches the affected pages and tables
 from the i18n labels, refreshes diagrams/screenshots, and re-runs the validators.
 
+### Interactive GUI walkthroughs
+
+For every changed dialog, control, shortcut, theme, icon, or layout, check
+`scripts/doc-mockups/scenes.json` and the matching JavaFX fixtures in
+`src/test/java/de/kortty/ui/Doc*Capture.java`. Add a walkthrough for each new
+feature page. For a new dialog within an existing feature, add a scenario or
+extend the existing flow, and record any deliberate exclusion in the review.
+Use a stable JavaFX ID when available. Derive focus from the live control bounds.
+Use isolated demo data only. Run `./gradlew buildDocumentation` on a desktop and
+inspect each affected step in `build/docMockups/comparison.html`. Check the
+captions and interaction order even if pixel checks pass. Never edit generated
+SVG or site output. Run `./gradlew stageInteractiveGuide` after review and commit the refreshed German resources. See `scripts/doc-mockups/README.md` for packaging and MSI changes.
+
 ## CI gates (`.github/workflows/docs-validate.yml`)
 
 ```bash

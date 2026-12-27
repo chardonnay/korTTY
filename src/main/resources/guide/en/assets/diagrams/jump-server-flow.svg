@@ -25,7 +25,7 @@
   <path class="line" d="M268 302 H355"/><text class="small" x="310" y="281" text-anchor="middle">SSH</text>
   <path class="line" d="M575 302 H662"/><text class="small" x="619" y="281" text-anchor="middle">Tunnel</text>
   <path class="line" d="M882 302 H969"/><text class="small" x="925" y="281" text-anchor="middle">Tunnel</text>
-  <path class="dash" d="M158 390 C158 492 1099 492 1099 390"/>
+  <path class="dash" d="M158 370 V456 H1099 V370"/>
   <text x="640" y="530" text-anchor="middle">Terminal, exec, SFTP and scheduled SSH traffic share the verified route.</text>
   <text class="small" x="640" y="574" text-anchor="middle">Every hop has its own host-key pin and authentication credentials.</text>
 </svg>

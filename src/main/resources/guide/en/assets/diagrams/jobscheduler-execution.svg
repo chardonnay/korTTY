@@ -24,12 +24,12 @@
   <text class="small" x="660" y="212">host-key pins</text>
   <text class="small" x="660" y="234">sudo secrets</text>
 
-  <rect class="box state" x="490" y="400" width="260" height="160"/>
-  <text class="boxhead" x="510" y="436">Run on target</text>
-  <text class="small" x="510" y="462">SSH command / snippet</text>
-  <text class="small" x="510" y="484">AI agent</text>
-  <text class="small" x="510" y="506">SFTP transfer</text>
-  <text class="small" x="510" y="528">rsync sync</text>
+  <rect class="box state" x="620" y="400" width="260" height="160"/>
+  <text class="boxhead" x="640" y="436">Run on target</text>
+  <text class="small" x="640" y="462">SSH command / snippet</text>
+  <text class="small" x="640" y="484">AI agent</text>
+  <text class="small" x="640" y="506">SFTP transfer</text>
+  <text class="small" x="640" y="528">rsync transfer</text>
 
   <rect class="box" x="930" y="150" width="220" height="110"/>
   <text class="boxhead" x="950" y="186">Record</text>
@@ -42,12 +42,12 @@
   <path class="line" d="M565 205 H640"/>
   <text class="small" x="572" y="195">2. fire</text>
 
-  <path class="line" d="M750 260 C745 320 660 350 645 398"/>
-  <text class="small" x="690" y="330">3. dispatch</text>
+  <path class="line" d="M750 260 V400"/>
+  <text class="small" x="650" y="319">3. dispatch</text>
 
-  <path class="line" d="M750 470 C880 460 1010 380 1040 262"/>
-  <text class="small" x="905" y="430">4. outcome</text>
+  <path class="line" d="M880 480 H1040 V260"/>
+  <text class="small" x="925" y="469">4. outcome</text>
 
-  <path class="dash" d="M1040 150 C1040 90 660 70 160 110 L160 148"/>
-  <text class="small" x="470" y="74">Status feeds the next scheduled run; failures surface in the menu bar.</text>
+  <path class="dash" d="M1040 150 V120 H160 V150"/>
+  <text class="small" x="390" y="110">The next run uses the recorded status. Failures appear in the menu bar.</text>
 </svg>

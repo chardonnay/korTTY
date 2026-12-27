@@ -86,7 +86,8 @@ public final class RemoteSidebarScreenshotGenerator {
         Path isolatedHome = Files.createTempDirectory("kortty-remote-sidebar-screenshot");
         System.setProperty("user.home", isolatedHome.toString());
         System.setProperty("TEST_MODE_KORTTY", "1");
-        Locale.setDefault(Locale.ENGLISH);
+        boolean interactiveGuide = System.getProperty("kortty.doc.output") != null;
+        Locale.setDefault(interactiveGuide ? Locale.GERMAN : Locale.ENGLISH);
 
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<String> failure = new AtomicReference<>();
@@ -95,7 +96,7 @@ public final class RemoteSidebarScreenshotGenerator {
         Platform.startup(() -> {
             try {
                 GlobalSettings settings = new GlobalSettings();
-                settings.setLanguage("en");
+                settings.setLanguage(interactiveGuide ? "de" : "en");
                 AppDesign design = AppDesign.fromId(System.getProperty(DESIGN_PROPERTY, AppDesign.NORMAL.getId()));
                 AppDesignStyleSupport.applyUserAgentStylesheet(design);
                 LanguageManager.getInstance().initialize(settings);
@@ -141,7 +142,16 @@ public final class RemoteSidebarScreenshotGenerator {
                     try {
                         root.applyCss();
                         root.layout();
-                        capture(root);
+                        if (interactiveGuide) {
+                            TableView<SftpFileItem> table = field(sidebar, "table");
+                            DocSceneExport.shot("file-browser", root);
+                            table.getSelectionModel().select(3);
+                            DocSceneExport.shot("file-browser-1", root);
+                            table.getSelectionModel().select(6);
+                            DocSceneExport.shot("file-browser-2", root);
+                        } else {
+                            capture(root);
+                        }
                     } catch (Throwable t) {
                         failure.compareAndSet(null, stack(t));
                     } finally {
@@ -235,7 +245,7 @@ public final class RemoteSidebarScreenshotGenerator {
         return ESC + "[1;32mdemo@web01" + ESC + "[0m:" + ESC + "[1;34m" + directory + ESC + "[0m$ ";
     }
 
-    private static String transcript() {
+    static String transcript() {
         return String.join("\r\n",
             prompt("~") + "cd /var/www/shop",
             prompt(FOLDER) + "git log --oneline -3",
@@ -249,7 +259,7 @@ public final class RemoteSidebarScreenshotGenerator {
     }
 
     /** The settings provider of a terminal tab (TerminalView's private KorTTYSettingsProvider). */
-    private static SettingsProvider terminalSettingsProvider(ConnectionSettings terminal) throws Exception {
+    static SettingsProvider terminalSettingsProvider(ConnectionSettings terminal) throws Exception {
         Class<?> type = Class.forName("de.kortty.ui.TerminalView$KorTTYSettingsProvider");
         Constructor<?> constructor = type.getDeclaredConstructor(ConnectionSettings.class,
             DynamicFontSizeSettingsProvider.class, IntSupplier.class);
@@ -290,7 +300,7 @@ public final class RemoteSidebarScreenshotGenerator {
     }
 
     /** Prints the transcript once, then waits silently until it is closed. */
-    private static final class DemoConnector implements TtyConnector {
+    static final class DemoConnector implements TtyConnector {
 
         private final CountDownLatch closed = new CountDownLatch(1);
         private final char[] transcript;

@@ -136,6 +136,16 @@ final class GuideAskPanel extends VBox {
             sourcesHeader, sourcesBox);
     }
 
+    /** Sending stays a native action so a page alone can never trigger inference. */
+    boolean acceptQuestion(String question) {
+        if (disposed || questionField.isDisabled()) {
+            return false;
+        }
+        questionField.setText(question);
+        questionField.positionCaret(question.length());
+        return true;
+    }
+
     void focusQuestionField() {
         questionField.requestFocus();
     }

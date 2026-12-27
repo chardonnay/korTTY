@@ -1,0 +1,306 @@
+{
+  "features/connections": {
+    "id": "connections", "batch": "Tools", "title": "Verbindungsmanager",
+    "steps": [
+      {"frame": "", "caption": "Datenbank auswählen", "text": "db-primary", "nth": 0, "offset": [-45, -5, 325, 42], "matches": 3},
+      {"frame": "-1", "caption": "Host und Benutzer von web-01 prüfen", "text": "Benutzer", "offset": [2, -40, 325, 77]},
+      {"frame": "-2", "caption": "Verbindungen im Netzplan ansehen", "control": "ScrollPane", "nth": 1, "matches": 2}
+    ]
+  },
+  "features/terminal": {
+    "id": "terminal", "batch": "Terminal", "title": "Terminal-Tabs",
+    "steps": [
+      {"frame": "", "caption": "Terminal von web-01 öffnen", "text": "web-01", "offset": [-10, -3, 80, 26]},
+      {"frame": "-1", "caption": "Zur Datenbank wechseln", "text": "db-primary", "offset": [5, -3, 90, 26]},
+      {"frame": "-2", "caption": "Zur Bastion wechseln", "text": "bastion", "offset": [7, -3, 78, 26]}
+    ]
+  },
+  "features/sftp": {
+    "id": "sftp", "batch": "Transfer", "title": "SFTP-Manager",
+    "steps": [
+      {"frame": "", "caption": "Lokalen Quellordner auswählen", "text": "src", "offset": [-6, -3, 244, 20]},
+      {"frame": "-1", "caption": "Remote-Auswahl prüfen", "offset": [-4, -10, 460, 35], "prefix": "Einträge: 13"},
+      {"frame": "-2", "caption": "deploy.sh auf der Gegenseite auswählen", "text": "deploy.sh", "nth": 1, "offset": [-3, -3, 254, 21], "matches": 2}
+    ]
+  },
+  "features/ai-assistant": {
+    "id": "ai-assistant", "batch": "Assistant", "title": "KI-Manager",
+    "steps": [
+      {"frame": "", "caption": "Standardprofil prüfen", "control": "ComboBox", "matches": 6},
+      {"frame": "-1", "caption": "Zuordnung der KI-Rollen ansehen", "control": "ComboBox", "nth": 1, "matches": 6},
+      {"frame": "-2", "caption": "Anfrageweg nachvollziehen", "text": "02", "offset": [-10, -60, 590, 129]}
+    ]
+  },
+  "features/tunnels": {
+    "id": "tunnels", "batch": "Dialogs", "title": "SSH-Tunnel",
+    "steps": [
+      {"frame": "", "caption": "Lokalen Tunnel auswählen", "control": "ComboBox"},
+      {"frame": "", "caption": "Bind-Adresse und Port prüfen", "control": "TextField", "matches": 3},
+      {"frame": "-1", "caption": "Ziel prüfen und Tunnel aktivieren", "control": "CheckBox"}
+    ]
+  },
+  "features/jump-server": {
+    "id": "jump-server", "batch": "Tools", "title": "Netzplan",
+    "steps": [
+      {"frame": "", "caption": "Bastion im Netzplan finden", "text": "bastion", "nth": 0, "offset": [-43, -15, 166, 45], "matches": 4},
+      {"frame": "-1", "caption": "Sprungstationen für web-01 prüfen", "text": "Dieser Rechner", "nth": 1, "offset": [-15, -17, 327, 90], "matches": 2},
+      {"frame": "-2", "caption": "Route zur Datenbank verfolgen", "text": "Dieser Rech...", "offset": [-12, -20, 317, 44]}
+    ]
+  },
+  "features/serial": {
+    "id": "serial", "batch": "Dialogs", "title": "Serielle Konsole",
+    "steps": [
+      {"frame": "", "caption": "Protokoll „Seriell“ wählen", "control": "ComboBox", "matches": 12},
+      {"frame": "", "caption": "Schnittstelle COM3 eintragen", "control": "ComboBox", "nth": 5, "matches": 12},
+      {"frame": "-1", "caption": "Baudrate und Leitungsoptionen prüfen", "control": "ComboBox", "nth": 6, "matches": 12}
+    ]
+  },
+  "features/file-browser": {
+    "id": "file-browser", "batch": "Browser", "title": "Remote-Dateien",
+    "steps": [
+      {"frame": "", "caption": "Dem Terminalpfad folgen", "text": "Folgt /var/www/shop", "offset": [-2, -5, 195, 43]},
+      {"frame": "-1", "caption": "Protokollordner markieren", "text": "logs", "offset": [-6, -3, 120, 21]},
+      {"frame": "-2", "caption": "Deploy-Skript auswählen", "text": "deploy.sh", "offset": [-6, -3, 125, 21]}
+    ]
+  },
+  "features/snippets": {
+    "id": "snippets", "batch": "Tools", "title": "Snippet-Manager",
+    "steps": [
+      {"frame": "", "caption": "Deploy-Snippet auswählen", "text": "deploy_release.sh", "nth": 0, "offset": [-24, -8, 250, 30], "matches": 4},
+      {"frame": "-1", "caption": "Shell-Skript im Editor prüfen", "text": "Bearbeiten", "offset": [-9, 30, 678, 239]},
+      {"frame": "-2", "caption": "Variablen kontrollieren", "text": "release_dir", "offset": [-3, -57, 359, 126]}
+    ]
+  },
+  "features/jobscheduler": {
+    "id": "jobscheduler", "batch": "Dialogs", "title": "JobScheduler",
+    "steps": [
+      {"frame": "", "caption": "SSH-Verbindung auswählen", "text": "Auswählen...", "offset": [-15, -5, 101, 30]},
+      {"frame": "-1", "caption": "Befehl für den Speicherbericht eintragen", "text": "df -h /", "offset": [-9, -3, 647, 42]},
+      {"frame": "-2", "caption": "Täglich um 08:00 Uhr einplanen", "text": "Uhrzeit", "offset": [-2, -46, 400, 72]}
+    ]
+  },
+  "features/projects": {
+    "id": "projects", "batch": "Dialogs", "title": "Projekteinstellungen",
+    "steps": [
+      {"frame": "", "caption": "Projektnamen eintragen", "control": "TextField"},
+      {"frame": "-1", "caption": "Beschreibung hinzufügen", "control": "TextArea"},
+      {"frame": "-2", "caption": "Automatische Wiederverbindung wählen", "control": "CheckBox"}
+    ]
+  },
+  "features/teamwork": {
+    "id": "teamwork", "batch": "Dialogs", "title": "Teamwork-Quelle",
+    "steps": [
+      {"frame": "", "caption": "Quelltyp GIT wählen", "control": "ComboBox"},
+      {"frame": "-1", "caption": "Repository-Adresse angeben", "control": "TextField"},
+      {"frame": "-2", "caption": "Prüfintervall auf 30 Minuten setzen", "control": "Spinner"}
+    ]
+  },
+  "features/security": {
+    "id": "security", "batch": "Settings", "title": "Sicherheit",
+    "steps": [
+      {"frame": "", "caption": "Master-Passwort prüfen", "text": "Das Master-Passwort wird verwendet, um alle gespeicherten Verbindungspasswörter zu verschlüsseln.", "offset": [-7, -35, 350, 68]},
+      {"frame": "-1", "caption": "Temporären SSH-Schlüssel aktivieren", "control": "CheckBox", "nth": 3, "matches": 5},
+      {"frame": "-2", "caption": "Änderung speichern", "text": "Speichern", "offset": [-61, -12, 172, 35]}
+    ]
+  },
+  "features/session-isolation": {
+    "id": "session-isolation", "batch": "Terminal", "title": "Sitzungs-Isolation",
+    "steps": [
+      {"frame": "", "caption": "Sandbox-Markierung erkennen", "text": "sandboxed", "offset": [-24, -3, 100, 26]},
+      {"frame": "-1", "caption": "Prozessisolation erkennen", "text": "process", "offset": [-5, -3, 78, 26]},
+      {"frame": "-2", "caption": "Tab ohne Isolation vergleichen", "text": "plain", "offset": [7, -3, 65, 26]}
+    ]
+  },
+  "features/backup": {
+    "id": "backup", "batch": "Settings", "title": "Backup",
+    "steps": [
+      {"frame": "", "caption": "Aufbewahrung prüfen", "control": "Spinner"},
+      {"frame": "-1", "caption": "Anzahl auf 15 erhöhen", "control": "Spinner"},
+      {"frame": "-2", "caption": "Einstellung speichern", "text": "Speichern", "offset": [-44, -12, 151, 35]}
+    ]
+  },
+  "features/recording": {
+    "id": "recording", "batch": "Dialogs", "title": "Terminalaufnahmen",
+    "steps": [
+      {"frame": "", "caption": "Einstellungen aufklappen", "text": "Einstellungen", "offset": [-24, -6, 164, 30]},
+      {"frame": "-1", "caption": "Speicherpfad prüfen", "control": "TextField", "matches": 3},
+      {"frame": "-2", "caption": "Aufnahmen für diese Sitzung aktivieren", "control": "CheckBox", "matches": 3}
+    ]
+  },
+  "features/session-journal": {
+    "id": "session-journal", "batch": "Tools", "title": "Sitzungsjournal",
+    "steps": [
+      {"frame": "", "caption": "Ersten Journaleintrag ansehen", "text": "Web Server — Checked and reloaded nginx", "offset": [-20, -6, 447, 25]},
+      {"frame": "-1", "caption": "Nächsten Eintrag auswählen", "text": "Database — Disk almost full on the data volume", "offset": [-20, -10, 447, 25]},
+      {"frame": "-2", "caption": "Sitzungsdetails vergleichen", "text": "Build Host — Ran a clean build", "offset": [-20, -14, 447, 25]}
+    ]
+  },
+  "features/highlighting": {
+    "id": "highlighting", "batch": "Tools", "title": "Hervorhebung",
+    "steps": [
+      {"frame": "", "caption": "Regelsatz auswählen", "text": "Fehler und Warnungen  ·  mitgeliefert", "offset": [-6, -9, 217, 27]},
+      {"frame": "-1", "caption": "Farben für Serverfehler prüfen", "text": "Weiß (hell)", "offset": [-33, -9, 211, 66]},
+      {"frame": "-2", "caption": "Diagnose-Snippet prüfen", "text": "Collect diagnostics (ops)", "offset": [-17, -14, 370, 38]}
+    ]
+  },
+  "features/command-palette": {
+    "id": "command-palette", "batch": "Dialogs", "title": "Befehlspalette",
+    "steps": [
+      {"frame": "-1", "caption": "Palette mit Strg + Umschalt + P öffnen", "node": "command-palette-field"},
+      {"frame": "", "caption": "„sftp“ eingeben", "node": "command-palette-field"},
+      {"frame": "", "caption": "SFTP-Client auswählen", "text": "Befehl", "nth": 0, "offset": [-15, -6, 622, 26], "matches": 4}
+    ]
+  },
+  "features/shell-integration": {
+    "id": "shell-integration", "batch": "Terminal", "title": "Shell-Integration",
+    "steps": [
+      {"frame": "", "caption": "Bash-Snippet ansehen", "text": "bash", "offset": [-12, -7, 53, 26]},
+      {"frame": "-1", "caption": "Zsh-Anleitung öffnen", "text": "zsh", "offset": [-10, -7, 43, 26]},
+      {"frame": "-2", "caption": "Fish-Integration vergleichen", "text": "fish", "offset": [-11, -7, 45, 26]}
+    ]
+  },
+  "features/terminal-notifications": {
+    "id": "terminal-notifications", "batch": "Dialogs", "title": "Tab überwachen",
+    "steps": [
+      {"frame": "", "caption": "Überwachungsoptionen im Tab-Menü finden", "text": "Auf Aktivität überwachen", "offset": [-20, -4, 322, 52]},
+      {"frame": "", "caption": "„Auf Aktivität überwachen“ wählen", "text": "Auf Aktivität überwachen", "offset": [-20, -4, 322, 26]},
+      {"frame": "-1", "caption": "Aktive Überwachung am Häkchen erkennen", "text": "Auf Aktivität überwachen", "offset": [-19, -3, 171, 25]}
+    ]
+  },
+  "features/local-models": {
+    "id": "local-models", "batch": "Assistant", "title": "Lokale Modelle",
+    "steps": [
+      {"frame": "", "caption": "Installiertes Modell ansehen", "text": "4.9 GiB  ·  GGUF · Q4_K_M  ·  Auto", "offset": [-1, -70, 475, 131]},
+      {"frame": "-1", "caption": "Bibliothek nach qwen3 durchsuchen", "text": "qwen3", "nth": 0, "offset": [-7, -8, 468, 32], "matches": 4},
+      {"frame": "-2", "caption": "Modelldetails prüfen", "text": "GGUF · Q4_K_M  ·  Chat / Texterstellung", "offset": [-8, -43, 282, 155]}
+    ]
+  },
+  "features/rag": {
+    "id": "rag", "batch": "Assistant", "title": "Wissensspeicher",
+    "steps": [
+      {"frame": "", "caption": "Wissensspeicher anlegen", "text": "Wissensspeicher erstellen", "offset": [-12, -9, 189, 33]},
+      {"frame": "-1", "caption": "Handbuch als lokalen Speicher prüfen", "text": "Handbuch", "offset": [-3, -7, 367, 28]},
+      {"frame": "-2", "caption": "Dokumentationsordner als Quelle prüfen", "text": "C:\\Demo\\docs", "offset": [-3, -8, 426, 32]}
+    ]
+  },
+  "features/ai-tools": {
+    "id": "ai-tools", "batch": "Tools", "title": "KI im Terminal",
+    "steps": [
+      {"frame": "", "caption": "Verbindung und Ziel prüfen", "text": "Verbindung: web-01", "offset": [4, -8, 270, 43]},
+      {"frame": "-1", "caption": "Nur eine Auskunft anfordern", "control": "TextArea"},
+      {"frame": "-2", "caption": "Ausgabeoption prüfen", "control": "CheckBox", "nth": 2, "matches": 3}
+    ]
+  },
+  "features/ai-agent-designs": {
+    "id": "ai-agent-designs", "batch": "Assistant", "title": "KI-Agent Design",
+    "steps": [
+      {"frame": "", "caption": "Kombination auswählen", "control": "ComboBox", "matches": 2},
+      {"frame": "-1", "caption": "Panel in der Liste finden", "text": "Aktiv", "offset": [-11, 13, 647, 28]},
+      {"frame": "-2", "caption": "Agenten in der Vorschau ansehen", "text": "warum ist /var fast voll?", "offset": [-9, -39, 592, 72]}
+    ]
+  },
+  "features/ai-swarm": {
+    "id": "ai-swarm", "batch": "Tools", "title": "KI-Schwarm",
+    "steps": [
+      {"frame": "", "caption": "Serverauswahl öffnen", "text": "Server auswählen…", "offset": [-10, -7, 156, 32]},
+      {"frame": "-1", "caption": "Frage für alle Server formulieren", "control": "TextArea"},
+      {"frame": "-2", "caption": "Tabellenformat vorgeben", "control": "TextArea"}
+    ]
+  },
+  "features/ai-memory": {
+    "id": "ai-memory", "batch": "Assistant", "title": "KI-Memory",
+    "steps": [
+      {"frame": "", "caption": "Memory-Einstellung prüfen", "control": "CheckBox"},
+      {"frame": "-1", "caption": "Token-Budget ablesen", "control": "Spinner"},
+      {"frame": "-2", "caption": "Gespeicherte Notiz prüfen", "text": "I maintain the demo fleet: web-demo-01 and web-demo-02 serve the shop behind one proxy.", "offset": [-11, -14, 710, 52]}
+    ]
+  },
+  "features/coding-agents": {
+    "id": "coding-agents", "batch": "Terminal", "title": "Coding-Agents",
+    "steps": [
+      {"frame": "", "caption": "Statusübersicht lesen", "text": "Hauptfenster", "offset": [-22, -6, 260, 32]},
+      {"frame": "-1", "caption": "Agent im API-Bereich finden", "text": "Bereich 1 · api", "offset": [-5, -7, 195, 32]},
+      {"frame": "-2", "caption": "Web-Tab vergleichen", "text": "web", "offset": [-22, -6, 188, 30]}
+    ]
+  },
+  "features/ascii-art": {
+    "id": "ascii-art", "batch": "Tools", "title": "ASCII-Art",
+    "steps": [
+      {"frame": "", "caption": "Beispieltext ansehen", "control": "TextField"},
+      {"frame": "-1", "caption": "Banner für korTTY prüfen", "text": "korTTY", "offset": [-5, 34, 344, 103]},
+      {"frame": "-2", "caption": "Auf 3-D umstellen", "control": "ComboBox", "matches": 3}
+    ]
+  },
+  "features/terminal-effect-plugins": {
+    "id": "terminal-effect-plugins", "batch": "Terminal", "title": "Terminaleffekte",
+    "steps": [
+      {"frame": "", "caption": "Ersten Effekt auswählen", "text": "Amber CRT '90", "offset": [-13, -7, 300, 25]},
+      {"frame": "-1", "caption": "Digital Rain ansehen", "text": "Digital Rain", "offset": [-13, -6, 300, 25]},
+      {"frame": "-2", "caption": "Neon City vergleichen", "text": "Neon City", "offset": [-13, -6, 300, 25]}
+    ]
+  },
+  "features/i18n": {
+    "id": "i18n", "batch": "Settings", "title": "Sprache",
+    "steps": [
+      {"frame": "", "caption": "Aktuelle Sprache prüfen", "control": "ComboBox"},
+      {"frame": "-1", "caption": "Automatische Erkennung wählen", "control": "ComboBox"},
+      {"frame": "-2", "caption": "Englisch auswählen", "control": "ComboBox"}
+    ]
+  },
+  "getting-started/installation": {
+    "id": "installation", "batch": "Dialogs", "title": "Windows-Installation",
+    "steps": [
+      {"frame": "welcome", "caption": "Mit „Next“ fortfahren", "setupBox": [395, 446, 89, 24]},
+      {"frame": "ready", "caption": "Installation mit „Install“ bestätigen", "setupBox": [355, 446, 129, 24]},
+      {"frame": "", "caption": "Version unter Hilfe › Über prüfen", "offset": [-2, -5, 150, 32], "prefix": "KorTTY v"}
+    ]
+  },
+  "getting-started/first-launch": {
+    "id": "first-launch", "batch": "Dialogs", "title": "Erster Start",
+    "steps": [
+      {"frame": "", "caption": "Master-Passwort festlegen", "control": "PasswordField", "matches": 2},
+      {"frame": "-1", "caption": "Passwort bestätigen und Stärke prüfen", "control": "PasswordField", "nth": 1, "matches": 2},
+      {"frame": "-2", "caption": "Freiwillige Statistikfreigabe prüfen", "control": "CheckBox"}
+    ]
+  },
+  "getting-started/main-window": {
+    "id": "main", "batch": "Dialogs", "title": "Hauptfenster",
+    "steps": [
+      {"frame": "", "caption": "Terminal-Werkzeuge finden", "text": "Terminal", "offset": [-10, -1, 196, 57]},
+      {"frame": "", "caption": "Verbindung hinzufügen", "text": "Verbindung hinzufügen", "offset": [-29, -7, 172, 33]},
+      {"frame": "", "caption": "Das Hilfemenü finden", "text": "Hilfe", "offset": [-15, -4, 52, 29]}
+    ]
+  },
+  "reference/settings/index": {
+    "id": "index", "batch": "Settings", "title": "Globale Einstellungen",
+    "steps": [
+      {"frame": "", "caption": "Oberfläche öffnen", "node": "settings-group-0"},
+      {"frame": "-1", "caption": "App-Design prüfen", "text": "App-Design:", "offset": [-8, -14, 362, 39]},
+      {"frame": "-2", "caption": "Schriftvorschau vergleichen", "text": "AaBbCcDdEe 0123456789", "offset": [-16, -14, 442, 56]}
+    ]
+  },
+  "reference/settings/ai": {
+    "id": "ai", "batch": "Assistant", "title": "KI-Profil",
+    "steps": [
+      {"frame": "", "caption": "Profilnamen prüfen", "control": "TextField", "matches": 3},
+      {"frame": "-1", "caption": "API-Adresse prüfen", "control": "TextField", "nth": 1, "matches": 3},
+      {"frame": "-2", "caption": "Rollen zuordnen", "text": "Coding", "offset": [-12, -71, 170, 170]}
+    ]
+  },
+  "reference/settings/colors": {
+    "id": "colors", "batch": "Settings", "title": "Farben",
+    "steps": [
+      {"frame": "", "caption": "Farbprofil prüfen", "control": "ComboBox"},
+      {"frame": "-1", "caption": "Vordergrund ändern", "control": "ColorPicker", "matches": 20},
+      {"frame": "-2", "caption": "Cursorfarbe anpassen", "control": "ColorPicker", "nth": 2, "matches": 20}
+    ]
+  },
+  "reference/keyboard-shortcuts": {
+    "id": "keyboard-shortcuts", "batch": "Settings", "title": "Tastenkürzel",
+    "steps": [
+      {"frame": "", "caption": "Suche nach Befehlen finden", "control": "TextField", "nth": 1, "matches": 3},
+      {"frame": "-1", "caption": "Nach Tab filtern", "control": "TextField", "nth": 1, "matches": 3},
+      {"frame": "-2", "caption": "Kürzel für Kopieren ablesen", "text": "Ctrl+C", "offset": [-7, -6, 117, 25]}
+    ]
+  }
+}

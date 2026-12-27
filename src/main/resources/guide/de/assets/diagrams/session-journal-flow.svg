@@ -52,15 +52,15 @@
 
   <path class="line" d="M250 188 H320"/>
   <path class="line" d="M550 188 H620"/>
-  <path class="line" d="M150 236 C150 325 400 325 620 325"/>
+  <path class="line" d="M150 236 V325 H620"/>
   <path class="line" d="M870 188 H960"/>
   <path class="line" d="M1095 236 V290"/>
   <path class="line" d="M870 325 H960"/>
-  <path class="line" d="M1095 386 C1095 430 940 452 890 486"/>
-  <path class="line" d="M745 236 C745 330 745 400 745 470"/>
+  <path class="line" d="M1030 386 V430 H846 V470"/>
+  <path class="line" d="M646 236 V262 H590 V416 H700 V470"/>
   <path class="line" d="M620 518 H510"/>
   <path class="line" d="M890 540 H990"/>
-  <path class="line" d="M1095 386 C1105 420 1110 440 1110 470"/>
+  <path class="line" d="M1110 386 V470"/>
 
   <text class="small" x="40" y="640">The redaction layer runs before anything is buffered: suppressed input is written only as a redacted placeholder. The capture log is append-only;</text>
   <text class="small" x="40" y="660">rotated parts are compressed, never deleted. The timeline page embeds the log for its slide-in panel and references screenshots relatively, so the</text>

@@ -48,6 +48,7 @@ class BackupCoverageTest {
         Map.entry("GlobalSettingsManager.SETTINGS_FILE", "global-settings.xml"),
         Map.entry("LoggingConfiguration.SETTINGS_FILE", "global-settings.xml"),
         Map.entry("ThemeManager.THEMES_FILE", "themes.xml"),
+        Map.entry("GuideFavoriteStore.FILE_NAME", "guide-favorites.enc"),
         Map.entry("JobSchedulerRepository.FILE_NAME", "job-scheduler.xml"),
         Map.entry("MasterPasswordManager.MASTER_KEY_FILE", "master.key"),
         Map.entry("SshHostKeyTrustManager.STORE_FILE_NAME", "ssh-host-keys.properties"),
@@ -72,6 +73,7 @@ class BackupCoverageTest {
 
     /** {@code SimpleClass.CONSTANT} → why the file is deliberately not part of the backup. */
     private static final Map<String, String> EXCLUDED = Map.ofEntries(
+        Map.entry("GuideFavoriteStore.LEGACY", "plaintext migration input, only the encrypted store is backed up"),
         Map.entry("HuggingFaceTokenStore.FILE_NAME",
             "legacy token file; the live token is GlobalSettings.encryptedHuggingFaceToken"),
         Map.entry("JvmLaunchProfileStore.FILE_NAME", "launcher mirror of global-settings.xml"),
@@ -102,6 +104,8 @@ class BackupCoverageTest {
 
     /** Files in ~/.kortty that must never end up in a backup archive. */
     private static final List<String> NEVER_BACKED_UP = List.of(
+        "guide-favorites.json",
+        "guide-sync-folder.txt",
         "master.autounlock",
         "jvm-launch.properties",
         "huggingface-token.enc",

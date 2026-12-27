@@ -69,6 +69,7 @@ public class BackupManager {
      * constant is neither listed here nor explicitly excluded.
      */
     private static final List<String> MANAGED_BACKUP_FILES = List.of(
+        GuideFavoriteStore.FILE_NAME,
         XMLConnectionRepository.CONNECTIONS_FILE,
         CredentialManager.CREDENTIALS_FILE,
         GPGKeyManager.GPG_KEYS_FILE,
@@ -111,6 +112,7 @@ public class BackupManager {
      * master password from. The other managed files keep the permissions of the file they replace.
      */
     private static final Set<String> OWNER_ONLY_RESTORED_FILES = Set.of(
+        GuideFavoriteStore.FILE_NAME,
         XMLConnectionRepository.CONNECTIONS_FILE,
         CredentialManager.CREDENTIALS_FILE,
         SSHKeyManager.SSH_KEYS_FILE,
@@ -123,6 +125,7 @@ public class BackupManager {
      * see {@link BackupSecretReKeyer} — or does not import them.
      */
     static final List<String> MASTER_KEY_ENCRYPTED_FILES = List.of(
+        GuideFavoriteStore.FILE_NAME,
         XMLConnectionRepository.CONNECTIONS_FILE,
         CredentialManager.CREDENTIALS_FILE,
         SSHKeyManager.SSH_KEYS_FILE,

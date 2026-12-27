@@ -93,21 +93,21 @@
   <path class="line" d="M 165 277 V 345"/>
   <path class="line" d="M 260 246 H 365"/>
   <path class="line" d="M 460 277 V 345"/>
-  <path class="line" d="M 555 376 C 610 376 620 234 670 234"/>
-  <path class="line" d="M 555 376 H 670"/>
-  <text class="branchLabel" x="602" y="241">SSH</text>
-  <text class="branchLabel" x="600" y="362">Mosh</text>
+  <path class="line" d="M555 354 H610 V234 H670"/>
+  <path class="line" d="M555 398 H651 V344 H670"/>
+  <text class="branchLabel" x="595" y="221">SSH</text>
+  <text class="branchLabel" x="591" y="383">Mosh</text>
   <path class="line" d="M 880 234 H 1000"/>
-  <path class="line" d="M 880 344 C 940 344 942 246 1000 246"/>
+  <path class="line" d="M880 344 H929 V246 H1000"/>
   <path class="line" d="M 775 373 V 425"/>
-  <path class="softLine" d="M 880 454 C 955 454 955 282 1000 264"/>
+  <path class="softLine" d="M880 454 H942 V256 H1000"/>
   <path class="line" d="M 1102 263 V 295"/>
   <path class="line" d="M 1102 353 V 385"/>
   <path class="line" d="M 1102 443 V 475"/>
 
-  <path class="line" d="M 555 246 C 600 246 605 525 670 525"/>
-  <text class="branchLabel" x="590" y="505">Local shell</text>
-  <path class="line" d="M 880 525 C 945 525 952 268 1000 250"/>
+  <path class="line" d="M400 277 H350 V525 H670"/>
+  <text class="branchLabel" x="505" y="514">Local shell</text>
+  <path class="line" d="M880 525 H955 V272 H1015 V263"/>
 
   <rect class="lane" x="215" y="600" width="850" height="72"/>
   <text class="note" x="245" y="631">Terminal color handling is stored globally and per connection; disabling it ignores color SGR sequences only.</text>

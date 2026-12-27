@@ -77,6 +77,8 @@ public final class SftpManagerScreenshotGenerator {
     private static final double WIDTH = 1500;
     private static final double HEIGHT = 820;
 
+    private static final boolean INTERACTIVE_GUIDE = System.getProperty("kortty.doc.output") != null;
+    private static final String DEMO_PASSWORD = java.util.UUID.randomUUID().toString();
     private static Path home;
     private static Path remoteRoot;
     private static Path localDemo;
@@ -157,7 +159,7 @@ public final class SftpManagerScreenshotGenerator {
         // A fixed, short folder keeps the local path in the shot the same on every run (a Mac's
         // default temp folder is long and random); it is this generator's own and starts empty.
         Path tmp = Path.of("/tmp");
-        if (Files.isDirectory(tmp)) {
+        if (!INTERACTIVE_GUIDE && Files.isDirectory(tmp)) {
             home = tmp.resolve("kortty-demo");
             deleteTree(home);
             Files.createDirectories(home);
@@ -165,7 +167,7 @@ public final class SftpManagerScreenshotGenerator {
             home = Files.createTempDirectory("kortty-demo");
         }
         System.setProperty("user.home", home.toString());
-        Locale.setDefault(Locale.ENGLISH);
+        Locale.setDefault(INTERACTIVE_GUIDE ? Locale.GERMAN : Locale.ENGLISH);
         outDir = Path.of(System.getProperty("kortty.screenshot.outDir", "app-docs/screenshots/sftp")).toAbsolutePath();
         Files.createDirectories(outDir);
         remoteRoot = Files.createDirectories(home.resolve("server"));
@@ -223,7 +225,7 @@ public final class SftpManagerScreenshotGenerator {
             TabPane tabPane = new TabPane();
             Stage stage = new Stage();
             stage.setScene(new Scene(tabPane, WIDTH, HEIGHT));
-            tab = new SFTPManagerTab(app, connection, "secret", null, 0, null);
+            tab = new SFTPManagerTab(app, connection, DEMO_PASSWORD, null, 0, null);
             tabPane.getTabs().add(tab);
             stage.show();
             AppDesignStyleSupport.applyToWindow(stage, design, true);
@@ -237,6 +239,33 @@ public final class SftpManagerScreenshotGenerator {
         call("navigateLocal", localDemo.toString());
         waitFor("remote demo folder", () -> "/home/demo".equals(field(TextField.class, "remotePathField").getText()));
         waitFor("local demo folder", () -> names(localTable()).contains("src"));
+
+        if (INTERACTIVE_GUIDE) {
+            for (int step = 0; step < 3; step++) {
+                int state = step;
+                fx(() -> {
+                    field(TextField.class, "localPathField").setText("C:\\Demo\\work\\webshop");
+                    if (state == 0) {
+                        select(localTable(), "src");
+                        localTable().requestFocus();
+                    } else {
+                        if (state == 1) {
+                            select(remoteTable(), "backups", "deploy.sh", "notes.md");
+                        } else {
+                            select(remoteTable(), "deploy.sh");
+                        }
+                        remoteTable().requestFocus();
+                    }
+                    return null;
+                });
+                settle();
+                fx(() -> {
+                    DocSceneExport.shot(state == 0 ? "sftp" : "sftp-" + state, tab.getTabPane());
+                    return null;
+                });
+            }
+            return;
+        }
 
         // 1. Sort groups: hidden folders, hidden files, folders, files.
         check(names(remoteTable()).equals(List.of("..", ".cache", ".config", ".ssh", ".bash_history", ".bashrc",
@@ -984,16 +1013,19 @@ public final class SftpManagerScreenshotGenerator {
         write(demo.resolve("deploy.sh"), 2_140);
         write(demo.resolve("notes.md"), 5_320);
         sparse(demo.resolve("site-backup.tar.gz"), 48L * 1024 * 1024);
-        Files.setPosixFilePermissions(demo.resolve("deploy.sh"), PosixFilePermissions.fromString("rwxr-xr-x"));
+
         write(demo.resolve("backups/db-2026-09-13.sql"), 2_400_000);
         write(demo.resolve("www/index.html"), 18_000);
-        // The demo accounts the name lookup finds for the UID and GID the demo files have here
-        // (under /tmp a Mac gives new files the folder's group, GID 0).
-        int uid = (Integer) Files.getAttribute(demo.resolve("deploy.sh"), "unix:uid");
-        int gid = (Integer) Files.getAttribute(demo.resolve("deploy.sh"), "unix:gid");
-        Files.writeString(home.resolve("passwd"), "demo:x:" + uid + ":" + gid + ":Demo:/home/demo:/bin/bash\n");
-        Files.writeString(home.resolve("group"), "webteam:x:" + gid + ":demo\n");
-        Files.setPosixFilePermissions(demo.resolve(".ssh"), PosixFilePermissions.fromString("rwx------"));
+        if (!INTERACTIVE_GUIDE) {
+            Files.setPosixFilePermissions(demo.resolve("deploy.sh"), PosixFilePermissions.fromString("rwxr-xr-x"));
+            // The demo accounts the name lookup finds for the UID and GID the demo files have here
+            // (under /tmp a Mac gives new files the folder's group, GID 0).
+            int uid = (Integer) Files.getAttribute(demo.resolve("deploy.sh"), "unix:uid");
+            int gid = (Integer) Files.getAttribute(demo.resolve("deploy.sh"), "unix:gid");
+            Files.writeString(home.resolve("passwd"), "demo:x:" + uid + ":" + gid + ":Demo:/home/demo:/bin/bash\n");
+            Files.writeString(home.resolve("group"), "webteam:x:" + gid + ":demo\n");
+            Files.setPosixFilePermissions(demo.resolve(".ssh"), PosixFilePermissions.fromString("rwx------"));
+        }
         stamp(demo);
 
         for (String dir : List.of(".git", ".github", "docs", "src")) {
@@ -1102,15 +1134,17 @@ public final class SftpManagerScreenshotGenerator {
         server.setPort(0);
         server.setKeyPairProvider(new SimpleGeneratorHostKeyProvider(hostKey));
         server.setCipherFactories(List.of(BuiltinCiphers.aes128gcm));
-        server.setPasswordAuthenticator((username, password, session) -> "secret".equals(password));
+        server.setPasswordAuthenticator((username, password, session) -> DEMO_PASSWORD.equals(password));
         server.setFileSystemFactory(new VirtualFileSystemFactory(remoteRoot));
         server.setSubsystemFactories(List.of(new SftpSubsystemFactory.Builder().build()));
         // SFTP 3, as OpenSSH speaks it: owners and groups arrive as UID and GID only.
         org.apache.sshd.sftp.SftpModuleProperties.SFTP_VERSION.set(server, 3);
         // Commands run in a local shell (only this run's client can log in), pointed at the demo
         // data: the name lookup reads a demo passwd/group, du measures the served folders.
-        server.setCommandFactory((channel, command) ->
-            org.apache.sshd.server.shell.ProcessShellCommandFactory.INSTANCE.createCommand(channel, demoCommand(command)));
+        if (!INTERACTIVE_GUIDE) {
+            server.setCommandFactory((channel, command) ->
+                org.apache.sshd.server.shell.ProcessShellCommandFactory.INSTANCE.createCommand(channel, demoCommand(command)));
+        }
         server.start();
         return server;
     }

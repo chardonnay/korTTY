@@ -47,6 +47,10 @@ public class MasterPasswordManager {
     private final EncryptionService encryptionService;
     private boolean nativeAutoUnlock;
 
+    public boolean usesBootstrapPassword() {
+        return Arrays.equals(masterPassword, AUTO_UNLOCK_DEFAULT_PASSWORD);
+    }
+
     public void setNativeAutoUnlock(boolean enabled) { nativeAutoUnlock = enabled; }
 
     private static final String NATIVE_MARKER = "native-vault-v1";
@@ -205,7 +209,15 @@ public class MasterPasswordManager {
     /** Writes the staged password to {@code master.key}, making the change permanent. */
     public void commitPasswordChange(PendingPasswordChange pending) throws Exception {
         Objects.requireNonNull(pending, "pending");
-        writeKeyFile(pending.newSalt, pending.newHash);
+        synchronized (de.kortty.core.GuideFavoriteStore.class) {
+            de.kortty.core.GuideFavoriteStore.rekey(configDir, pending.previousMasterPassword, masterPassword);
+            try {
+                writeKeyFile(pending.newSalt, pending.newHash);
+            } catch (Exception failure) {
+                de.kortty.core.GuideFavoriteStore.rekey(configDir, masterPassword, pending.previousMasterPassword);
+                throw failure;
+            }
+        }
         // The saved terminal output of the session snapshot is encrypted with the old key; it is
         // deleted rather than migrated (it is a convenience, and it may hold secrets).
         purgeSessionScrollback();
