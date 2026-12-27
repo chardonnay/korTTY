@@ -44,7 +44,9 @@ class LocalProcessInspectorTest {
             assertThat(inspector.findAgentProcess(ProcessHandle.current().pid())
                 .map(AgentProcess::kind)).hasValue(CodingAgentKind.MINIMAX_CODE);
             // A sibling process stands in for Bash after MSYS exec broke native ancestry.
-            Process shell = new ProcessBuilder("cmd.exe", "/d", "/q").start();
+            Path shellExecutable = Path.of(System.getenv("SystemRoot"), "System32", "cmd.exe");
+            assertThat(shellExecutable.isAbsolute()).isTrue();
+            Process shell = new ProcessBuilder(shellExecutable.toString(), "/d", "/q").start();
             try {
                 var source = inspector.sourceFor(() -> OptionalLong.of(shell.pid()), () -> false,
                     ignored -> List.of(node.pid()));
