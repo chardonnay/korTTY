@@ -343,16 +343,16 @@
 }
 
 .ai-wizard-tile-badge {
-    -fx-background-color: #3f4b58;
+    -fx-background-color: #ffffff;
     -fx-background-radius: 6;
     -fx-min-width: 28;
     -fx-min-height: 28;
     -fx-max-width: 28;
     -fx-max-height: 28;
     -fx-alignment: center;
-    -fx-text-fill: #cfe6ff;
+    -fx-text-fill: #334155;
     -fx-font-weight: bold;
-    -fx-font-size: 0.8462em;
+    -fx-font-size: 1.2308em;
 }
 
 .ai-wizard-detect-dot {
