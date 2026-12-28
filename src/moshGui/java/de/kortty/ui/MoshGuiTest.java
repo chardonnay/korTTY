@@ -5,6 +5,7 @@ import de.kortty.core.GlobalSettingsManager;
 import de.kortty.model.ConnectionProtocol;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.testfx.api.FxRobot;
 
+import javax.imageio.ImageIO;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -40,6 +42,34 @@ public class MoshGuiTest {
     @Test
     @Timeout(150)
     void sshBootstrapInterruptionRecoveryAndLogout() throws Exception {
+        try {
+            runSession();
+        } catch (Exception | AssertionError failure) {
+            try {
+                captureTerminal();
+            } catch (Exception diagnosticFailure) {
+                failure.addSuppressed(diagnosticFailure);
+            }
+            throw failure;
+        }
+    }
+
+    // Capture only the test terminal. The connection dialog contains the private key.
+    private void captureTerminal() throws Exception {
+        if (robot == null) {
+            return;
+        }
+        var image = fx(() -> {
+            var view = terminal();
+            return view == null ? null : view.snapshot(null, null);
+        });
+        if (image != null) {
+            ImageIO.write(SwingFXUtils.fromFXImage(image, null), "png",
+                    Path.of(System.getenv("KORTTY_MOSH_FIXTURE"), "terminal.png").toFile());
+        }
+    }
+
+    private void runSession() throws Exception {
         Path fixture = Path.of(System.getenv("KORTTY_MOSH_FIXTURE"));
         Path home = fixture.resolve("home");
         System.setProperty("user.home", home.toString());
@@ -74,7 +104,12 @@ public class MoshGuiTest {
             robot.lookup("#quickConnect-temporaryKeyAuthRadio").queryAs(RadioButton.class).fire();
             robot.lookup("#quickConnect-temporaryKeyArea").queryTextInputControl().setText(key);
         });
-        robot.clickOn("#quickConnect-connectButton");
+        robot.interact(() -> {
+            Button connect = robot.lookup("#quickConnect-connectButton").queryButton();
+            assertFalse(connect.isDisabled(), "Connect button");
+            connect.fire();
+        });
+        await("dialog closed", () -> robot.lookup("#quickConnect-connectButton").tryQuery().isEmpty());
         await("Mosh terminal", () -> terminal() != null && terminal().isConnected());
         TerminalView view = fx(this::terminal);
         robot.interact(() -> view.sendInputLine("mark=$$; echo READY-$((19+23))-$PPID"));

@@ -5,8 +5,21 @@ umask 077
 fixture=$(mktemp -d "$HOME/.kortty-mosh.XXXXXXXX")
 export KORTTY_MOSH_FIXTURE="$fixture"
 cleanup() {
+    local result=$?
+    set +e
     if [[ -f "$fixture/sshd.pid" ]]; then
-        sudo kill "$(cat "$fixture/sshd.pid")" || true
+        sudo kill "$(sudo cat "$fixture/sshd.pid")"
+    fi
+    if (( result != 0 )); then
+        mkdir -p build/mosh-diagnostics
+        if [[ -f "$fixture/terminal.png" ]]; then
+            cp "$fixture/terminal.png" build/mosh-diagnostics/
+        fi
+        # Retain event names only, never raw credentials or session keys.
+        sudo grep -Eo 'Accepted publickey|Failed publickey|Authentication refused|Starting session|Close session|Connection closed' \
+            "$fixture/sshd.log" | tee build/mosh-diagnostics/ssh-events.txt
+        grep -Eo 'Waiting for [[:alpha:] ]+|Authentication failed|session started|Connection refused|[[:alnum:]]+Exception' \
+            build/test-results/moshGuiTest/*.xml | tail -30 | tee build/mosh-diagnostics/client-events.txt
     fi
     rm -rf -- "$fixture"
 }
