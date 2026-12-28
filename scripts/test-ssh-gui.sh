@@ -2,6 +2,12 @@
 # Linux with Docker, ssh-keygen, Xvfb and xauth. No host accounts are modified.
 set -euo pipefail
 umask 077
+case ${1:-ssh} in
+    ssh|sftp) protocol=${1:-ssh} ;;
+    *) echo "Expected ssh or sftp" >&2; exit 2 ;;
+esac
+task="${protocol}GuiTest"
+diagnostics="build/$protocol-diagnostics"
 fixture=$(mktemp -d)
 export KORTTY_GUI_FIXTURE="$fixture"
 container=
@@ -9,16 +15,16 @@ cleanup() {
     local result=$?
     set +e
     if (( result != 0 )); then
-        mkdir -p build/ssh-diagnostics
+        mkdir -p "$diagnostics"
         for image in "$fixture"/*.png; do
-            if [[ -f "$image" ]]; then cp "$image" build/ssh-diagnostics/; fi
+            if [[ -f "$image" ]]; then cp "$image" "$diagnostics"/; fi
         done
         # Keep only test steps and authentication events, never raw credentials.
         grep -hEo 'Waiting for [[:alpha:] ]+|Authentication failed|Connection refused|[[:alnum:]]+Exception' \
-            build/test-results/sshGuiTest/*.xml | tee build/ssh-diagnostics/client-events.txt
+            build/test-results/"$task"/*.xml | tee "$diagnostics"/client-events.txt
         if [[ -n "$container" ]]; then
             docker exec "$container" grep -Eo '(Accepted|Failed) (password|publickey) for test(password|key)|Connection closed' \
-                /tmp/sshd.log | tee build/ssh-diagnostics/server-events.txt
+                /tmp/sshd.log | tee "$diagnostics"/server-events.txt
         fi
     fi
     if [[ -n "$container" ]]; then docker rm -f "$container" >/dev/null; fi
@@ -43,6 +49,7 @@ AllowUsers testpassword testkey
 UsePAM yes
 KbdInteractiveAuthentication no
 DisableForwarding yes
+Subsystem sftp internal-sftp
 Match User testpassword
     AuthenticationMethods password
     PubkeyAuthentication no
@@ -59,7 +66,7 @@ docker exec "$container" chown testkey /home/testkey/.ssh/authorized_keys
 docker exec "$container" ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub | awk '{print $2}' > "$fixture/fingerprint"
 docker exec "$container" /usr/sbin/sshd -f /tmp/sshd.conf -E /tmp/sshd.log
 
-xvfb-run -a -s '-screen 0 1600x1000x24' ./gradlew sshGuiTest
+xvfb-run -a -s '-screen 0 1600x1000x24' ./gradlew "$task"
 # Both the initial login and reconnect must use the requested authentication method.
 for event in 'Accepted password for testpassword' 'Accepted publickey for testkey'; do
     count=$(docker exec "$container" grep -cF "$event" /tmp/sshd.log)

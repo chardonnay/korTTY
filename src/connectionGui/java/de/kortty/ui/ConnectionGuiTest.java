@@ -56,7 +56,7 @@ public abstract class ConnectionGuiTest {
             runSession();
         } catch (Exception | AssertionError failure) {
             try {
-                captureTerminal();
+                captureSession();
             } catch (Exception diagnosticFailure) {
                 failure.addSuppressed(diagnosticFailure);
             }
@@ -64,14 +64,19 @@ public abstract class ConnectionGuiTest {
         }
     }
 
-    // Capture only the test terminal. The connection dialog contains the private key.
-    private void captureTerminal() throws Exception {
+    // Capture only the test session tab. The connection dialog contains the private key.
+    private void captureSession() throws Exception {
         if (robot == null) {
             return;
         }
         var image = fx(() -> {
-            var view = terminal();
-            return view == null ? null : view.snapshot(null, null);
+            for (var pane : robot.lookup(".tab-pane").queryAllAs(TabPane.class)) {
+                Tab tab = pane.getSelectionModel().getSelectedItem();
+                if (tab instanceof SFTPManagerTab || tab instanceof TerminalTab) {
+                    return tab.getContent().snapshot(null, null);
+                }
+            }
+            return null;
         });
         if (image != null) {
             ImageIO.write(SwingFXUtils.fromFXImage(image, null), "png",
@@ -152,6 +157,14 @@ public abstract class ConnectionGuiTest {
             }
         }
         return null;
+    }
+
+    void dropTransport() throws Exception {
+        // Drop the transport without sending an SSH exit status. Leave the listener up.
+        String container = Files.readString(fixture.resolve("container")).trim();
+        var drop = new ProcessBuilder("docker", "exec", container, "pkill", "-KILL",
+                "-u", username, "-x", "sshd").start();
+        assertEquals(0, drop.waitFor(), "Terminate the session's sshd child");
     }
 
     boolean bannerVisible() {

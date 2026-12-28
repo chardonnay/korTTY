@@ -2,10 +2,7 @@ package de.kortty.ui;
 
 import de.kortty.model.ConnectionProtocol;
 
-import java.nio.file.Files;
 import java.util.regex.Pattern;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class SshPasswordGuiTest extends SshGuiTest {
     SshPasswordGuiTest() {
@@ -32,11 +29,7 @@ abstract class SshGuiTest extends ConnectionGuiTest {
         robot.interact(() -> view.sendInputLine("test -t 0 && echo PTY-$((mark*2))"));
         await("second command on the same PTY", () -> screen(view).contains("PTY-38"));
 
-        // Drop the transport without sending an SSH exit status. Leave the listener up.
-        String container = Files.readString(fixture.resolve("container")).trim();
-        var drop = new ProcessBuilder("docker", "exec", container, "pkill", "-KILL",
-                "-u", username, "-x", "sshd").start();
-        assertEquals(0, drop.waitFor(), "Terminate the session's sshd child");
+        dropTransport();
         await("unexpected SSH disconnect", () -> !view.isConnected() && bannerVisible());
         robot.doubleClickOn("#terminal-disconnectedStatusBar");
         await("SSH reconnect", () -> view.isConnected() && !bannerVisible());
