@@ -3340,6 +3340,33 @@ tasks.register("generateLlamaRuntimeManifest") {
     }
 }
 
+val moshGui = sourceSets.create("moshGui") {
+    compileClasspath += sourceSets.main.get().output + configurations.compileClasspath.get()
+    runtimeClasspath += sourceSets.main.get().runtimeClasspath
+}
+
+dependencies {
+    add(moshGui.implementationConfigurationName, "org.testfx:testfx-core:4.0.18")
+    add(moshGui.implementationConfigurationName, "org.hamcrest:hamcrest:3.0")
+    add(moshGui.implementationConfigurationName, platform("org.junit:junit-bom:5.13.4"))
+    add(moshGui.implementationConfigurationName, "org.junit.jupiter:junit-jupiter")
+    add(moshGui.runtimeOnlyConfigurationName, "org.junit.platform:junit-platform-launcher")
+}
+
+// scripts/test-mosh-gui.sh provisions the loopback SSH server and disposable profile.
+tasks.register<Test>("moshGuiTest") {
+    group = "verification"
+    dependsOn("copyMosh4jBundled")
+    testClassesDirs = moshGui.output.classesDirs
+    classpath = moshGui.runtimeClasspath
+    useJUnitPlatform()
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf("Live SSH session") { true }
+    systemProperty("prism.order", "sw")
+    environment("KORTTY_MOSH4J_RELEASE_DIR", bundledMosh4jDir.get().asFile.absolutePath)
+    testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}
+
 tasks.test {
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     dependsOn("copyMosh4jBundled")
