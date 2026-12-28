@@ -188,9 +188,19 @@ class LocalShellTtyConnectorWindowsPtyTest {
                 .noneMatch(command -> command.endsWith("winpty-agent.exe"))).isTrue();
 
             boolean bash = shell.contains("bash.exe");
-            awaitScreen(screen, text -> bash
-                ? text.lines().anyMatch(line -> line.strip().matches("bash-[0-9.]+[$#]"))
-                : text.contains(">"), "shell prompt");
+            if (shell.startsWith("powershell.exe")) {
+                // Drive a full input cycle even if ConPTY hasn't painted the first prompt.
+                // The echoed command cannot match the expanded marker.
+                connector.write("Write-Output ('kortty-' + 'ready')\r");
+                awaitScreen(screen, text -> {
+                    int marker = text.indexOf("kortty-ready");
+                    return marker >= 0 && text.indexOf('>', marker) >= 0;
+                }, "PowerShell readiness response and next prompt");
+            } else {
+                awaitScreen(screen, text -> bash
+                    ? text.lines().anyMatch(line -> line.strip().matches("bash-[0-9.]+[$#]"))
+                    : text.contains(">"), "shell prompt");
+            }
             awaitBusy(connector, false);
             // Typed junk must be discarded by clearInputLineSequence(), or the command would not run.
             String junk = "korttyDiscardMe";
