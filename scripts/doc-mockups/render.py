@@ -3,9 +3,16 @@
 import json
 import re
 import shutil
+import struct
 from html import escape as esc
 
-from PIL import Image
+
+def png_size(path):
+    with path.open("rb") as stream:
+        header = stream.read(24)
+    if len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR":
+        raise ValueError(f"Invalid PNG header: {path}")
+    return struct.unpack(">II", header[16:])
 
 
 def num(x):
@@ -20,7 +27,7 @@ def render(file, src, data):
     n = json.loads((src / (file + ".json")).read_text("utf8"))
     _, ww, hh = n[0]
     a = []
-    W, H = Image.open(src / (file + ".png")).size
+    W, H = png_size(src / (file + ".png"))
     dx, dy = (
         (18, 14)
         if file.startswith("command-palette")
@@ -78,7 +85,7 @@ def render(file, src, data):
                 or file == "terminal"
             ):
                 x, y = round(x, 2), round(y, 2)
-            w, h = Image.open(src / extra[0]).size
+            w, h = png_size(src / extra[0])
         if k == "b":
             if extra[0].endswith("00"):
                 continue

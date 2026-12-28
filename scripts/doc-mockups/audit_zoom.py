@@ -8,8 +8,7 @@ from playwright.sync_api import sync_playwright
 
 def audit_players(page, site):
     """Check pixels as well as controls. A cursor alone is not a rendered scene."""
-    from io import BytesIO
-    from PIL import Image
+    from pixels import is_blank
 
     scenes = json.loads(Path(__file__).with_name("scenes.json").read_text("utf8"))
     page.emulate_media(reduced_motion="reduce")
@@ -25,9 +24,7 @@ def audit_players(page, site):
         bounds = modal.bounding_box()
         if bounds["width"] > 1351 or bounds["height"] > 1051:
             raise AssertionError(f"Oversized mockup on {name}: {bounds}")
-        preview = Image.open(BytesIO(canvas.screenshot())).convert("RGB")
-        pixels = preview.resize((128, 96))
-        if max(pixels.getcolors(128 * 96))[0] > 128 * 96 * .98:
+        if is_blank(page, canvas.screenshot()):
             raise AssertionError(f"Blank mockup on {name}")
         initial = canvas.locator("svg").first.get_attribute("viewBox")
         modal.locator(".mockPlus").click()
