@@ -26,6 +26,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$fixture/home"
 ssh-keygen -q -t ed25519 -N '' -f "$fixture/host"
+ssh-keygen -lf "$fixture/host.pub" | awk '{print $2}' > "$fixture/fingerprint"
 ssh-keygen -q -t rsa -b 3072 -m PEM -N '' -f "$fixture/client"
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 echo "$port" > "$fixture/port"

@@ -9,6 +9,7 @@ import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.testfx.api.FxRobot;
@@ -110,6 +111,19 @@ public class MoshGuiTest {
             connect.fire();
         });
         await("dialog closed", () -> robot.lookup("#quickConnect-connectButton").tryQuery().isEmpty());
+        String fingerprint = Files.readString(fixture.resolve("fingerprint")).trim();
+        assertTrue(fingerprint.startsWith("SHA256:"));
+        await("SSH host key confirmation", () -> {
+            for (Window window : Window.getWindows()) {
+                if (window.getScene().getRoot() instanceof DialogPane dialog
+                        && dialog.getButtonTypes().contains(ButtonType.YES)
+                        && dialog.getContentText() != null && dialog.getContentText().contains(fingerprint)) {
+                    ((Button) dialog.lookupButton(ButtonType.YES)).fire();
+                    return true;
+                }
+            }
+            return false;
+        });
         await("Mosh terminal", () -> terminal() != null && terminal().isConnected());
         TerminalView view = fx(this::terminal);
         robot.interact(() -> view.sendInputLine("mark=$$; echo READY-$((19+23))-$PPID"));
