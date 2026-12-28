@@ -15,6 +15,8 @@ import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -56,7 +58,7 @@ class SessionJournalSessionSinkTest {
         return connection;
     }
 
-    private SessionJournalSession sessionWithTinyParts(long maxLogSizeBytes) throws IOException {
+    private SessionJournalSession sessionWithTinyParts(long maxLogSizeBytes, int maxLogParts) throws IOException {
         Path directory = tempDir.resolve("tiny-journal");
         Files.createDirectories(directory);
         SessionJournalMeta meta = new SessionJournalMeta();
@@ -67,7 +69,7 @@ class SessionJournalSessionSinkTest {
         meta.setStartedAt(OffsetDateTime.now());
         return new SessionJournalSession(
             service, directory, "journal-sink-test", SessionJournalLogFormat.JSON, meta,
-            "tab-1234567890ab", true, false, 0, maxLogSizeBytes, 20, new SessionJournalRedactor());
+            "tab-1234567890ab", true, false, 0, maxLogSizeBytes, maxLogParts, new SessionJournalRedactor());
     }
 
     @Test
@@ -239,30 +241,33 @@ class SessionJournalSessionSinkTest {
     }
 
     @Test
-    void rotationNotesReachTheSinkAndOutputStopsAfterCaptureStop() throws IOException {
-        SessionJournalSession session = sessionWithTinyParts(700);
+    void rotationNotesReachTheSinkAndOutputStopsAfterCaptureStop() throws IOException, InterruptedException {
         List<SessionJournalLogEntry> received = new CopyOnWriteArrayList<>();
-        session.addLiveEntrySink(received::add);
-        session.start();
+        CountDownLatch stopped = new CountDownLatch(1);
+        int sizeAtStop;
+        try (SessionJournalSession session = sessionWithTinyParts(700, 2)) {
+            session.addLiveEntrySink(entry -> {
+                received.add(entry);
+                if (entry.kind() == SessionJournalLogEntry.Kind.NOTE
+                        && entry.text().startsWith("output capture stopped")) {
+                    stopped.countDown();
+                }
+            });
+            session.start();
 
-        // 20 tiny parts fill fast; keep appending until the safety valve trips.
-        for (int i = 0; i < 400 && !outputCaptureStoppedNoteSeen(received); i++) {
-            session.appendOutputChunk("line-" + i + " padding-padding-padding-padding\r\n");
-            if (i % 50 == 49) {
-                waitUntil(() -> received.size() > 0);
+            // Each distinct line takes more than half a part. Three lines force rotation and stop.
+            for (int i = 0; i < 3; i++) {
+                session.appendOutputChunk("line-" + i + " " + "x".repeat(400) + "\r\n");
             }
-        }
-        waitUntil(() -> outputCaptureStoppedNoteSeen(received));
-        assertThat(outputCaptureStoppedNoteSeen(received)).isTrue();
-        assertThat(received.stream().anyMatch(e ->
-            e.kind() == SessionJournalLogEntry.Kind.NOTE
-                && e.text().startsWith("continued in part "))).isTrue();
+            assertThat(stopped.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(received.stream().anyMatch(e ->
+                e.kind() == SessionJournalLogEntry.Kind.NOTE
+                    && e.text().equals("continued in part 2"))).isTrue();
 
-        int sizeAtStop = received.size();
-        session.appendOutputChunk("after-stop output\r\n");
-        session.appendInputLine("input still captured");
-        waitUntil(() -> received.size() > sizeAtStop);
-        session.close();
+            sizeAtStop = received.size();
+            session.appendOutputChunk("after-stop output\r\n");
+            session.appendInputLine("input still captured");
+        } // close drains the writer queue before checking the sink.
 
         List<SessionJournalLogEntry> afterStop = received.subList(sizeAtStop, received.size());
         assertThat(afterStop.stream().noneMatch(e ->
@@ -271,12 +276,6 @@ class SessionJournalSessionSinkTest {
         assertThat(afterStop.stream().anyMatch(e ->
             e.kind() == SessionJournalLogEntry.Kind.IN
                 && e.text().equals("input still captured"))).isTrue();
-    }
-
-    private static boolean outputCaptureStoppedNoteSeen(List<SessionJournalLogEntry> entries) {
-        return entries.stream().anyMatch(e ->
-            e.kind() == SessionJournalLogEntry.Kind.NOTE
-                && e.text().startsWith("output capture stopped"));
     }
 
     private static void waitUntil(java.util.function.BooleanSupplier condition) {
