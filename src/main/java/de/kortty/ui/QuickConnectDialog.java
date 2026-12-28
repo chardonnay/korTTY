@@ -470,6 +470,7 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         usernameField.setText("root");
         
         passwordField = new PasswordField();
+        passwordField.setId("quickConnect-passwordField");
         passwordField.setPromptText(I18n.get("quickConnect.password"));
 
         savedCredentialsCombo = new ComboBox<>();
@@ -513,6 +514,7 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         // Authentication method
         authMethodGroup = new ToggleGroup();
         passwordAuthRadio = new RadioButton(I18n.get("quickConnect.authPassword"));
+        passwordAuthRadio.setId("quickConnect-passwordAuthRadio");
         passwordAuthRadio.setToggleGroup(authMethodGroup);
         passwordAuthRadio.setSelected(true);
         

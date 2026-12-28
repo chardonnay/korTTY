@@ -26,7 +26,7 @@ jobs:
           # Compare the PR merge commit with its first parent (the target branch).
           git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files"
           git diff -U0 HEAD^1 HEAD -- '*.java' '*.kt' '*.kts' '*.properties' '*.toml' > "$RUNNER_TEMP/changed-lines"
-          if grep -Ei '(^src/.*mosh.*\.java$|^scripts/test-mosh-gui\.sh$|^\.github/workflows/mosh-gui\.yml$)' "$RUNNER_TEMP/changed-files" ||
+          if grep -Ei '(^src/connectionGui/.*/ConnectionGuiTest\.java$|^src/.*mosh.*\.java$|^scripts/test-mosh-gui\.sh$|^\.github/workflows/mosh-gui\.yml$)' "$RUNNER_TEMP/changed-files" ||
              grep -Ei '^[+-].*mosh' "$RUNNER_TEMP/changed-lines"; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi

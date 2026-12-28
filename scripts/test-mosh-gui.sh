@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 fixture=$(mktemp -d "$HOME/.kortty-mosh.XXXXXXXX")
-export KORTTY_MOSH_FIXTURE="$fixture"
+export KORTTY_GUI_FIXTURE="$fixture"
 cleanup() {
     local result=$?
     set +e
@@ -12,8 +12,8 @@ cleanup() {
     fi
     if (( result != 0 )); then
         mkdir -p build/mosh-diagnostics
-        if [[ -f "$fixture/terminal.png" ]]; then
-            cp "$fixture/terminal.png" build/mosh-diagnostics/
+        if [[ -f "$fixture/MoshGuiTest.png" ]]; then
+            cp "$fixture/MoshGuiTest.png" build/mosh-diagnostics/
         fi
         # Retain event names only, never raw credentials or session keys.
         sudo grep -Eo 'Accepted publickey|Failed publickey|Authentication refused|Starting session|Close session|Connection closed' \
