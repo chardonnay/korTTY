@@ -470,7 +470,7 @@ dependencies {
     
     // Testing
     testImplementation("com.google.truth:truth:1.4.5")
-    testImplementation("org.testng:testng:7.12.0")
+    testImplementation("org.testng:testng:7.13.0")
 }
 
 val googleJavaFormatJvmArgs = listOf(
