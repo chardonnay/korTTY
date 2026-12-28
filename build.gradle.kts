@@ -3378,6 +3378,13 @@ tasks.register<Test>("sshGuiTest") {
     forkEvery = 1
 }
 
+tasks.register<Test>("sftpGuiTest") {
+    configureConnectionGui()
+    include("**/SftpPasswordGuiTest.class", "**/SftpKeyGuiTest.class")
+    // JavaFX Application.launch is permitted once per JVM.
+    forkEvery = 1
+}
+
 tasks.test {
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     dependsOn("copyMosh4jBundled")

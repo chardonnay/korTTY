@@ -562,6 +562,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
 
         // Shown only while the connection is down ("Disconnected from host").
         reconnectButton = new Button(I18n.get("sftp.reconnect"));
+        reconnectButton.setId("sftp-reconnectButton");
         styleToolbarButton(reconnectButton, FileBrowserIcons.REFRESH);
         reconnectButton.setVisible(false);
         reconnectButton.setManaged(false);
@@ -717,6 +718,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         editLocalButton.getItems().add(editLocalSnippetItem);
 
         Button uploadButton = new Button(I18n.get("sftp.upload"));
+        uploadButton.setId("sftp-uploadButton");
         styleToolbarButton(uploadButton, FileBrowserIcons.UPLOAD);
         uploadButton.getStyleClass().add("sftp-transfer-button");
         uploadButton.setTooltip(new Tooltip(transferRefusal(de.kortty.policy.FileTransferGate.Route.SFTP_UPLOAD)
@@ -743,6 +745,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
 
         // === REMOTE buttons ===
         Button downloadButton = new Button(I18n.get("sftp.download"));
+        downloadButton.setId("sftp-downloadButton");
         styleToolbarButton(downloadButton, FileBrowserIcons.DOWNLOAD);
         downloadButton.getStyleClass().add("sftp-transfer-button");
         downloadButton.setTooltip(new Tooltip(transferRefusal(de.kortty.policy.FileTransferGate.Route.SFTP_DOWNLOAD)
@@ -765,6 +768,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         });
 
         Button newFolderRemoteButton = new Button();
+        newFolderRemoteButton.setId("sftp-newFolderRemoteButton");
         styleToolbarButton(newFolderRemoteButton, FileBrowserIcons.NEW_FOLDER);
         newFolderRemoteButton.setTooltip(new Tooltip(I18n.get("filebrowser.tooltip.newFolder")));
         newFolderRemoteButton.setDisable(true);
@@ -774,6 +778,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         });
 
         Button deleteRemoteButton = new Button(I18n.get("sftp.delete"));
+        deleteRemoteButton.setId("sftp-deleteRemoteButton");
         styleToolbarButton(deleteRemoteButton, FileBrowserIcons.DELETE);
         deleteRemoteButton.setTooltip(new Tooltip(I18n.get("sftp.contextMenu.delete")));
         deleteRemoteButton.setDisable(true);
@@ -2146,6 +2151,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         // Path field and navigation
         HBox pathBox = new HBox(5);
         localPathField = new TextField();
+        localPathField.setId("sftp-localPathField");
         localPathField.setEditable(true);
         localPathField.setOnAction(e -> navigateLocal(localPathField.getText()));
         
@@ -2175,6 +2181,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         
         // File table
         localTable = new TableView<>();
+        localTable.setId("sftp-localTable");
         localTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         localTable.getStyleClass().add("file-browser-table");
         
@@ -2297,6 +2304,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         // Path field and navigation
         HBox pathBox = new HBox(5);
         remotePathField = new TextField();
+        remotePathField.setId("sftp-remotePathField");
         remotePathField.setEditable(true);
         remotePathField.setOnAction(e -> navigateRemote(remotePathField.getText()));
         
@@ -2345,6 +2353,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         
         // File table
         remoteTable = new TableView<>();
+        remoteTable.setId("sftp-remoteTable");
         remoteTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         remoteTable.getStyleClass().add("file-browser-table");
         
