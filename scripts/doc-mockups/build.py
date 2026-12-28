@@ -1,7 +1,6 @@
 """Build the interactive edition from this checkout's UI, never an installed app."""
 
 import base64
-import io
 import json
 import re
 import shutil
@@ -11,7 +10,7 @@ from pathlib import Path
 import registry
 import windows
 from render_site import render_site
-from PIL import Image, ImageChops, ImageStat
+from pixels import screenshot_error
 from render import render
 
 HERE = Path(__file__).resolve().parent
@@ -169,13 +168,12 @@ def verify():
             key = entry["id"]
             for i, step in enumerate(entry["steps"]):
                 name = key + step["frame"]
-                src = next(originals.glob(name + ".*"))
-                with Image.open(src) as im:
-                    original = im.convert("RGB")
-                w, h = original.size
-                p.evaluate(
-                    """async ([key,i,w,h])=>{
+                w, h = p.evaluate(
+                    """async ([key,i])=>{
                     $('topic').value=key;update(i)
+                    const photo=$('photo')
+                    await photo.decode()
+                    const w=photo.naturalWidth,h=photo.naturalHeight
                     const el=$('drawing'),svg=el.querySelector('svg')
                     el.style.width=w+'px';el.style.height=h+'px'
                     if(!svg.querySelector('.k-mouse')||!svg.querySelector('.k-focus')||!svg.querySelector('text')) throw Error(key)
@@ -183,20 +181,14 @@ def verify():
                     if($('photo').naturalWidth!==w||$('photo').naturalHeight!==h||svg.viewBox.baseVal.width!==w||svg.viewBox.baseVal.height!==h) throw Error('Size: '+key)
                     await Promise.all([...svg.querySelectorAll('image')].map(e=>{let im=new Image;im.src=e.href.baseVal;return im.decode()}))
                     await document.fonts.ready
+                return [w,h]
                 }""",
-                    [key, i, w, h],
+                    [key, i],
                 )
                 if name in results:
                     continue
-                shot = Image.open(
-                    io.BytesIO(
-                        p.screenshot(clip={"x": 0, "y": 0, "width": w, "height": h})
-                    )
-                ).convert("RGB")
-                error = round(
-                    sum(ImageStat.Stat(ImageChops.difference(original, shot)).mean) / 3,
-                    3,
-                )
+                shot = p.screenshot(clip={"x": 0, "y": 0, "width": w, "height": h})
+                error = round(screenshot_error(p, shot), 3)
                 results[name] = error
                 if error > 6:
                     print(f"WARNING: review {name}: RGB MAE {error}")
