@@ -405,6 +405,7 @@ public class TerminalTab extends Tab {
      */
     private void createDisconnectedStatusBar() {
         disconnectedStatusBar = new Label();
+        disconnectedStatusBar.setId("terminal-disconnectedStatusBar");
         disconnectedStatusBar.setStyle("-fx-background-color: #8B0000; -fx-text-fill: white; -fx-padding: 6 10; -fx-font-size: 0.9231em; -fx-cursor: hand;");
         disconnectedStatusBar.setMaxWidth(Double.MAX_VALUE); // full-width opaque bar (see createStatusBar note)
         disconnectedStatusBar.setVisible(false);

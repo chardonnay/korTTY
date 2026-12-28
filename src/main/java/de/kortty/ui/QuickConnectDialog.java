@@ -212,6 +212,7 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         
         // Show/hide buttons based on selected tab
         Button connectButton = (Button) getDialogPane().lookupButton(connectButtonType);
+        connectButton.setId("quickConnect-connectButton");
         Button openGroupButton = (Button) getDialogPane().lookupButton(openGroupButtonType);
         Button loadProjectButton = (Button) getDialogPane().lookupButton(loadProjectButtonType);
         
@@ -385,14 +386,17 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         
         // Create form fields
         hostField = new TextField();
+        hostField.setId("quickConnect-hostField");
         hostField.setPromptText("hostname or IP");
         hostField.setPrefWidth(250);
         
         portSpinner = new Spinner<>(1, 65535, 22);
+        portSpinner.setId("quickConnect-portSpinner");
         portSpinner.setEditable(true);
         portSpinner.setPrefWidth(80);
 
         protocolCombo = new ComboBox<>();
+        protocolCombo.setId("quickConnect-protocolCombo");
         protocolCombo.getItems().addAll(ConnectionProtocol.SSH_TCP, ConnectionProtocol.MOSH, ConnectionProtocol.MOSH_CLIENT, ConnectionProtocol.LOCAL_SHELL);
         if (de.kortty.policy.PolicyManager.effective().telnetConnectionsAllowed()) {
             protocolCombo.getItems().add(ConnectionProtocol.TELNET);
@@ -461,6 +465,7 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         terminalEmulationCombo.setPrefWidth(300);
         
         usernameField = new TextField();
+        usernameField.setId("quickConnect-usernameField");
         usernameField.setPromptText("root");
         usernameField.setText("root");
         
@@ -516,6 +521,7 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         
         if (temporarySshKeyEnabled) {
             temporaryKeyAuthRadio = new RadioButton(I18n.get("quickConnect.authTemporaryKey"));
+            temporaryKeyAuthRadio.setId("quickConnect-temporaryKeyAuthRadio");
             temporaryKeyAuthRadio.setToggleGroup(authMethodGroup);
         } else {
             temporaryKeyAuthRadio = null;
@@ -535,6 +541,7 @@ public class QuickConnectDialog extends ThemeAwareDialog<QuickConnectDialog.Conn
         // Temporary SSH Key fields (only when global setting is enabled)
         if (temporarySshKeyEnabled) {
             temporaryKeyArea = new TextArea();
+            temporaryKeyArea.setId("quickConnect-temporaryKeyArea");
             temporaryKeyArea.setPromptText(I18n.get("quickConnect.temporarySSHKeyPrompt"));
             temporaryKeyArea.setPrefRowCount(5);
             temporaryKeyArea.setWrapText(true);
