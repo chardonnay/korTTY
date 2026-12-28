@@ -1,0 +1,66 @@
+name: SSH GUI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ssh-gui-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.detect.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: detect
+        run: |
+          # Compare the PR merge commit with its first parent (the target branch).
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files"
+          git diff -U0 HEAD^1 HEAD -- '*.java' '*.kt' '*.kts' '*.properties' '*.toml' \
+            ':(exclude,icase)*mosh*' > "$RUNNER_TEMP/changed-lines"
+          if grep -Ei '(^src/.*ssh.*\.java$|/(ConnectionGuiTest|QuickConnectDialog|ServerConnection|TerminalDisconnectSupport)\.java$|^scripts/test-ssh-gui\.sh$|^\.github/workflows/ssh-gui\.yml$)' "$RUNNER_TEMP/changed-files" ||
+             grep -Ei '^[+-].*(ssh|hostkey|publickey|passwordauth|autoReconnect)' "$RUNNER_TEMP/changed-lines"; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  ssh-gui:
+    name: SSH password and key recovery (Linux)
+    needs: scope
+    if: needs.scope.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: echo "SITHTERMFX_JDK_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install local test services
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends openssh-client openssl xvfb xauth
+      - name: Run SSH GUI regression
+        run: bash scripts/test-ssh-gui.sh
+      - name: Upload SSH diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ssh-diagnostics
+          path: build/ssh-diagnostics/
+          retention-days: 5

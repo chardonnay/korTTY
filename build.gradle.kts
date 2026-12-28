@@ -3340,31 +3340,42 @@ tasks.register("generateLlamaRuntimeManifest") {
     }
 }
 
-val moshGui = sourceSets.create("moshGui") {
+val connectionGui = sourceSets.create("connectionGui") {
     compileClasspath += sourceSets.main.get().output + configurations.compileClasspath.get()
     runtimeClasspath += sourceSets.main.get().runtimeClasspath
 }
 
 dependencies {
-    add(moshGui.implementationConfigurationName, "org.testfx:testfx-core:4.0.18")
-    add(moshGui.implementationConfigurationName, "org.hamcrest:hamcrest:3.0")
-    add(moshGui.implementationConfigurationName, platform("org.junit:junit-bom:5.13.4"))
-    add(moshGui.implementationConfigurationName, "org.junit.jupiter:junit-jupiter")
-    add(moshGui.runtimeOnlyConfigurationName, "org.junit.platform:junit-platform-launcher")
+    add(connectionGui.implementationConfigurationName, "org.testfx:testfx-core:4.0.18")
+    add(connectionGui.implementationConfigurationName, "org.hamcrest:hamcrest:3.0")
+    add(connectionGui.implementationConfigurationName, platform("org.junit:junit-bom:5.13.4"))
+    add(connectionGui.implementationConfigurationName, "org.junit.jupiter:junit-jupiter")
+    add(connectionGui.runtimeOnlyConfigurationName, "org.junit.platform:junit-platform-launcher")
 }
 
-// scripts/test-mosh-gui.sh provisions the loopback SSH server and disposable profile.
-tasks.register<Test>("moshGuiTest") {
+fun Test.configureConnectionGui() {
     group = "verification"
-    dependsOn("copyMosh4jBundled")
-    testClassesDirs = moshGui.output.classesDirs
-    classpath = moshGui.runtimeClasspath
+    testClassesDirs = connectionGui.output.classesDirs
+    classpath = connectionGui.runtimeClasspath
     useJUnitPlatform()
     outputs.upToDateWhen { false }
     outputs.doNotCacheIf("Live SSH session") { true }
     systemProperty("prism.order", "sw")
-    environment("KORTTY_MOSH4J_RELEASE_DIR", bundledMosh4jDir.get().asFile.absolutePath)
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+}
+
+tasks.register<Test>("moshGuiTest") {
+    configureConnectionGui()
+    include("**/MoshGuiTest.class")
+    dependsOn("copyMosh4jBundled")
+    environment("KORTTY_MOSH4J_RELEASE_DIR", bundledMosh4jDir.get().asFile.absolutePath)
+}
+
+tasks.register<Test>("sshGuiTest") {
+    configureConnectionGui()
+    include("**/SshPasswordGuiTest.class", "**/SshKeyGuiTest.class")
+    // JavaFX Application.launch is permitted once per JVM.
+    forkEvery = 1
 }
 
 tasks.test {

@@ -23,12 +23,21 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class MoshGuiTest {
-    private FxRobot robot;
+public abstract class ConnectionGuiTest {
+    final Path fixture = Path.of(System.getenv("KORTTY_GUI_FIXTURE"));
+    final String username;
+    private final ConnectionProtocol protocol;
+    private final boolean useKey;
+    FxRobot robot;
+
+    ConnectionGuiTest(ConnectionProtocol protocol, String username, boolean useKey) {
+        this.protocol = protocol;
+        this.username = username;
+        this.useKey = useKey;
+    }
 
     public static class TestApplication extends KorTTYApplication {
         static final CountDownLatch started = new CountDownLatch(1);
@@ -42,7 +51,7 @@ public class MoshGuiTest {
 
     @Test
     @Timeout(150)
-    void sshBootstrapInterruptionRecoveryAndLogout() throws Exception {
+    void connectInterruptRecoverAndLogout() throws Exception {
         try {
             runSession();
         } catch (Exception | AssertionError failure) {
@@ -66,16 +75,16 @@ public class MoshGuiTest {
         });
         if (image != null) {
             ImageIO.write(SwingFXUtils.fromFXImage(image, null), "png",
-                    Path.of(System.getenv("KORTTY_MOSH_FIXTURE"), "terminal.png").toFile());
+                    fixture.resolve(getClass().getSimpleName() + ".png").toFile());
         }
     }
 
     private void runSession() throws Exception {
-        Path fixture = Path.of(System.getenv("KORTTY_MOSH_FIXTURE"));
-        Path home = fixture.resolve("home");
+        Path home = fixture.resolve(getClass().getSimpleName());
         System.setProperty("user.home", home.toString());
         var settings = new GlobalSettingsManager(Files.createDirectories(home.resolve(".kortty")));
-        settings.getSettings().setTemporarySshKeyEnabled(true);
+        settings.getSettings().setTemporarySshKeyEnabled(useKey);
+        settings.getSettings().setAutoReconnectEnabled(false);
         settings.getSettings().setUpdateChecksEnabled(false);
         settings.save();
 
@@ -93,17 +102,22 @@ public class MoshGuiTest {
         await("main menu", () -> robot.lookup(".menu-bar").tryQuery().isPresent());
         robot.push(KeyCode.CONTROL, KeyCode.K);
         await("Quick Connect", () -> robot.lookup("#quickConnect-hostField").tryQuery().isPresent());
-        String key = Files.readString(fixture.resolve("client"));
+        String credential = Files.readString(fixture.resolve(useKey ? "client" : "password"));
         int port = Integer.parseInt(Files.readString(fixture.resolve("port")).trim());
         robot.interact(() -> {
-            ComboBox<ConnectionProtocol> protocol = robot.lookup("#quickConnect-protocolCombo").queryComboBox();
-            protocol.setValue(ConnectionProtocol.MOSH);
+            ComboBox<ConnectionProtocol> protocols = robot.lookup("#quickConnect-protocolCombo").queryComboBox();
+            protocols.setValue(protocol);
             robot.lookup("#quickConnect-hostField").queryTextInputControl().setText("127.0.0.1");
             Spinner<Integer> spinner = robot.lookup("#quickConnect-portSpinner").query();
             spinner.getValueFactory().setValue(port);
-            robot.lookup("#quickConnect-usernameField").queryTextInputControl().setText(System.getProperty("user.name"));
-            robot.lookup("#quickConnect-temporaryKeyAuthRadio").queryAs(RadioButton.class).fire();
-            robot.lookup("#quickConnect-temporaryKeyArea").queryTextInputControl().setText(key);
+            robot.lookup("#quickConnect-usernameField").queryTextInputControl().setText(username);
+            if (useKey) {
+                robot.lookup("#quickConnect-temporaryKeyAuthRadio").queryAs(RadioButton.class).fire();
+                robot.lookup("#quickConnect-temporaryKeyArea").queryTextInputControl().setText(credential);
+            } else {
+                robot.lookup("#quickConnect-passwordAuthRadio").queryAs(RadioButton.class).fire();
+                robot.lookup("#quickConnect-passwordField").queryTextInputControl().setText(credential);
+            }
         });
         robot.interact(() -> {
             Button connect = robot.lookup("#quickConnect-connectButton").queryButton();
@@ -124,32 +138,14 @@ public class MoshGuiTest {
             }
             return false;
         });
-        await("Mosh terminal", () -> terminal() != null && terminal().isConnected());
+        await(protocol + " terminal", () -> terminal() != null && terminal().isConnected());
         TerminalView view = fx(this::terminal);
-        robot.interact(() -> view.sendInputLine("mark=$$; echo READY-$((19+23))-$PPID"));
-        var ready = Pattern.compile("READY-42-(\\d+)");
-        await("shell response", () -> ready.matcher(screen(view)).find());
-        var match = ready.matcher(fx(() -> screen(view)));
-        assertTrue(match.find());
-        long pid = Long.parseLong(match.group(1));
-        Path command = Path.of("/proc", Long.toString(pid), "comm");
-        assertEquals("mosh-server", Files.readString(command).trim());
-
-        // Freeze only this session. The client must notice missing UDP replies and recover.
-        signal(pid, "STOP");
-        try {
-            await("interruption banner", () -> view.isMoshNetworkInterrupted() && bannerVisible());
-        } finally {
-            signal(pid, "CONT");
-        }
-        robot.interact(() -> view.sendInputLine("test \"$mark\" = \"$$\" && echo BACK-$((21*2))"));
-        await("same shell after recovery", () -> !view.isMoshNetworkInterrupted()
-                && !bannerVisible() && screen(view).contains("BACK-42"));
-        robot.interact(() -> view.sendInputLine("exit"));
-        await("remote logout", () -> !view.isConnected() && !Files.exists(command));
+        exerciseSession(view);
     }
 
-    private TerminalView terminal() {
+    abstract void exerciseSession(TerminalView view) throws Exception;
+
+    TerminalView terminal() {
         for (var pane : robot.lookup(".tab-pane").queryAllAs(TabPane.class)) {
             if (pane.getSelectionModel().getSelectedItem() instanceof TerminalTab tab) {
                 return tab.getTerminalView();
@@ -158,25 +154,21 @@ public class MoshGuiTest {
         return null;
     }
 
-    private boolean bannerVisible() {
+    boolean bannerVisible() {
         return robot.lookup("#terminal-disconnectedStatusBar").queryAs(Label.class).isVisible();
     }
 
-    private static String screen(TerminalView view) {
+    static String screen(TerminalView view) {
         return view.getOrderedWidgets().getFirst().getTerminalTextBuffer().getScreenLines();
     }
 
-    private static void signal(long pid, String signal) throws Exception {
-        assertEquals(0, new ProcessBuilder("kill", "-" + signal, Long.toString(pid)).start().waitFor());
-    }
-
-    private static <T> T fx(Callable<T> action) throws Exception {
+    static <T> T fx(Callable<T> action) throws Exception {
         var task = new FutureTask<>(action);
         Platform.runLater(task);
         return task.get(10, TimeUnit.SECONDS);
     }
 
-    private static void await(String step, Callable<Boolean> condition) throws Exception {
+    static void await(String step, Callable<Boolean> condition) throws Exception {
         System.out.println("Waiting for " + step);
         long deadline = System.nanoTime() + Duration.ofSeconds(40).toNanos();
         while (System.nanoTime() < deadline) {
