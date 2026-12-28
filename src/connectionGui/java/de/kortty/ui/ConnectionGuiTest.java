@@ -162,7 +162,7 @@ public abstract class ConnectionGuiTest {
         return view.getOrderedWidgets().getFirst().getTerminalTextBuffer().getScreenLines();
     }
 
-    private static <T> T fx(Callable<T> action) throws Exception {
+    static <T> T fx(Callable<T> action) throws Exception {
         var task = new FutureTask<>(action);
         Platform.runLater(task);
         return task.get(10, TimeUnit.SECONDS);
