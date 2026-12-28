@@ -162,7 +162,7 @@ public abstract class ConnectionGuiTest {
     void dropTransport() throws Exception {
         // Drop the transport without sending an SSH exit status. Leave the listener up.
         String container = Files.readString(fixture.resolve("container")).trim();
-        var drop = new ProcessBuilder("docker", "exec", container, "pkill", "-KILL",
+        var drop = new ProcessBuilder("/usr/bin/docker", "exec", container, "pkill", "-KILL",
                 "-u", username, "-x", "sshd").start();
         assertEquals(0, drop.waitFor(), "Terminate the session's sshd child");
     }

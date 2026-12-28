@@ -3347,6 +3347,11 @@ val connectionGui = sourceSets.create("connectionGui") {
 
 dependencies {
     add(connectionGui.implementationConfigurationName, "org.testfx:testfx-core:4.0.18")
+    constraints {
+        add(connectionGui.runtimeOnlyConfigurationName, "org.assertj:assertj-core:3.27.7") {
+            because("TestFX requests AssertJ 3.13.2, affected by CVE-2026-24400")
+        }
+    }
     add(connectionGui.implementationConfigurationName, "org.hamcrest:hamcrest:3.0")
     add(connectionGui.implementationConfigurationName, platform("org.junit:junit-bom:5.13.4"))
     add(connectionGui.implementationConfigurationName, "org.junit.jupiter:junit-jupiter")
