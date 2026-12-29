@@ -29,9 +29,9 @@ refresh() (
             echo "Run gradlew setupDocsVenv before building the guide." >&2
             exit 1
         fi
-        # The German edition uses reviewed JavaFX scenes, also on headless builders.
+        # Both editions use reviewed JavaFX scenes, also on headless builders.
         if git cat-file -e "$revision:scripts/doc-mockups/render_site.py" 2>/dev/null; then
-            git ls-files -z -- "$guide/de/assets/ui" | git checkout-index -z --stdin
+            git ls-files -z -- "$guide/de/assets/ui" "$guide/en/assets/ui" | git checkout-index -z --stdin
             "$python" scripts/build-docs-site.py --bundled >&2
             mv "$guide" "$scratch/scene-input"
         else

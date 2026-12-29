@@ -92,6 +92,7 @@ public final class GuideViewer {
         installExternalLinkHandler(engine);
         engine.getLoadWorker().stateProperty().addListener((obs, previous, current) -> {
             if (!disposed && current == javafx.concurrent.Worker.State.SUCCEEDED) {
+                GuideWalkthrough.attachIfMissing(engine, configDirectory());
                 sizeDiagramViewer(webView, webView.getZoom());
             }
         });

@@ -4,9 +4,9 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.31.0
 
-### Interaktive Anleitung auf Deutsch
+### Interaktive Anleitungen
 
-- Die interaktiven Anleitungen auf Deutsch finden Sie im Hilfemenü und im Web.
+- Die integrierte Anleitung zeigt interaktive Dialoge und Schrittbeschreibungen auf Deutsch, wenn korTTY auf Deutsch eingestellt ist. Bei allen anderen Sprachen erscheinen sie auf Englisch.
 
 ### Windows-Terminals
 

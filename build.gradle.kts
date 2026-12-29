@@ -1396,7 +1396,7 @@ tasks.register("setupDocsVenv") {
 
 tasks.register("buildDocsSite") {
     group = "documentation"
-    description = "Builds the bilingual offline guide site into build/guide for the app, including the interactive German edition."
+    description = "Builds the bilingual offline guide site into build/guide for the app, including interactive walkthroughs in both languages."
     inputs.dir("app-docs/site/docs")
     // overrides/ now also carries the offline search scripts (search/main.js,
     // search/worker.js), which shadow the ones MkDocs' search plugin ships.
@@ -1409,6 +1409,7 @@ tasks.register("buildDocsSite") {
     inputs.file("scripts/build-docs-site.py")
     inputs.dir("scripts/doc-mockups")
     inputs.dir("src/main/resources/guide/de/assets/ui")
+    inputs.dir("src/main/resources/guide/en/assets/ui")
     // The toolchain shapes the generated HTML (Pygments alone decides how a `"` inside a code
     // block is written), so it belongs in the up-to-date check. Without it, upgrading a pinned
     // package left this task "up to date" against unchanged Markdown, stageGuideIntoResources
@@ -4683,42 +4684,44 @@ val mockBatches = mapOf(
     "Browser" to "RemoteSidebarScreenshotGenerator",
     "Transfer" to "SftpManagerScreenshotGenerator"
 )
-val captureDocMockups = mockBatches.map { (batch, runner) ->
-    tasks.register<JavaExec>("captureDoc$batch") {
-        group = "documentation"
-        dependsOn(tasks.testClasses)
-        classpath = sourceSets["test"].runtimeClasspath
-        mainClass.set("de.kortty.ui.$runner")
-        val output = mockRoot.resolve("captures/$batch")
-        val scenes = mockScenes.get().values.map { it as Map<*, *> }
-        val names = scenes.filter { it["batch"] == batch }.map { it["id"].toString() }
-        check(names.isNotEmpty())
-        inputs.property("sceneIds", names)
-        if (runner == "DocFeatureCapture") args(names)
-        inputs.property("guideVersion", project.version.toString())
-        outputs.dir(output)
-        timeout.set(Duration.ofMinutes(4))
-        jvmArgs("--enable-native-access=ALL-UNNAMED")
-        systemProperty("kortty.screenshot.lang", "de")
-        lateinit var sandbox: File
-        doFirst {
-            sandbox = Files.createTempDirectory(temporaryDir.toPath(), "profile-").toFile()
-            workingDir(sandbox)
-            for (key in listOf("user.home", "java.io.tmpdir", "kortty.screenshot.outDir")) {
-                systemProperty(key, sandbox.absolutePath)
+val captureDocMockups = listOf("de", "en").flatMap { language ->
+    mockBatches.map { (batch, runner) ->
+        tasks.register<JavaExec>("captureDoc$batch${if (language == "en") "En" else ""}") {
+            group = "documentation"
+            dependsOn(tasks.testClasses)
+            classpath = sourceSets["test"].runtimeClasspath
+            mainClass.set("de.kortty.ui.$runner")
+            val output = mockRoot.resolve(if (language == "en") "en/captures/$batch" else "captures/$batch")
+            val scenes = mockScenes.get().values.map { it as Map<*, *> }
+            val names = scenes.filter { it["batch"] == batch }.map { it["id"].toString() }
+            check(names.isNotEmpty())
+            inputs.property("sceneIds", names)
+            if (runner == "DocFeatureCapture") args(names)
+            inputs.property("guideVersion", project.version.toString())
+            outputs.dir(output)
+            timeout.set(Duration.ofMinutes(4))
+            jvmArgs("--enable-native-access=ALL-UNNAMED")
+            systemProperty("kortty.screenshot.lang", language)
+            lateinit var sandbox: File
+            doFirst {
+                sandbox = Files.createTempDirectory(temporaryDir.toPath(), "profile-").toFile()
+                workingDir(sandbox)
+                for (key in listOf("user.home", "java.io.tmpdir", "kortty.screenshot.outDir")) {
+                    systemProperty(key, sandbox.absolutePath)
+                }
+                environment("TEMP", sandbox.absolutePath)
+                environment("TMP", sandbox.absolutePath)
+                // The sandbox is task-owned. Publish the batch only after a successful JVM exit.
+                val fresh = sandbox.resolve("frames")
+                systemProperty("kortty.doc.output", fresh.absolutePath)
             }
-            environment("TEMP", sandbox.absolutePath)
-            environment("TMP", sandbox.absolutePath)
-            // The sandbox is task-owned. Publish the batch only after a successful JVM exit.
-            val fresh = sandbox.resolve("frames")
-            systemProperty("kortty.doc.output", fresh.absolutePath)
-        }
-        doLast {
-            project.sync {
-                from(sandbox.resolve("frames"))
-                into(output)
+            doLast {
+                project.sync {
+                    from(sandbox.resolve("frames"))
+                    into(output)
+                }
+                check(sandbox.deleteRecursively())
             }
-            check(sandbox.deleteRecursively())
         }
     }
 }
@@ -4736,6 +4739,8 @@ fun mockCommand(taskName: String, action: String, descriptionText: String) =
 val generateDocMockups = mockCommand("generateDocMockups", "generate", "Export animated SVG scenes from live JavaFX controls.")
 generateDocMockups.configure {
     dependsOn(captureDocMockups)
+    inputs.dir(mockRoot.resolve("en/captures"))
+    outputs.dir(mockRoot.resolve("en/generated"))
     inputs.dir(mockRoot.resolve("captures"))
     outputs.dir(mockRoot.resolve("generated"))
 }
@@ -4743,6 +4748,8 @@ val generateDocComparison = mockCommand("generateDocComparison", "compare", "Cre
 generateDocComparison.configure {
     dependsOn(generateDocMockups)
     inputs.dir(mockRoot.resolve("generated"))
+    inputs.dir(mockRoot.resolve("en/generated"))
+    outputs.file(mockRoot.resolve("en/comparison.html"))
     outputs.file(mockRoot.resolve("comparison.html"))
 }
 val verifyDocMockups = mockCommand("verifyDocMockups", "verify", "Check coverage, targets and render every step in Chrome.")
@@ -4751,14 +4758,21 @@ verifyDocMockups.configure {
     inputs.file(mockRoot.resolve("comparison.html"))
     inputs.dir(mockRoot.resolve("generated"))
     inputs.dir("app-docs/site/docs/en/features")
+    inputs.dir(mockRoot.resolve("en/generated"))
+    inputs.file(mockRoot.resolve("en/comparison.html"))
+    outputs.file(mockRoot.resolve("en/verification.json"))
     outputs.file(mockRoot.resolve("verification.json"))
 }
-val renderDocumentation = mockCommand("renderDocumentation", "site", "Render the interactive German MkDocs guide.")
+val renderDocumentation = mockCommand("renderDocumentation", "site", "Render the interactive German and English guides.")
 renderDocumentation.configure {
     dependsOn(verifyDocMockups)
     inputs.dir(mockRoot.resolve("generated"))
     inputs.dir("app-docs/diagrams")
     inputs.files(fileTree("app-docs/site/docs/de") { include("**/*.md") })
+    inputs.dir(mockRoot.resolve("en/generated"))
+    inputs.files(fileTree("app-docs/site/docs/en") { include("**/*.md", "assets/stylesheets/**", "assets/javascripts/**") })
+    inputs.file("scripts/build-docs-site.py")
+    outputs.dir(mockRoot.resolve("en/site"))
     outputs.dir(mockRoot.resolve("site"))
 }
 fun guideAudit(name: String, script: String, details: String) = tasks.register<Exec>(name) {
@@ -4767,6 +4781,7 @@ fun guideAudit(name: String, script: String, details: String) = tasks.register<E
     dependsOn(renderDocumentation)
     val site = mockRoot.resolve("site")
     inputs.dir(site)
+    if (name == "verifyDocZoom") inputs.dir(mockRoot.resolve("en/site"))
     inputs.files(mockTools.resolve(script), mockTools.resolve("audit_tables.js"))
     commandLine(mockPython, "-B", mockTools.resolve(script), site)
 }
@@ -4776,7 +4791,7 @@ val verifyDocDiagrams = guideAudit("verifyDocDiagrams", "audit_diagrams.py", "Ch
 val verifyDocZoom = guideAudit("verifyDocZoom", "audit_zoom.py", "Check diagram controls, mockup rendering and zoom in the handbook.")
 val buildDocumentation = tasks.register("buildDocumentation") {
     group = "documentation"
-    description = "Build and verify the interactive German guide and comparison."
+    description = "Build and verify the interactive German and English guides and comparisons."
     dependsOn(verifyDocTables, verifyDocDiagrams, verifyDocZoom)
 }
 if (providers.gradleProperty("docMockups").orNull?.toBooleanStrict()
@@ -4784,12 +4799,19 @@ if (providers.gradleProperty("docMockups").orNull?.toBooleanStrict()
     tasks.named("build") { dependsOn(buildDocumentation) }
 }
 
-// Update the checked-in German guide only after all capture and browser checks pass.
+// Update the checked-in guides only after all capture and browser checks pass.
 // Regular jars, IDE runs and headless packaging use these resources directly.
+val stageEnglishWalkthroughs = tasks.register<Sync>("stageEnglishWalkthroughs") {
+    dependsOn(buildDocumentation)
+    from(mockRoot.resolve("en/site"))
+    into(guideResourcesDir.dir("en"))
+    exclude("**/sitemap.xml", "**/sitemap.xml.gz")
+}
+
 tasks.register<Sync>("stageInteractiveGuide") {
     group = "documentation"
-    description = "Refresh the bundled German handbook and its reviewed JavaFX scenes."
-    dependsOn(buildDocumentation)
+    description = "Refresh the bundled handbooks and their reviewed JavaFX scenes."
+    dependsOn(stageEnglishWalkthroughs)
     from(mockRoot.resolve("site"))
     into(guideResourcesDir.dir("de"))
     exclude("**/sitemap.xml", "**/sitemap.xml.gz")
@@ -4799,11 +4821,14 @@ if (providers.gradleProperty("docMockups.bundle").orNull.toBoolean()) {
     tasks.jar {
         dependsOn(buildDocumentation)
         val generatedGuide = mockRoot.resolve("site")
+        val englishGuide = mockRoot.resolve("en/site")
         eachFile {
-            if (path.startsWith("guide/de/") && !file.toPath().startsWith(generatedGuide.toPath())) {
+            if ((path.startsWith("guide/de/") && !file.toPath().startsWith(generatedGuide.toPath())) ||
+                (path.startsWith("guide/en/") && !file.toPath().startsWith(englishGuide.toPath()))) {
                 exclude()
             }
         }
         from(generatedGuide) { into("guide/de") }
+        from(englishGuide) { into("guide/en") }
     }
 }

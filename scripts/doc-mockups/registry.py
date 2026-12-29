@@ -66,7 +66,23 @@ def check(registry, pages=PAGES):
                 raise ValueError(f"Missing step caption in {page}")
 
 
+def english():
+    entries = json.loads((HERE / "scenes.json").read_bytes())
+    translations = json.loads((HERE / "english.json").read_bytes())
+    for entry in entries.values():
+        text = translations.pop(entry["id"])
+        entry["title"] = text["title"]
+        for i, (step, caption) in enumerate(zip(entry["steps"], text["captions"], strict=True)):
+            step["caption"] = caption
+            step.update(text.get("anchors", {}).get(str(i), {}))
+    if translations:
+        raise ValueError(f"Unknown walkthroughs: {list(translations)}")
+    check(entries)
+    return entries
+
+
 if __name__ == "__main__":
     entries = json.loads((HERE / "scenes.json").read_bytes())
     check(entries)
+    english()
     print(f"Checked {len(entries)} interactive guide pages")

@@ -167,7 +167,7 @@ public final class SftpManagerScreenshotGenerator {
             home = Files.createTempDirectory("kortty-demo");
         }
         System.setProperty("user.home", home.toString());
-        Locale.setDefault(INTERACTIVE_GUIDE ? Locale.GERMAN : Locale.ENGLISH);
+        Locale.setDefault(Locale.forLanguageTag(System.getProperty("kortty.screenshot.lang", "en")));
         outDir = Path.of(System.getProperty("kortty.screenshot.outDir", "app-docs/screenshots/sftp")).toAbsolutePath();
         Files.createDirectories(outDir);
         remoteRoot = Files.createDirectories(home.resolve("server"));
@@ -241,6 +241,19 @@ public final class SftpManagerScreenshotGenerator {
         waitFor("local demo folder", () -> names(localTable()).contains("src"));
 
         if (INTERACTIVE_GUIDE) {
+            // The local filesystem reports the workstation account even under an isolated user.home.
+            fx(() -> {
+                for (var column : localTable().getColumns()) {
+                    if (column.getText().equals(I18n.get("sftp.column.user"))
+                            || column.getText().equals(I18n.get("sftp.column.group"))) {
+                        @SuppressWarnings("unchecked")
+                        var names = (javafx.scene.control.TableColumn<SftpFileItem, String>) column;
+                        names.setCellValueFactory(row -> new javafx.beans.property.ReadOnlyStringWrapper("demo"));
+                    }
+                }
+                localTable().refresh();
+                return null;
+            });
             for (int step = 0; step < 3; step++) {
                 int state = step;
                 fx(() -> {

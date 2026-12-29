@@ -229,6 +229,7 @@ def render(file, src, data):
                             "https://git.example/ops/team.git",
                             "30",
                             "Webserver und Monitoring",
+                            "Web server and monitoring",
                         )
                         and file.endswith("-1")
                     )

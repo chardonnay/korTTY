@@ -82,18 +82,51 @@ def lang_has_content(lang: str) -> bool:
     return (SITE_DIR / "docs" / lang / "index.md").is_file()
 
 
-def build_lang(lang: str, strict: bool, version: str) -> Path:
+def add_english_walkthroughs(out: Path, ui: Path) -> None:
+    # Runtime translations clone the English HTML and assets. Keep the dialog
+    # text and narration in external scripts, outside translatable page content.
+    tools = REPO_ROOT / "scripts/doc-mockups"
+    scenes = json.loads((tools / "scenes.json").read_bytes())
+    shutil.copytree(ui, out / "assets/ui")
+    for name in ("walkthrough.js", "walkthrough.css", "english.css"):
+        shutil.copyfile(tools / "theme" / name, out / "assets" / name)
+    # Older local translations have no player tags. The viewer uses this map
+    # to attach the matching scene without rewriting the user's translated files.
+    (out / "assets/walkthroughs.properties").write_text(
+        "".join(f"{topic}.html={entry['id']}\n" for topic, entry in scenes.items()), "ascii", newline="\n")
+    for topic, entry in scenes.items():
+        page = out / (topic + ".html")
+        root = "../" * topic.count("/")
+        scene = entry["id"] + ".js"
+        if not (ui / scene).is_file():
+            raise ValueError(f"Missing English walkthrough for {topic}")
+        tags = f"""<link rel="stylesheet" href="{root}assets/walkthrough.css">
+<link rel="stylesheet" href="{root}assets/english.css">
+<script defer src="{root}assets/ui/flows.js"></script>
+<script defer src="{root}assets/ui/{scene}"></script>
+<script defer src="{root}assets/walkthrough.js" data-topic="{topic}" data-root="{root}"></script>
+"""
+        html = page.read_text("utf8")
+        page.write_text(html.replace("</head>", tags + "</head>", 1), "utf8")
+
+
+def build_lang(lang: str, strict: bool, version: str, preview: Path | None = None) -> Path:
     cfg = SITE_DIR / f"mkdocs.{lang}.yml"
     if not cfg.is_file():
         sys.exit(f"FATAL: {cfg} not found")
     stage_assets(lang)
     env = dict(os.environ, KORTTY_VERSION=version)
     cmd = [sys.executable, "-m", "mkdocs", "build", "-f", str(cfg)]
+    out = preview / "site" if preview else BUILD_OUT / lang
+    if preview:
+        cmd.extend(["-d", str(out)])
     if strict:
         cmd.append("--strict")
     print(f"\n=== mkdocs build [{lang}] (version {version}) ===", flush=True)
     subprocess.run(cmd, cwd=SITE_DIR, env=env, check=True)
-    out = BUILD_OUT / lang
+    if lang == "en":
+        ui = preview / "generated/ui" if preview else REPO_ROOT / "src/main/resources/guide/en/assets/ui"
+        add_english_walkthroughs(out, ui)
     set_html_lang(out, lang)
     share_assets_with_source(out, lang)
     stage_lunr_language_packs(out)
@@ -315,7 +348,10 @@ def main() -> int:
     ap.add_argument("--lang", choices=LANGS, help="build only this language")
     ap.add_argument("--no-strict", action="store_true", help="don't pass --strict")
     ap.add_argument("--bundled", action="store_true", help="use the interactive German guide for the app")
+    ap.add_argument("--english-preview", type=Path, help="preview freshly captured English scenes")
     args = ap.parse_args()
+    if args.english_preview and args.lang != "en":
+        ap.error("--english-preview requires --lang en")
 
     version = gradle_version()
     langs = [args.lang] if args.lang else [l for l in LANGS if lang_has_content(l)]
@@ -334,9 +370,8 @@ def main() -> int:
             assert_offline(out)
             built.append(out)
         else:
-            built.append(build_lang(lang, not args.no_strict, version))
-    print(f"\nDone. Built {', '.join(p.parent.name + '/' + p.name for p in built)} "
-          f"under {BUILD_OUT}/.")
+            built.append(build_lang(lang, not args.no_strict, version, args.english_preview))
+    print("\nDone. Built " + ", ".join(str(p) for p in built))
     return 0
 
 

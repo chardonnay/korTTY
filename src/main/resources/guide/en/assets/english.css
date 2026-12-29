@@ -1,0 +1,20 @@
+footer.kt-footer {position:static}
+/* Match the English guide and its locally translated copies. */
+#demo,dialog.bigmock {
+  --pane:var(--bs-body-bg,#212529);
+  --line:var(--bs-border-color,#495057);
+  --shade:var(--bs-secondary-bg,#343a40);
+  --bg:#202020;
+  --fg:var(--bs-body-color,#eee);
+  color:var(--fg);
+  padding:0;
+}
+#demo button,.mockZoom button {
+  background:transparent;
+  border:0;
+  color:inherit;
+  padding:0;
+  cursor:pointer;
+}
+#demo .canvas svg {max-width:none}
+html.diagramOpen,html.diagramOpen body {overflow:hidden}

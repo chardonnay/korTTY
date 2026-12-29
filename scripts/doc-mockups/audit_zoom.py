@@ -6,15 +6,23 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
-def audit_players(page, site):
+def audit_players(page, site, language="de"):
     """Check pixels as well as controls. A cursor alone is not a rendered scene."""
     from pixels import is_blank
 
     scenes = json.loads(Path(__file__).with_name("scenes.json").read_text("utf8"))
     page.emulate_media(reduced_motion="reduce")
     page.set_viewport_size({"width": 5120, "height": 2160})
+    if language == "en":
+        import registry
+        scenes = registry.english()
     for name in scenes:
         page.goto((site / (name + ".html")).as_uri())
+        for idx, step in enumerate(scenes[name]["steps"], 1):
+            story = page.locator("#demo .story")
+            if story.text_content().split(None, 1) != [f"{idx}/3", step["caption"]]:
+                raise AssertionError(f"Incorrect caption in {name}, step {idx}")
+            page.locator("#demo .forward").click()
         page.locator("#demo .full").click()
         modal = page.locator("dialog.bigmock[open]")
         modal.wait_for()
@@ -95,6 +103,7 @@ def audit(site):
             if page.locator("html.diagramOpen").count():
                 raise AssertionError("Document remained locked")
         audit_players(page, site)
+        audit_players(page, site.parent / "en/site", "en")
         browser.close()
         if errors:
             raise AssertionError(errors)

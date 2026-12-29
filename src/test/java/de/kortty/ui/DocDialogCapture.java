@@ -39,7 +39,7 @@ public class DocDialogCapture extends DocSceneExport {
     public static void main(String[] args) throws Exception {
         Files.createDirectories(out);
         System.setProperty("TEST_MODE_KORTTY", "1");
-        Locale.setDefault(Locale.GERMAN);
+        Locale.setDefault(Locale.forLanguageTag(LANGUAGE));
         Thread.ofPlatform()
                 .daemon()
                 .start(() -> {
@@ -55,7 +55,7 @@ public class DocDialogCapture extends DocSceneExport {
                 app = new KorTTYApplication();
                 app.init();
                 var settings = app.getGlobalSettingsManager().getSettings();
-                settings.setLanguage("de");
+                settings.setLanguage(LANGUAGE);
                 LanguageManager.getInstance().initialize(settings);
                 AppDesign design = AppDesign.fromId("normal");
                 settings.setAppDesign(design);
@@ -102,7 +102,7 @@ public class DocDialogCapture extends DocSceneExport {
                     return;
                 }
                 case "projects" -> {
-                    Project p = new Project("Betrieb");
+                    Project p = new Project(demo("Betrieb", "Operations"));
                     dialog = new ProjectSettingsDialog(owner, p);
                 }
                 case "tunnels" -> {
@@ -137,7 +137,7 @@ public class DocDialogCapture extends DocSceneExport {
                             new TerminalRecordingManagerDialog(
                                     app.getGlobalSettingsManager(), new TerminalRecordingService());
                     ((Dialog) dialog).initOwner(owner);
-                    ((TextField) get(dialog, "storagePathField")).setText("C:/Demo/Aufnahmen");
+                    ((TextField) get(dialog, "storagePathField")).setText(demo("C:/Demo/Aufnahmen", "C:/Demo/Recordings"));
                 }
                 case "jobscheduler" -> {
                     var scheduler =
@@ -148,7 +148,7 @@ public class DocDialogCapture extends DocSceneExport {
                     f.setAccessible(true);
                     f.set(app, scheduler);
                     dialog = new JobSchedulerDialog(app, owner);
-                    ((TextField) get(dialog, "nameField")).setText("Speicherbericht");
+                    ((TextField) get(dialog, "nameField")).setText(demo("Speicherbericht", "Disk space report"));
                 }
                 case "main" -> {
                     owner = new Stage();
@@ -223,7 +223,7 @@ public class DocDialogCapture extends DocSceneExport {
     static void job(String time) {
         var job = new de.kortty.jobscheduler.ScheduledJob();
         var c = app.getConfigManager().getConnections().get(0);
-        job.setName("Speicherbericht");
+        job.setName(demo("Speicherbericht", "Disk space report"));
         job.setTargetConnectionIds(List.of(c.getId()));
         job.setConnectionId(c.getId());
         job.setConnectionDisplayName(c.getDisplayName());
@@ -256,7 +256,7 @@ public class DocDialogCapture extends DocSceneExport {
                                         ((CheckBox) get(dialog, "enabledCheck")).setSelected(true);
                                 case "projects" ->
                                         ((TextArea) get(dialog, "descriptionField"))
-                                                .setText("Webserver und Monitoring");
+                                                .setText(demo("Webserver und Monitoring", "Web server and monitoring"));
                                 case "teamwork" ->
                                         ((TextField) get(dialog, "locationField"))
                                                 .setText("https://git.example/ops/team.git");
@@ -284,7 +284,7 @@ public class DocDialogCapture extends DocSceneExport {
                                     var menu = (ContextMenu) win;
                                     for (var item : menu.getItems())
                                         if (item instanceof CheckMenuItem ck
-                                                && ck.getText().contains("Aktivität"))
+                                                && ck.getText().equals(I18n.get("tab.contextMenu.monitorActivity")))
                                             ck.setSelected(true);
                                 }
                                 default -> repeat = false;

@@ -4,6 +4,7 @@ import base64
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -209,12 +210,17 @@ def verify():
 
 def site():
     render_site(ui, root / "site")
+    subprocess.run([sys.executable, "-B", str(HERE.parent / "build-docs-site.py"),
+                    "--lang", "en", "--english-preview", str(root / "en")], check=True)
 
 
 if __name__ == "__main__":
     action, folder, version = sys.argv[1:]
-    root = Path(folder).resolve()
-    ui = root / "generated/ui"
-    originals = root / "generated/originals"
-    viewer = root / "comparison.html"
-    {"generate": generate, "compare": compare, "verify": verify, "site": site}[action]()
+    base = Path(folder).resolve()
+    for root in ([base] if action == "site" else [base, base / "en"]):
+        if root != base:
+            REGISTRY = registry.english()
+        ui = root / "generated/ui"
+        originals = root / "generated/originals"
+        viewer = root / "comparison.html"
+        {"generate": generate, "compare": compare, "verify": verify, "site": site}[action]()
