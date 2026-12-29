@@ -11,7 +11,7 @@
     },
     "macos-x86_64-dmg": {
       "baseline_exempt": true,
-      "verified_bytes": 158436508,
+      "verified_bytes": 161646031,
       "budget_bytes": 162529280
     },
     "windows-x86_64-msi": {
@@ -21,7 +21,7 @@
     },
     "linux-x86_64-deb": {
       "baseline_bytes": 193980040,
-      "verified_bytes": 165779568,
+      "verified_bytes": 169120302,
       "budget_bytes": 170917888
     },
     "linux-x86_64-rpm": {
