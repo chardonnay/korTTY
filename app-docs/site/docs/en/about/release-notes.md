@@ -4,9 +4,9 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.31.0
 
-### Interactive walkthroughs in German
+### Interactive walkthroughs
 
-- Follow guided walkthroughs in German from the Help menu or on the web.
+- The built-in guide now shows interactive dialogs and step descriptions in German when korTTY is set to German and in English for all other languages.
 
 ### Windows terminals
 

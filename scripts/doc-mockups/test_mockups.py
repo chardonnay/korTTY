@@ -10,6 +10,18 @@ from build import REGISTRY, dump, resolve
 
 
 class WalkthroughTest(unittest.TestCase):
+    def test_english_covers_every_step_and_keeps_the_same_frames(self):
+        english = registry.english()
+        self.assertEqual(english.keys(), REGISTRY.keys())
+        for page, scene in REGISTRY.items():
+            localized = english[page]
+            self.assertTrue(localized["title"].strip())
+            for de, en in zip(scene["steps"], localized["steps"], strict=True):
+                self.assertEqual(de["frame"], en["frame"])
+                self.assertNotEqual(de["caption"], en["caption"])
+        self.assertEqual(english["features/connections"]["steps"][1]["text"], "User")
+        self.assertEqual(REGISTRY["features/connections"]["steps"][1]["text"], "Benutzer")
+
     def test_control_moves_with_its_bounds(self):
         step = {"node": "connect"}
         for x, y, w in [(10, 30, 40), (60, 35, 92)]:

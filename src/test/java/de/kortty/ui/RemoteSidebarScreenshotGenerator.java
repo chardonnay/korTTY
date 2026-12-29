@@ -87,7 +87,7 @@ public final class RemoteSidebarScreenshotGenerator {
         System.setProperty("user.home", isolatedHome.toString());
         System.setProperty("TEST_MODE_KORTTY", "1");
         boolean interactiveGuide = System.getProperty("kortty.doc.output") != null;
-        Locale.setDefault(interactiveGuide ? Locale.GERMAN : Locale.ENGLISH);
+        Locale.setDefault(Locale.forLanguageTag(System.getProperty("kortty.screenshot.lang", "en")));
 
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<String> failure = new AtomicReference<>();
@@ -96,7 +96,7 @@ public final class RemoteSidebarScreenshotGenerator {
         Platform.startup(() -> {
             try {
                 GlobalSettings settings = new GlobalSettings();
-                settings.setLanguage(interactiveGuide ? "de" : "en");
+                settings.setLanguage(Locale.getDefault().getLanguage());
                 AppDesign design = AppDesign.fromId(System.getProperty(DESIGN_PROPERTY, AppDesign.NORMAL.getId()));
                 AppDesignStyleSupport.applyUserAgentStylesheet(design);
                 LanguageManager.getInstance().initialize(settings);

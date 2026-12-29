@@ -1,0 +1,452 @@
+{
+  "connections": {
+    "title": "Connections",
+    "captions": [
+      "Select the database",
+      "Check the host and user for web-01",
+      "View connections on the network map"
+    ],
+    "anchors": {
+      "1": {
+        "text": "User"
+      },
+      "0": {
+        "matches": 4
+      }
+    }
+  },
+  "terminal": {
+    "title": "Terminal tabs",
+    "captions": [
+      "Open the terminal for web-01",
+      "Switch to the database",
+      "Switch to the bastion"
+    ]
+  },
+  "sftp": {
+    "title": "SFTP manager",
+    "captions": [
+      "Select the local source folder",
+      "Check the remote selection",
+      "Select deploy.sh on the other side"
+    ],
+    "anchors": {
+      "1": {
+        "prefix": "Entries: 13"
+      }
+    }
+  },
+  "ai-assistant": {
+    "title": "AI assistant",
+    "captions": [
+      "Check the default profile",
+      "Review AI role assignments",
+      "Trace the request"
+    ]
+  },
+  "tunnels": {
+    "title": "SSH tunnels",
+    "captions": [
+      "Select the local tunnel",
+      "Check the bind address and port",
+      "Check the destination and enable the tunnel"
+    ]
+  },
+  "jump-server": {
+    "title": "Jump servers",
+    "captions": [
+      "Find the bastion on the network map",
+      "Check the jump hosts for web-01",
+      "Trace the route to the database"
+    ],
+    "anchors": {
+      "1": {
+        "text": "This computer"
+      },
+      "2": {
+        "text": "This comput..."
+      }
+    }
+  },
+  "serial": {
+    "title": "Serial connections",
+    "captions": [
+      "Select the Serial protocol",
+      "Enter COM3 as the port",
+      "Check the baud rate and line options"
+    ]
+  },
+  "file-browser": {
+    "title": "File browser",
+    "captions": [
+      "Follow the terminal path",
+      "Select the logs folder",
+      "Select the deployment script"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Following /var/www/shop"
+      }
+    }
+  },
+  "snippets": {
+    "title": "Snippets",
+    "captions": [
+      "Select the deployment snippet",
+      "Review the shell script in the editor",
+      "Check the variables"
+    ],
+    "anchors": {
+      "1": {
+        "text": "Edit"
+      }
+    }
+  },
+  "jobscheduler": {
+    "title": "Job scheduler",
+    "captions": [
+      "Select the SSH connection",
+      "Enter the disk space command",
+      "Schedule the job daily at 08:00"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Select..."
+      },
+      "2": {
+        "text": "Time"
+      }
+    }
+  },
+  "projects": {
+    "title": "Projects",
+    "captions": [
+      "Enter a project name",
+      "Add a description",
+      "Choose automatic reconnection"
+    ]
+  },
+  "teamwork": {
+    "title": "Teamwork",
+    "captions": [
+      "Select Git as the source",
+      "Enter the repository URL",
+      "Set the check interval to 30 minutes"
+    ]
+  },
+  "security": {
+    "title": "Security",
+    "captions": [
+      "Check the master password",
+      "Enable the temporary SSH key",
+      "Save the change"
+    ],
+    "anchors": {
+      "0": {
+        "text": "The master password is used to encrypt all stored connection passwords."
+      },
+      "2": {
+        "text": "Save"
+      }
+    }
+  },
+  "session-isolation": {
+    "title": "Session isolation",
+    "captions": [
+      "Identify the sandbox indicator",
+      "Identify process isolation",
+      "Compare a tab without isolation"
+    ]
+  },
+  "backup": {
+    "title": "Backups",
+    "captions": [
+      "Check the retention setting",
+      "Increase the count to 15",
+      "Save the setting"
+    ],
+    "anchors": {
+      "2": {
+        "text": "Save"
+      }
+    }
+  },
+  "recording": {
+    "title": "Recording",
+    "captions": [
+      "Expand settings",
+      "Check the storage path",
+      "Enable recording for this session"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Settings"
+      }
+    }
+  },
+  "session-journal": {
+    "title": "Session journal",
+    "captions": [
+      "View the first journal entry",
+      "Select the next entry",
+      "Compare session details"
+    ]
+  },
+  "highlighting": {
+    "title": "Highlighting",
+    "captions": [
+      "Select a rule set",
+      "Check the colors for server errors",
+      "Review the diagnostics snippet"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Errors and warnings  ·  built-in"
+      },
+      "1": {
+        "text": "White (bright)"
+      }
+    }
+  },
+  "command-palette": {
+    "title": "Command palette",
+    "captions": [
+      "Open the palette with Ctrl + Shift + P",
+      "Type “sftp”",
+      "Select the SFTP client"
+    ],
+    "anchors": {
+      "2": {
+        "text": "Command",
+        "matches": 3
+      }
+    }
+  },
+  "shell-integration": {
+    "title": "Shell integration",
+    "captions": [
+      "View the Bash snippet",
+      "Open the Zsh instructions",
+      "Compare Fish integration"
+    ]
+  },
+  "terminal-notifications": {
+    "title": "Terminal notifications",
+    "captions": [
+      "Find the monitoring options in the tab menu",
+      "Choose Monitor for Activity",
+      "Check the tick mark to confirm monitoring is active"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Monitor for Activity",
+        "offset": [
+          -20,
+          -4,
+          270,
+          58
+        ]
+      },
+      "1": {
+        "text": "Monitor for Activity",
+        "offset": [
+          -20,
+          -4,
+          270,
+          28
+        ]
+      },
+      "2": {
+        "text": "Monitor for Activity"
+      }
+    }
+  },
+  "local-models": {
+    "title": "Local models",
+    "captions": [
+      "View the installed model",
+      "Search the library for qwen3",
+      "Review the model details"
+    ],
+    "anchors": {
+      "2": {
+        "text": "GGUF · Q4_K_M  ·  Chat / generation"
+      }
+    }
+  },
+  "rag": {
+    "title": "Knowledge stores",
+    "captions": [
+      "Create a knowledge store",
+      "Review the manual as a local store",
+      "Check the documentation folder as the source"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Create knowledge store"
+      },
+      "1": {
+        "text": "Manual"
+      }
+    }
+  },
+  "ai-tools": {
+    "title": "AI tools",
+    "captions": [
+      "Check the connection and target",
+      "Request information only",
+      "Review the output option"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Connection: web-01"
+      }
+    }
+  },
+  "ai-agent-designs": {
+    "title": "Agent designs",
+    "captions": [
+      "Select a combination",
+      "Find the panel in the list",
+      "Preview the agents"
+    ],
+    "anchors": {
+      "1": {
+        "text": "Active"
+      },
+      "2": {
+        "text": "why is /var almost full?"
+      }
+    }
+  },
+  "ai-swarm": {
+    "title": "AI swarm",
+    "captions": [
+      "Open the server selection",
+      "Enter a question for all servers",
+      "Request a table"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Select servers…"
+      }
+    }
+  },
+  "ai-memory": {
+    "title": "AI memory",
+    "captions": [
+      "Check the memory setting",
+      "Read the token budget",
+      "Review the saved note"
+    ]
+  },
+  "coding-agents": {
+    "title": "Coding agents",
+    "captions": [
+      "Read the status overview",
+      "Find the agent in the API pane",
+      "Compare the web tab"
+    ],
+    "anchors": {
+      "0": {
+        "text": "Main Window"
+      },
+      "1": {
+        "text": "Pane 1 · api"
+      }
+    }
+  },
+  "ascii-art": {
+    "title": "ASCII art",
+    "captions": [
+      "View the sample text",
+      "Check the korTTY banner",
+      "Switch to 3D"
+    ]
+  },
+  "terminal-effect-plugins": {
+    "title": "Terminal effects",
+    "captions": [
+      "Select the first effect",
+      "Preview Digital Rain",
+      "Compare Neon City"
+    ]
+  },
+  "i18n": {
+    "title": "Language",
+    "captions": [
+      "Check the current language",
+      "Select automatic detection",
+      "Choose English"
+    ]
+  },
+  "installation": {
+    "title": "Installation",
+    "captions": [
+      "Click Next to continue",
+      "Click Install to confirm",
+      "Check the version under Help → About"
+    ]
+  },
+  "first-launch": {
+    "title": "First launch",
+    "captions": [
+      "Set a master password",
+      "Confirm the password and check its strength",
+      "Review optional statistics sharing"
+    ]
+  },
+  "main": {
+    "title": "Main window",
+    "captions": [
+      "Find the terminal tools",
+      "Add a connection",
+      "Find the Help menu"
+    ],
+    "anchors": {
+      "1": {
+        "text": "Add connection"
+      },
+      "2": {
+        "text": "Help"
+      }
+    }
+  },
+  "index": {
+    "title": "Settings",
+    "captions": [
+      "Open the interface settings",
+      "Check the app design",
+      "Compare the font preview"
+    ],
+    "anchors": {
+      "1": {
+        "text": "App Design:"
+      }
+    }
+  },
+  "ai": {
+    "title": "AI settings",
+    "captions": [
+      "Check the profile name",
+      "Check the API address",
+      "Assign roles"
+    ]
+  },
+  "colors": {
+    "title": "Colors",
+    "captions": [
+      "Check the color profile",
+      "Change the foreground",
+      "Adjust the cursor color"
+    ]
+  },
+  "keyboard-shortcuts": {
+    "title": "Keyboard shortcuts",
+    "captions": [
+      "Find the command search",
+      "Filter by Tab",
+      "Read the shortcut for Copy"
+    ]
+  }
+}

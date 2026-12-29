@@ -18,6 +18,11 @@
         <link rel="icon" type="image/x-icon" href="../assets/images/favicon.png">
 
 
+<link rel="stylesheet" href="../assets/walkthrough.css">
+<link rel="stylesheet" href="../assets/english.css">
+<script defer src="../assets/ui/flows.js"></script>
+<script defer src="../assets/ui/i18n.js"></script>
+<script defer src="../assets/walkthrough.js" data-topic="features/i18n" data-root="../"></script>
 </head>
 
 <body class="drac-bg-black-secondary drac-text-grey-ternary drac-text drac-scrollbar-purple">
@@ -937,6 +942,7 @@ warning until you do.</p>
 <li>Click <strong>Start</strong>; the dialog shows the progress and offers <strong>Pause</strong> and <strong>Cancel</strong></li>
 </ol>
 <p>The generated language file is saved to <code>~/.kortty/i18n/messages_XX.properties</code>, where <code>XX</code> is the two-letter language code. After generation, restart the application to make the new language available in <strong>Settings → Language</strong>.</p>
+<p>Interactive walkthroughs show German dialogs and instructions when you select German. All other languages use the English walkthroughs, even when you translate the rest of the guide. The walkthroughs work offline.</p>
 <p>The same assistant also translates the built-in guide into the selected language when you tick <strong>Built-in guide</strong>, so that <strong>Help → Guide</strong> and its search can be read in that language. That job runs in the background and can be paused or cancelled; see <a href="../reference/settings/translation.html#guide-translation">Guide translation</a>.</p>
 <h3 id="after-app-upgrades">After App Upgrades<a class="headerlink" href="#after-app-upgrades" title="Permanent link">&para;</a></h3>
 <p>When KorTTY is upgraded to a new version, previously generated language files are automatically detected as outdated if they were created with an older app version. In <strong>Settings → Translation</strong>, a notice appears indicating which languages need updating.</p>

@@ -1,4 +1,4 @@
-function replica(id,step){
+function replica(id,step,root=""){
  const [,sequence,states]=window.korScenes?.[id] || window.korScene
  const [key,,[x,y,w,h]]=sequence[step]
  const [vw,vh,svg]=states[key]
@@ -10,6 +10,12 @@ function replica(id,step){
 
 const flows=window.korFlows
 ;(()=>{
+ const script=document.currentScript
+ const root=script.dataset.root || document.body.dataset.root
+ const topic=script.dataset.topic || document.body.dataset.topic
+ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+ const german=document.documentElement.lang==='de'
+ const label=(de,en)=>german?de:en
  const list=$('#walk-list')
  if(list){
   for(const [name,[title]] of Object.entries(flows)){
@@ -21,11 +27,12 @@ const flows=window.korFlows
   $('#count').textContent=Object.keys(flows).length
  }
  const home=!!$('.showcase')
- let id=home?'connections':document.body.dataset.topic.replace(/^features\//,'').replace(/\.html$/,'')
+ let id=home?'connections':topic.replace(/^features\//,'').replace(/\.html$/,'')
  if(!flows[id])return
  const panel=document.createElement('section')
  panel.id='demo'
- panel.innerHTML='<div class="frame"><button class="canvas" aria-label="Ansicht vergrößern"></button></div><div class="transport"><button class="toggle"></button><button class="back" aria-label="Voriger Schritt">‹</button><div class="story"></div><button class="forward" aria-label="Nächster Schritt">›</button><button class="full" aria-label="Vergrößern">⛶</button></div>'
+ panel.lang=german?'de':'en'
+ panel.innerHTML='<div class="frame"><button class="canvas" aria-label="'+label('Ansicht vergrößern','Enlarge view')+'"></button></div><div class="transport"><button class="toggle"></button><button class="back" aria-label="'+label('Voriger Schritt','Previous step')+'">‹</button><div class="story"></div><button class="forward" aria-label="'+label('Nächster Schritt','Next step')+'">›</button><button class="full" aria-label="'+label('Vergrößern','Zoom in')+'">⛶</button></div>'
  const host=home?$('.showcase'):document.createElement('div')
  if(!home){
   const title=$('article h1')
@@ -35,15 +42,16 @@ const flows=window.korFlows
  host.append(panel)
  const big=document.createElement('dialog')
  big.className='bigmock'
+ big.lang=panel.lang
  document.body.append(big)
  const el=n=>panel.querySelector('.'+n)
  const tabs=$$('.tabs button')
  let step=0,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,timer
  big.id='guide-mock-viewer'
- big.setAttribute('aria-label','Simulation vergrößern')
+ big.setAttribute('aria-label',label('Simulation vergrößern','Enlarge walkthrough'))
  const controls=document.createElement('div')
  controls.className='mockZoom'
- controls.innerHTML='<button class="mockMinus" aria-label="Verkleinern">−</button><button class="mockFit" title="Einpassen">100 % · Einpassen</button><button class="mockPlus" aria-label="Vergrößern">+</button><button class="mockClose" aria-label="Schließen">×</button>'
+ controls.innerHTML='<button class="mockMinus" aria-label="'+label('Verkleinern','Zoom out')+'">−</button><button class="mockFit" title="'+label('Einpassen','Fit')+'">100 % · '+label('Einpassen','Fit')+'</button><button class="mockPlus" aria-label="'+label('Vergrößern','Zoom in')+'">+</button><button class="mockClose" aria-label="'+label('Schließen','Close')+'">×</button>'
  big.append(controls)
  const [minus,fit,plus,close]=controls.querySelectorAll('button')
  let zoom=1,cx=.5,cy=.5,drag,moved=false,origin,sceneWidth,sceneHeight
@@ -71,7 +79,7 @@ const flows=window.korFlows
   el('canvas').firstChild.setAttribute('viewBox',[(cx-edge)*sceneWidth,(cy-edge)*sceneHeight,sceneWidth/zoom,sceneHeight/zoom].join(' '))
   minus.disabled=zoom===1
   plus.disabled=zoom===8
-  fit.textContent=Math.round(zoom*100)+' % · Einpassen'
+  fit.textContent=Math.round(zoom*100)+' % · '+label('Einpassen','Fit')
   el('canvas').classList.toggle('pannable',zoom>1)
  }
  minus.onclick=()=>view(zoom/1.35)
@@ -127,7 +135,7 @@ const flows=window.korFlows
   document.documentElement.classList.add('diagramOpen')
   big.append(panel)
   big.showModal()
-  el('canvas').setAttribute('aria-label','Zum nächsten Schritt')
+  el('canvas').setAttribute('aria-label',label('Zum nächsten Schritt','Next step'))
   layout()
   view(1)
   el('toggle').focus({preventScroll:true})
@@ -139,7 +147,7 @@ const flows=window.korFlows
   el('frame').style.removeProperty('height')
   host.append(panel)
   document.documentElement.classList.remove('diagramOpen')
-  canvas.setAttribute('aria-label','Ansicht vergrößern')
+  canvas.setAttribute('aria-label',label('Ansicht vergrößern','Enlarge view'))
   ;(panel.contains(origin)?origin:el('full')).focus({preventScroll:true})
  }
  big.onclick=e=>{if(e.target===big)big.close()}
@@ -153,18 +161,18 @@ const flows=window.korFlows
  function toggle(){
   clearTimeout(timer)
   panel.classList.toggle('still',!running)
-  icon(el('toggle'),running?'pause':'play')
-  el('toggle').setAttribute('aria-label',running?'Pause':'Abspielen')
+  el('toggle').textContent=running?'Ⅱ':'▶'
+  el('toggle').setAttribute('aria-label',running?'Pause':label('Abspielen','Play'))
   if(running)timer=setTimeout(()=>show(step+1,true),5200)
  }
  function show(i,auto){
   running=auto
   step=(i+3)%3
   const flow=flows[id]
-  panel.setAttribute('aria-label',flow[0]+' – Simulation')
+  panel.setAttribute('aria-label',flow[0]+label(' – Simulation',' – Walkthrough'))
   const point=()=>el('canvas').querySelector('.k-mouse')?.parentNode.transform.baseVal.getItem(0).matrix
   const last=point()
-  el('canvas').innerHTML=replica(id,step)
+  el('canvas').innerHTML=replica(id,step,root)
   const now=point()
   if(now && last){
    panel.style.setProperty('--dx',(last.e-now.e)+'px')

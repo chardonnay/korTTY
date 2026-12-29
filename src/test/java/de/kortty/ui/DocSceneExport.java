@@ -27,6 +27,12 @@ import java.util.*;
 import javax.imageio.ImageIO;
 
 class DocSceneExport {
+    static final String LANGUAGE = System.getProperty("kortty.screenshot.lang", "de");
+
+    static String demo(String german, String english) {
+        return LANGUAGE.equals("de") ? german : english;
+    }
+
     static KorTTYApplication app;
     static Stage owner;
     static MainWindow main;

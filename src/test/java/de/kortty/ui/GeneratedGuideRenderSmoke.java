@@ -52,7 +52,7 @@ public final class GeneratedGuideRenderSmoke {
         if (!GuideLocationResolver.isGenerated(LANG, configDir)) {
             fail("the generated tree was not recognised as complete (missing pages or assets)");
         }
-        String url = GuideLocationResolver.pageUrl(LANG, "index.html", configDir);
+        String url = GuideLocationResolver.pageUrl(LANG, "features/connections.html", configDir);
         if (url == null || !url.startsWith("file:")) {
             fail("expected a file: URL for the generated page, got " + url);
         }
@@ -77,6 +77,13 @@ public final class GeneratedGuideRenderSmoke {
                     } else if (state == Worker.State.SUCCEEDED) {
                         try {
                             check(engine, failure);
+                            checkWalkthrough(engine, failure);
+                            // Emulate a guide generated before walkthroughs shipped.
+                            engine.executeScript("document.querySelector('#demo .toggle').click();"
+                                + "document.querySelector('#demo').remove();"
+                                + "document.querySelector('dialog.bigmock').remove()");
+                            GuideWalkthrough.attachIfMissing(engine, configDir);
+                            checkWalkthrough(engine, failure);
                         } catch (RuntimeException e) {
                             failure.compareAndSet(null, "inspection failed: " + e);
                         } finally {
@@ -100,6 +107,20 @@ public final class GeneratedGuideRenderSmoke {
         }
         System.out.println("\nOK — the generated guide renders with its own styling.");
         System.exit(0);
+    }
+
+    private static void checkWalkthrough(WebEngine engine, AtomicReference<String> failure) {
+        if (!Boolean.TRUE.equals(engine.executeScript("""
+                (() => {
+                    const demo = document.querySelector('#demo');
+                    if (!demo || demo.lang !== 'en') return false;
+                    demo.querySelector('.forward').click();
+                    return demo.querySelector('.story').textContent.includes('Check the host and user')
+                        && demo.querySelector('svg').textContent.includes('User');
+                })()
+                """))) {
+            failure.compareAndSet(null, "English walkthrough missing from translated guide");
+        }
     }
 
     private static void check(WebEngine engine, AtomicReference<String> failure) {

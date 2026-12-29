@@ -47,7 +47,7 @@ public class DocFeatureCapture extends DocSceneExport {
     }
 
     public static void main(String[] args) throws Exception {
-        Locale.setDefault(Locale.GERMAN);
+        Locale.setDefault(Locale.forLanguageTag(LANGUAGE));
         System.setProperty("TEST_MODE_KORTTY", "1");
         names = new ArrayList<>(List.of(args));
         Thread.ofPlatform()
@@ -65,7 +65,7 @@ public class DocFeatureCapture extends DocSceneExport {
                 app = new KorTTYApplication();
                 app.init();
                 settings = app.getGlobalSettingsManager().getSettings();
-                settings.setLanguage("de");
+                settings.setLanguage(LANGUAGE);
                 settings.setAiFeaturesEnabled(true);
                 settings.setAiMemoryEnabled(true);
                 settings.setOpenToolWindowsAsTabs(false);
@@ -168,7 +168,7 @@ public class DocFeatureCapture extends DocSceneExport {
                                         true,
                                         false,
                                         true,
-                                        "Wie viel Speicher ist noch frei?");
+                                        demo("Wie viel Speicher ist noch frei?", "How much disk space is free?"));
                         w = 970;
                         h = 690;
                     }
@@ -230,7 +230,7 @@ public class DocFeatureCapture extends DocSceneExport {
                         h = 905;
                     }
                     case "ai-swarm" -> {
-                        var tab = new SwarmAgentTab(main, "KI-Schwarm", profile, "de", null, false);
+                        var tab = new SwarmAgentTab(main, demo("KI-Schwarm", "AI swarm"), profile, LANGUAGE, null, false);
                         dialog = tab;
                         stage(new TabPane(tab), 1320, 800);
                     }
@@ -410,7 +410,7 @@ public class DocFeatureCapture extends DocSceneExport {
             case "keyboard-shortcuts" -> {
                 if (i > 0)
                     ((TextField) get(get(dialog, "keyboardPage"), "filterField"))
-                            .setText(i == 1 ? "Tab" : "Kopieren");
+                            .setText(i == 1 ? "Tab" : demo("Kopieren", "Copy"));
             }
             case "i18n" -> {
                 if (i > 0)
@@ -443,7 +443,7 @@ public class DocFeatureCapture extends DocSceneExport {
                         cfg.create(
                                 new RagStore(
                                         "manual",
-                                        "Handbuch",
+                                        demo("Handbuch", "Manual"),
                                         RagStoreType.LOCAL_HNSW,
                                         Path.of("C:/Demo/Index"),
                                         null,
@@ -482,8 +482,7 @@ public class DocFeatureCapture extends DocSceneExport {
                 if (i == 1)
                     ((TextArea) get(dialog, "promptArea"))
                             .setText(
-                                    "Zeige den freien Speicherplatz auf dem Server. Ändere keine"
-                                        + " Dateien.");
+                                    demo("Zeige den freien Speicherplatz auf dem Server. Ändere keine Dateien.", "Show free disk space on the server. Do not change any files."));
                 if (i == 2) ((CheckBox) get(dialog, "mirrorFinalAnswerCheck")).setSelected(true);
             }
             case "ai-swarm" -> {
@@ -491,9 +490,8 @@ public class DocFeatureCapture extends DocSceneExport {
                     ((TextArea) get(dialog, "promptInputArea"))
                             .setText(
                                     i == 1
-                                            ? "Vergleiche den freien Speicher."
-                                            : "Vergleiche den freien Speicher und fasse die"
-                                                  + " Ergebnisse als Tabelle zusammen.");
+                                            ? demo("Vergleiche den freien Speicher.", "Compare free disk space.")
+                                            : demo("Vergleiche den freien Speicher und fasse die Ergebnisse als Tabelle zusammen.", "Compare free disk space and summarize the results in a table."));
             }
             case "terminal-effect-plugins" ->
                     ((TableView) get(dialog, "table"))

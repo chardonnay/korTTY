@@ -613,8 +613,8 @@ pages:
     owns_i18n: []
     # TranslationService is owned here as well: the provider table on this page states which API
     # each provider talks to, so a new or migrated provider must reach this page.
-    owns_code: [src/main/java/de/kortty/core/LanguageManager.java, src/main/java/de/kortty/core/TranslationService.java, src/main/java/de/kortty/model/TranslationApiProvider.java]
-    last_synced_ref: "f8e06604"
+    owns_code: [src/main/java/de/kortty/core/LanguageManager.java, src/main/java/de/kortty/core/TranslationService.java, src/main/java/de/kortty/model/TranslationApiProvider.java, src/main/java/de/kortty/ui/GuideWalkthrough.java]
+    last_synced_ref: "947b171b"
   - path: app-docs/site/docs/en/reference/architecture.md
     owns_i18n: []
     # Deliberately NOT the whole source tree: owning src/main/java/de/kortty made this page
