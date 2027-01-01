@@ -1147,6 +1147,7 @@ public final class SnippetAiWorkflowSupport {
                     progressListener,
                     progressWithState(progress, ImprovementApplyProgressState.RETRYING, usageAccumulator.total()));
             }
+            boolean editMode = repairReason == StageRepairReason.INVALID_WHOLE_FILE_JSON || usesEditMode(attemptContent);
             AiRequest request = new AiRequest(
                 AiAction.APPLY_SNIPPET_IMPROVEMENTS,
                 attemptContent,
@@ -1162,7 +1163,7 @@ public final class SnippetAiWorkflowSupport {
                     requirementsNeedingRestore,
                     analysisIdsNeedingRepair,
                     suggestionIdsToConsider,
-                    attemptContent));
+                    attemptContent, editMode));
             AiExecutionResult result = aiService.execute(request);
             if (result != null && usageRecorder != null) {
                 usageRecorder.record(request, result);
@@ -1172,7 +1173,7 @@ public final class SnippetAiWorkflowSupport {
             if (echoOnlyRepairFallback != null && result != null && result.outputTruncated()) {
                 return echoOnlyRepairFallback;
             }
-            boolean editMode = usesEditMode(attemptContent);
+
             // An edit-mode answer holds the changed regions only, so its output limit is never the
             // stage's real size — it is a runaway answer, and how long an answer the model writes
             // varies per attempt. Seen live: 32,768 completion tokens against the limit, then
@@ -1201,6 +1202,15 @@ public final class SnippetAiWorkflowSupport {
                 // In edit mode a short answer is the normal shape, not a collapsed script.
                 if (!repairAttempt && !editMode && isShortCollapsedStageResult(result, attemptContent)) {
                     repairReason = StageRepairReason.COLLAPSED_REPLACEMENT;
+                    continue;
+                }
+                // A long CLI answer can lose the entire replacement to a single bad JSON
+                // escape. Retry from the original with smaller edits, never a partial recovery.
+                if (!repairAttempt && !editMode && result != null && result.usage() == null
+                        && result.content() != null && result.content().contains("\"replacementLines\"")) {
+                    logger.warn("Unusable whole-file answer ({} chars), retrying once with numbered edits",
+                        result.content().length());
+                    repairReason = StageRepairReason.INVALID_WHOLE_FILE_JSON;
                     continue;
                 }
                 // An edit-mode answer with nothing to apply — or whose edits collapse the script,
@@ -2483,7 +2493,8 @@ public final class SnippetAiWorkflowSupport {
         List<MandatoryRequirement> requirementsNeedingRestore,
         List<String> analysisIdsNeedingRepair,
         List<String> suggestionIdsToConsider,
-        String stageContent) {
+        String stageContent,
+        boolean editMode) {
 
         StringBuilder items = new StringBuilder();
         if (improvements != null) {
@@ -2503,7 +2514,7 @@ public final class SnippetAiWorkflowSupport {
         StringBuilder context = new StringBuilder("Snippet language: ").append(snippetLanguage).append('\n')
             .append("Natural language for the summary: ").append(fallbackLanguageCode).append('\n')
             .append(codeTextLanguageInstruction(fallbackLanguageCode, "full returned snippet"));
-        boolean editMode = usesEditMode(stageContent);
+
         if (editMode) {
             // The script comes before everything that is specific to this stage or attempt. Every
             // request of a run then shares one prefix — system prompt, contract, language lines,
@@ -2526,6 +2537,11 @@ public final class SnippetAiWorkflowSupport {
                 ? "The preceding attempt for this same stage ran into its output-token limit and was cut off. "
                     + "This is the single repair attempt. Return only the regions that change, never the "
                     + "unchanged code around them, and keep the answer no longer than those regions require.\n"
+                : "")
+            .append(repairReason == StageRepairReason.INVALID_WHOLE_FILE_JSON
+                ? "The previous whole-file answer could not be parsed. This is the single repair attempt. "
+                    + "Return only changed regions as edits against the numbered original. Use double-quoted JSON "
+                    + "strings and escape double quotes inside code.\n"
                 : "")
             .append(repairReason == StageRepairReason.UNUSABLE_EDITS
                 ? "The preceding attempt for this same stage was discarded because it contained no edit that could be applied: "
@@ -2873,6 +2889,7 @@ public final class SnippetAiWorkflowSupport {
     private enum StageRepairReason {
         NONE,
         COLLAPSED_REPLACEMENT,
+        INVALID_WHOLE_FILE_JSON,
         /** Edit mode: the answer ran into its output-token limit and was cut off. */
         TRUNCATED_ANSWER,
         /** Edit mode: the answer held no edit korTTY could apply (unreadable, out of range, hollow). */

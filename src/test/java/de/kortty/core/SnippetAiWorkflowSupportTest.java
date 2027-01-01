@@ -922,6 +922,43 @@ class SnippetAiWorkflowSupportTest {
     }
 
     @Test
+    void longUnreadableWholeFileWithoutUsageRetriesAsEditsOnTheOriginal() throws Exception {
+        String original = "import sys\n" + "print('keep')\n".repeat(343) + "done()";
+        SequencedCapturingAiService service = new SequencedCapturingAiService(
+            "{\"replacementLines\":[\"draft\",\"broken\"quote" + "x".repeat(9000) + "]}",
+            """
+            {"edits":[{"startLine":1,"endLine":1,"replacementLines":["import logging"]}],
+             "summary":"ok","changes":[{"finding":"DES-1","anchor":"import logging","reason":"r"}],
+             "implementedRequirements":[]}
+            """);
+
+        var fix = SnippetAiWorkflowSupport.applySnippetImprovements(
+            service, null, original, "python", null, "en",
+            List.of(new SnippetAiResponseSupport.ScriptImprovement(
+                "DES-1", "design", "medium", "Logging", "Detail", "Import logging.", 1)),
+            List.of(), "", null, null, null);
+
+        assertThat(service.requests).hasSize(2);
+        assertThat(service.requests.getFirst().conversationContext()).doesNotContain("Line-numbered snippet:");
+        assertThat(service.requests.getLast().conversationContext()).contains("| import sys\n");
+        assertThat(service.requests.getLast().conversationContext()).doesNotContain("draft");
+        assertThat(fix.replacement()).isEqualTo(original.replace("import sys", "import logging"));
+    }
+
+    @Test
+    void unreadableWholeFileAndUnusableEditFailAfterOneRetry() {
+        String badAnswer = "{\"replacementLines\":[" + "x".repeat(9000);
+        SequencedCapturingAiService service = new SequencedCapturingAiService(badAnswer, badAnswer);
+        expectThrows(SnippetAiWorkflowSupport.FullReplacementRejectedException.class,
+            () -> SnippetAiWorkflowSupport.applySnippetImprovements(
+                service, null, "print('keep')\n".repeat(345), "python", null, "en",
+                List.of(new SnippetAiResponseSupport.ScriptImprovement(
+                    "DES-1", "design", "medium", "Logging", "Detail", "Import logging.", 1)),
+                List.of(), "", null, null, null));
+        assertThat(service.requests).hasSize(2);
+    }
+
+    @Test
     void largeRejectedStageDoesNotTriggerTheBoundedRepairAttempt() {
         int[] calls = {0};
         AiService aiService = new AiService() {

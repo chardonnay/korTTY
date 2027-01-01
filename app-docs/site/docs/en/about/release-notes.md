@@ -4,6 +4,10 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.31.0
 
+### LM Studio
+
+- When applying code improvements, korTTY now separates the answer from the reasoning even if the LM Studio CLI omits the opening tag.
+
 ### Interactive walkthroughs
 
 - The built-in guide now shows interactive dialogs and step descriptions in German when korTTY is set to German and in English for all other languages.

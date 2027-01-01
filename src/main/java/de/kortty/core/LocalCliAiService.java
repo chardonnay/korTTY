@@ -136,8 +136,7 @@ public class LocalCliAiService implements AiPromptService, AiSkillUsageTracker, 
             if (result.exitCode() != 0) {
                 throw new IllegalStateException(buildExitMessage(result));
             }
-            String stdout = result.stdout();
-            return new AiExecutionResult(sanitizeCliOutput(stdout), null, extractThinkReasoning(stdout));
+            return parseCliOutput(providerId, result.stdout());
         } finally {
             deleteRecursively(tempDir);
         }
@@ -248,6 +247,21 @@ public class LocalCliAiService implements AiPromptService, AiSkillUsageTracker, 
                 output.write(stdin.getBytes(StandardCharsets.UTF_8));
             }
         }
+    }
+
+    // lms chat can omit the opening tag for Gemma. Only a standalone closing line
+    // separates the prefix from the answer. Inline literals can be part of code or JSON.
+    private static final Pattern LMS_THINK_END = Pattern.compile("(?im)^[ \\t]*</think[ \\t]*>[ \\t]*$");
+
+    static AiExecutionResult parseCliOutput(String providerId, String stdout) {
+        if (AiCliProviderRegistry.LM_STUDIO_PROVIDER_ID.equals(providerId) && stdout != null) {
+            stdout = stripAnsiControlSequences(stdout);
+            Matcher end = LMS_THINK_END.matcher(stdout);
+            if (end.find() && !THINK_BLOCK_PATTERN.matcher(stdout).region(0, end.end()).find()) {
+                stdout = "<think>" + stdout;
+            }
+        }
+        return new AiExecutionResult(sanitizeCliOutput(stdout), null, extractThinkReasoning(stdout));
     }
 
     /**
