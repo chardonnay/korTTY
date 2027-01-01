@@ -4,6 +4,10 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.31.0
 
+### LM Studio
+
+- Wenn Code-Verbesserungen angewendet werden, trennt korTTY die Antwort nun von der Begründung, auch wenn die LM Studio CLI das öffnende Tag weglässt.
+
 ### Interaktive Anleitungen
 
 - Die integrierte Anleitung zeigt interaktive Dialoge und Schrittbeschreibungen auf Deutsch, wenn korTTY auf Deutsch eingestellt ist. Bei allen anderen Sprachen erscheinen sie auf Englisch.

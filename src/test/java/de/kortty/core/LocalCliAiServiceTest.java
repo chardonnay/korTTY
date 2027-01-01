@@ -193,6 +193,31 @@ class LocalCliAiServiceTest {
     }
 
     @Test
+    void lmStudioSeparatesGemmaReasoningBeforeParsingSnippetJson() {
+        String answer = "{\"replacementLines\":[\"print(42)\"],\"summary\":\"ok\"}";
+        String raw = "Draft: {\"replacementLines\":[]}\r\n" + ESC + "[0m</think>\r\n" + answer;
+
+        AiExecutionResult result = LocalCliAiService.parseCliOutput(AiCliProviderRegistry.LM_STUDIO_PROVIDER_ID, raw);
+
+        assertThat(result.reasoning()).isEqualTo("Draft: {\"replacementLines\":[]}");
+        assertThat(result.content()).isEqualTo(answer);
+        assertThat(SnippetAiResponseSupport.parseSecurityFix(result.content()).replacement()).isEqualTo("print(42)");
+    }
+
+    @Test
+    void lmStudioFallbackRespectsPairedTagsInlineLiteralsAndOtherProviders() {
+        String lms = AiCliProviderRegistry.LM_STUDIO_PROVIDER_ID;
+        String code = "print('</think>')";
+        assertThat(LocalCliAiService.parseCliOutput(lms, code).content()).isEqualTo(code);
+        assertThat(LocalCliAiService.parseCliOutput("custom", "before\n</think>\nafter").content())
+            .isEqualTo("before\n</think>\nafter");
+        AiExecutionResult paired = LocalCliAiService.parseCliOutput(lms, "before<think>notes\n</think>\nafter");
+        assertThat(paired.content()).isEqualTo("before\nafter");
+        assertThat(paired.reasoning()).isEqualTo("notes");
+        assertThat(LocalCliAiService.parseCliOutput(lms, "notes\n</think>\n").content()).isEmpty();
+    }
+
+    @Test
     void extractThinkReasoningPullsThinkBlockContent() {
         String raw = "<think>internal reasoning here</think>The answer is data[0].";
 
