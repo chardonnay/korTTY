@@ -41,7 +41,9 @@
     // The built guide ships EN + DE only — everything else lands on EN.
     const gl = lang === 'de' ? 'de' : 'en';
     guideBase().then(base => {
-      document.querySelectorAll('[data-guide]').forEach(a => { a.href = base + gl + '/index.html'; });
+      document.querySelectorAll('[data-guide]').forEach(a => {
+        a.href = base + gl + '/' + (a.dataset.guide || 'index.html');
+      });
     });
     const sel = document.getElementById('lang-sel');
     if (sel) sel.value = lang;

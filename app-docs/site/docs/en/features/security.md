@@ -9,6 +9,9 @@ KorTTY protects your sensitive data with industry-standard encryption and centra
 
 ![Persistence & encryption](../assets/diagrams/persistence-encryption-flow.svg)
 
+[Virus protection](antivirus.md) can block detected threats before files reach an editor or replace a transfer target. Administrators can require scans in the [enterprise policy](../reference/enterprise-policy.md).
+
+
 ## Master Password
 
 On first launch, you are prompted to create a master password (minimum 6 characters) that encrypts all stored secrets.

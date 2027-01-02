@@ -1,5 +1,8 @@
 package de.kortty.core.remote;
 
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.ScanResult;
+import de.kortty.antivirus.VirusGuardFixture;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -167,6 +170,21 @@ public class SudoEditIntegrationTest {
 
     private static Object inode(Path file) throws IOException {
         return Files.getAttribute(file, "unix:ino");
+    }
+
+    @Test
+    public void antivirusBlocksOpeningAndForcedSudoWrites() throws Exception {
+        Path file = targetFile("app.conf", ORIGINAL);
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            assertThrows(ScanBlockedException.class, () -> open(file, SECRET));
+        }
+        try (SudoEditSession edit = open(file, SECRET);
+             var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            Files.writeString(edit.localFile(), "edited");
+            assertThrows(ScanBlockedException.class, edit::forceUpload);
+            assertThat(edit.uploads()).isEqualTo(0);
+        }
+        assertThat(Files.readString(file)).isEqualTo(ORIGINAL);
     }
 
     @Test

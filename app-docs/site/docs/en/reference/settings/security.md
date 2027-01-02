@@ -15,10 +15,11 @@ This tab manages password vault security and SSH key authentication options. Ope
 | Disable master password prompt on startup (auto-login) | toggle | — | Off | `skipMasterPasswordPrompt` |
 | Use the operating system credential store | toggle | — | On for new auto-login selections | `nativeAutoUnlock` |
 | Enable temporary SSH key option | toggle | — | Off | `temporarySshKeyEnabled` |
+| Virus protection | button | Set up virus protection… | Off until configured or required | `antivirus` |
 | Default isolation | dropdown | None, Own process, Own process + sandbox | None | `connectionIsolationDefault` |
 
 
-The tab is divided into three sections, each with an **Open in manual** link that opens the matching section below: **Master password**, **Temporary SSH keys** and **Session isolation**.
+The four groups link to the relevant instructions for the master password, temporary SSH keys, session isolation and [virus protection](../../features/antivirus.md).
 
 ## Master password { #master-password }
 

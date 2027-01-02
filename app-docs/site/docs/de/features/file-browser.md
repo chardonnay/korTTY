@@ -6,6 +6,8 @@ title: Dateibrowser
 
 Der Dateibrowser ist eine andockbare Seitenleiste, die Ihr **lokales** Dateisystem neben dem Terminal durchsucht. Er ist wie die Seitenleiste für Remote-Dateien des Terminals aufgebaut: eine **Lokale Dateien**-Titelleiste mit den Aktionen, der aktuelle Ordner als klickbare Pfadsegmente, ein Filter und eine Auflistung eines Ordners mit den Spalten **Name**, **Größe** und **Geändert**, typabhängige Symbole und eine Statusleiste. (Zum Durchsuchen eines **Remote**-Servers über SFTP verwenden Sie stattdessen den [SFTP-Dateimanager](sftp.md).)
 
+Der [Virenschutz](antivirus.md) kann lokale Dateien prüfen, bevor korTTY sie in einem Editor öffnet oder an das Betriebssystem übergibt.
+
 ## Öffnen und Andocken
 
 Blenden Sie die Leiste über die Menüleiste ein:

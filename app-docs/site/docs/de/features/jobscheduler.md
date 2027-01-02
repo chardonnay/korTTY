@@ -304,6 +304,8 @@ Wenn KorTTY kurz vor dem Beenden steht, während JobScheduler-Jobs ausgeführt w
 - KorTTY wartet darauf, dass laufende Jobs abgeschlossen oder abgebrochen werden;
 - KorTTY wird automatisch beendet, nachdem der Entleerungsvorgang abgeschlossen ist.
 
+Der [Virenschutz](antivirus.md) prüft bei geplanten SFTP-Übertragungen und Synchronisierungen jede Datei einzeln. Kann eine Pflichtprüfung nicht stattfinden, blockiert korTTY die Aktion. Das gilt auch für externe rsync-Aufträge, bei denen korTTY keinen Zugriff auf die einzelnen Dateien hat. Den Grund finden Sie im Journal.
+
 ## Sicherheit und Geheimnisse
 
 - Host-Schlüssel sind standardmäßig fixiert, um Man-in-the-Middle-Angriffe auf die unbeaufsichtigte Ausführung zu verhindern.

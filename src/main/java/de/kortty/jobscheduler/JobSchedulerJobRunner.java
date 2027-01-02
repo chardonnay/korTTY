@@ -1,6 +1,11 @@
 package de.kortty.jobscheduler;
 
 import de.kortty.KorTTYApplication;
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
+import de.kortty.antivirus.ScanResult;
+import de.kortty.ui.I18n;
 import de.kortty.core.AutomationJournalRecorder;
 import de.kortty.core.AutomationJournalRun;
 import de.kortty.model.ServerConnection;
@@ -9,6 +14,7 @@ import de.kortty.security.EncryptionService;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 public class JobSchedulerJobRunner {
 
@@ -73,6 +79,14 @@ public class JobSchedulerJobRunner {
             // Refused before any connection is made: nothing is resolved, opened or copied.
             return JobExecutionOutcome.failed(refusal.get(), -1, null, refusal.get(), null);
         }
+        if (job.getAction() != null && job.getAction().getType() == JobActionType.RSYNC_SYNC) {
+            try {
+                VirusGuard.external(job.getAction().getRsyncDirection() == RsyncDirection.DOWNLOAD
+                    ? ScanAction.JOB_DOWNLOAD : ScanAction.JOB_UPLOAD);
+            } catch (ScanBlockedException blocked) {
+                return JobExecutionOutcome.blocked(blocked.getMessage(), blocked.getMessage());
+            }
+        }
         Optional<String> aiRefusal = aiPolicyRefusal(job.getAction());
         if (aiRefusal.isPresent()) {
             // Blocked before any connection is made: no target is resolved, no session opened,
@@ -89,7 +103,8 @@ public class JobSchedulerJobRunner {
             } else {
                 outcome = targets.size() == 1
                     ? runForConnection(job, runId, targets.get(0), redactor, targets.size(), journals)
-                    : runForTargets(job, runId, targets, redactor, journals);
+                    : runForTargets(job, targets, journals,
+                        target -> runTarget(job, runId, target, redactor, targets.size(), journals));
             }
             return sanitizeOutcome(outcome, job.getJournalDetailMode(), redactor);
         } catch (JobBlockedException e) {
@@ -115,6 +130,8 @@ public class JobSchedulerJobRunner {
             case SFTP_UPLOAD -> de.kortty.policy.FileTransferGate.Route.JOB_SFTP_UPLOAD;
             case SFTP_DOWNLOAD -> de.kortty.policy.FileTransferGate.Route.JOB_SFTP_DOWNLOAD;
             case SFTP_SYNC -> de.kortty.policy.FileTransferGate.Route.JOB_SFTP_SYNC;
+            case SFTP_ARCHIVE -> action.isArchiveDownloadAfterCreate()
+                ? de.kortty.policy.FileTransferGate.Route.JOB_SFTP_DOWNLOAD : null;
             // rsync copies between this computer and the server as well; leaving it open would
             // defeat a data-loss-prevention deny.
             case RSYNC_SYNC -> de.kortty.policy.FileTransferGate.Route.JOB_RSYNC_SYNC;
@@ -165,12 +182,35 @@ public class JobSchedulerJobRunner {
             app.getMasterPasswordManager() == null ? null : app.getMasterPasswordManager().getMasterPassword());
     }
 
-    private JobExecutionOutcome runForTargets(
+    /** Per-target journal and whole-job summary each observe the same sequential transfers. */
+    private static final class ScanSummary {
+        private int unchecked;
+        private boolean detected;
+
+        void record(ScanResult result) {
+            if (result.status() == ScanResult.Status.UNCHECKED) unchecked++;
+            if (result.status() == ScanResult.Status.INFECTED) detected = true;
+        }
+
+        void includeExternalTransfer(JobAction action) {
+            // rsync was checked once before target resolution. Count one uninspected transfer per target.
+            if (action.getType() == JobActionType.RSYNC_SYNC && VirusGuard.enabled(
+                    action.getRsyncDirection() == RsyncDirection.DOWNLOAD
+                        ? ScanAction.JOB_DOWNLOAD : ScanAction.JOB_UPLOAD)) {
+                unchecked++;
+            }
+        }
+
+        String annotate(String summary) {
+            return unchecked == 0 ? summary : summary + " · " + I18n.get("antivirus.jobWarning", unchecked);
+        }
+    }
+
+    JobExecutionOutcome runForTargets(
         ScheduledJob job,
-        String runId,
         List<ServerConnection> targets,
-        JobSchedulerSecretRedactor redactor,
-        AutomationJournalRun journals) throws Exception {
+        AutomationJournalRun journals,
+        Function<ServerConnection, JobExecutionOutcome> runTarget) throws Exception {
 
         int successCount = 0;
         int failedCount = 0;
@@ -181,13 +221,22 @@ public class JobSchedulerJobRunner {
         StringBuilder detail = new StringBuilder();
 
         int skippedCount = 0;
+        String stopReason = "Rolling execution stopped after a failed batch.";
+        ScanSummary scans = new ScanSummary();
         List<JobExecutionOutcome> outcomes = new java.util.ArrayList<>();
         if (job.isRollingExecution()) {
-            outcomes.addAll(RollingExecution.run(targets, job.getRollingBatchSize(),
-                target -> runTarget(job, runId, target, redactor, targets.size(), journals)));
+            outcomes.addAll(RollingExecution.run(targets, job.getRollingBatchSize(), runTarget));
         } else {
-            for (ServerConnection target : targets) {
-                outcomes.add(runTarget(job, runId, target, redactor, targets.size(), journals));
+            try (var observation = VirusGuard.observe(scans::record)) {
+                for (ServerConnection target : targets) {
+                    scans.includeExternalTransfer(job.getAction());
+                    JobExecutionOutcome outcome = runTarget.apply(target);
+                    outcomes.add(outcome);
+                    if (scans.detected && VirusGuard.abortBatch()) {
+                        stopReason = outcome.summary();
+                        break;
+                    }
+                }
             }
         }
 
@@ -196,9 +245,9 @@ public class JobSchedulerJobRunner {
             if (i >= outcomes.size()) {
                 skippedCount++;
                 AutomationJournalRecorder recorder = journals.recorderFor(target);
-                recorder.appendNote("Cancelled", "Rolling execution stopped after a failed batch.");
+                recorder.appendNote("Cancelled", stopReason);
                 recorder.setTargetStatus(de.kortty.model.AutomationRunStatus.CANCELLED);
-                appendTargetOutput(detail, target, "Not started: rolling execution stopped.");
+                appendTargetOutput(detail, target, "Not started: " + stopReason);
                 continue;
             }
             JobExecutionOutcome outcome = outcomes.get(i);
@@ -233,7 +282,7 @@ public class JobSchedulerJobRunner {
             : blockedCount > 0 ? JobRunStatus.BLOCKED : JobRunStatus.SUCCESS;
         return new JobExecutionOutcome(
             status,
-            summary,
+            scans.annotate(summary),
             exitCode,
             emptyToNull(stdout),
             emptyToNull(stderr),
@@ -295,8 +344,15 @@ public class JobSchedulerJobRunner {
         AutomationJournalRun journals) throws Exception {
 
         AutomationJournalRecorder recorder = journals.recorderFor(connection);
-        try {
+        ScanSummary scans = new ScanSummary();
+        scans.includeExternalTransfer(job.getAction());
+        try (var observation = VirusGuard.observe(scans::record)) {
             JobExecutionOutcome outcome = runForConnection(job, runId, connection, redactor, targetCount, recorder);
+            if (scans.unchecked > 0) {
+                outcome = new JobExecutionOutcome(outcome.status(),
+                    scans.annotate(outcome.summary()),
+                    outcome.exitCode(), outcome.stdout(), outcome.stderr(), outcome.detail());
+            }
             if (recorder.getCommandCount() == 0) {
                 // SFTP and rsync actions send no shell command: describe the action instead.
                 recorder.appendCommand(describeAction(job.getAction()));
@@ -305,9 +361,10 @@ public class JobSchedulerJobRunner {
             recorder.appendNote(localizedStatus(outcome.status()), outcome.summary());
             recorder.setTargetStatus(JobSchedulerService.toAutomationStatus(outcome.status()));
             return outcome;
-        } catch (JobBlockedException e) {
+        } catch (JobBlockedException | ScanBlockedException e) {
             recorder.appendNote(localizedStatus(JobRunStatus.BLOCKED), e.getMessage());
             recorder.setTargetStatus(de.kortty.model.AutomationRunStatus.BLOCKED);
+            if (e instanceof ScanBlockedException) throw new JobBlockedException(e.getMessage());
             throw e;
         } catch (Exception e) {
             recorder.appendNote(localizedStatus(JobRunStatus.FAILED), safeMessage(e));
@@ -527,12 +584,22 @@ public class JobSchedulerJobRunner {
             : JobExecutionOutcome.failed(failureSummary, result.exitCode(), result.stdout(), result.stderr(), detail);
     }
 
-    private JobExecutionOutcome executeUpload(JobAction action, String runId, JobSchedulerRemoteSession remote, String sudoPassword) throws Exception {
+    JobExecutionOutcome executeUpload(JobAction action, String runId, JobSchedulerRemoteSession remote, String sudoPassword) throws Exception {
         Path localPath = Path.of(requireNonBlank(action.getLocalPath(), "Local path is required."));
         String remotePath = requireNonBlank(action.getRemotePath(), "Remote path is required.");
         if (action.isUseSudo() && action.isSudoStagingEnabled()) {
             String tempPath = remote.tempRemotePath(localPath.getFileName() != null ? localPath.getFileName().toString() : runId);
-            remote.upload(localPath, tempPath);
+            try {
+                remote.upload(localPath, tempPath);
+            } catch (ScanBlockedException blocked) {
+                // Only remove this job's UUID staging path as the uploading user, never the destination.
+                try {
+                    remote.execute("rm -rf -- " + ShellEscaper.quote(tempPath));
+                } catch (Exception cleanupFailure) {
+                    blocked.addSuppressed(cleanupFailure);
+                }
+                throw blocked;
+            }
             JobSchedulerRemoteSession.CommandResult move = remote.execute(
                 JobSchedulerArchiveCommandBuilder.sudoWrap("mv " + ShellEscaper.quote(tempPath) + " " + ShellEscaper.quote(remotePath), sudoPassword),
                 sudoPassword != null ? sudoPassword + "\n" : null);

@@ -6,6 +6,8 @@ title: Terminal sessions
 
 KorTTY provides a tabbed terminal interface with support for multiple simultaneous SSH connections, split-screen layouts, and interactive terminal management features. This guide covers tab operations, multi-window support, terminal customization, and advanced session features.
 
+[Virus protection](antivirus.md) can check a selected file before opening it in the Snippet Editor and check files transferred through the remote sidebar or dropped onto a terminal.
+
 ## Session lifecycle
 
 The following diagram shows the terminal tab and session lifecycle, including split-screen and broadcast modes.

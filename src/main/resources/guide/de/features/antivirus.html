@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../favicon.svg"><title>Virenschutz · korTTY</title>
+<link rel="stylesheet" href="../style.css">
+<script>try{document.documentElement.dataset.mode=localStorage.mode||'dark'}catch{}</script><link rel="stylesheet" href="../extra.css"><link rel="stylesheet" href="../walkthrough.css"><link rel="stylesheet" href="../favorites.css"></head>
+
+
+<body data-topic="features/antivirus.html" data-root="../" data-demo="-1">
+<header><div class="wrap bar">
+<a class="brand" href="../index.html"><b data-i="terminal"></b>korTTY</a><span class="division">Docs</span>
+<nav><a href="../index.html" class="">Übersicht</a><a href="../getting-started/installation.html">Erste Schritte</a><a href="../reference/menu.html">Referenz</a></nav>
+<button class="quick" data-search aria-label="Suche"><i data-i="search"></i><span>Suche</span></button>
+<button class="quick" id="openFavorites" aria-label="Favoriten" aria-haspopup="dialog"><i data-i="star"></i><span>Favoriten</span><b hidden></b></button>
+<a class="github" href="https://github.com/chardonnay/korTTY" aria-label="GitHub"><i data-i="github"></i></a>
+<button id="mode" aria-label="Farbschema wechseln" data-i="sun"></button>
+<button id="menu" aria-label="Kapitel einblenden" data-i="menu"></button>
+</div></header>
+<div class="guideScroll" tabindex="0">
+
+
+<main class="layout"><aside>
+<h4>Erste Schritte</h4>
+<a class="" href="../getting-started/installation.html">Installation</a>
+
+<a class="" href="../getting-started/building-packages.html">KorTTY-Pakete erstellen</a>
+
+<a class="" href="../getting-started/first-launch.html">Erster Start – Master-Passwort</a>
+
+<a class="" href="../getting-started/main-window.html">Übersicht des Hauptfensters</a>
+<h4>Referenz</h4>
+<a class="" href="../reference/menu.html">Menüreferenz</a>
+
+<a class="" href="../reference/keyboard-shortcuts.html">Tastaturkürzel</a>
+
+<a class="" href="../reference/architecture.html">Architektur</a>
+
+<a class="" href="../reference/config-files.html">Konfigurationsdateien</a>
+
+<a class="" href="../reference/enterprise-policy.html">Richtlinienkonfiguration</a>
+
+<a class="" href="../reference/control-api.html">Steuerungs-API</a>
+
+<a class="" href="../reference/cli.html">Steuerungs-CLI</a>
+
+<details ><summary>Einstellungen</summary>
+<a class="" href="../reference/settings/index.html">Einstellungsreferenz</a>
+
+<a class="" href="../reference/settings/appearance.html">Aussehen, Themen und Schriftart</a>
+
+<a class="" href="../reference/settings/colors.html">Farben</a>
+
+<a class="" href="../reference/settings/terminal.html">Terminal</a>
+
+<a class="" href="../reference/settings/messaging.html">Messaging</a>
+
+<a class="" href="../reference/settings/window.html">Fenster</a>
+
+<a class="" href="../reference/settings/keyboard.html">Tastatur</a>
+
+<a class="" href="../reference/settings/resources.html">Ressourcen</a>
+
+<a class="" href="../reference/settings/logging.html">Protokollierung</a>
+
+<a class="" href="../reference/settings/export.html">Exportieren</a>
+
+<a class="" href="../reference/settings/backup.html">Sicherung</a>
+
+<a class="" href="../reference/settings/updates.html">Aktualisierungen</a>
+
+<a class="" href="../reference/settings/security.html">Sicherheit</a>
+
+<a class="" href="../reference/settings/language.html">Sprache</a>
+
+<a class="" href="../reference/settings/translation.html">Übersetzung</a>
+
+<a class="" href="../reference/settings/video.html">Video</a>
+
+<a class="" href="../reference/settings/ai.html">KI</a>
+
+<a class="" href="../reference/settings/ai-skills.html">KI-Skills</a>
+
+<a class="" href="../reference/settings/sftp.html">SFTP-Manager</a>
+
+<a class="" href="../reference/settings/editor.html">Editor</a>
+
+<details ><summary>Snippet-Editor</summary>
+<a class="" href="../reference/settings/snippet-editor/index.html">Snippet-Editor</a>
+
+<a class="" href="../reference/hardening-options.html">Härtungsoptionen</a>
+
+<a class="" href="../reference/input-hardening.html">Eingabe-Härtung</a>
+
+<a class="" href="../reference/language-migration.html">Sprachvereinigung</a>
+</details>
+
+</details>
+
+<h4>Funktionen</h4>
+<a class="" href="connections.html">Verbindungen</a>
+
+<a class="" href="terminal.html">Terminalsitzungen</a>
+
+<a class="" href="shell-integration.html">Shell-Integration</a>
+
+<a class="" href="terminal-notifications.html">Terminal-Benachrichtigungen</a>
+
+<a class="" href="highlighting.html">Hervorhebung von Schlüsselwörtern</a>
+
+<a class="" href="command-palette.html">Befehlspalette</a>
+
+<a class="" href="tunnels.html">SSH-Tunnel (Portweiterleitung)</a>
+
+<a class="" href="jump-server.html">Jump-Server (Bastion Host)</a>
+
+<a class="" href="serial.html">Serielle Verbindungen</a>
+
+<a class="" href="sftp.html">SFTP-Dateimanager</a>
+
+<a class="" href="file-browser.html">Dateibrowser</a>
+
+<a class="" href="snippets.html">Snippet-Manager</a>
+
+<a class="" href="jobscheduler.html">JobScheduler</a>
+
+<a class="" href="projects.html">Projekte (Arbeitsbereiche)</a>
+
+<a class="" href="teamwork.html">Teamarbeit (gemeinsame Verbindungen)</a>
+
+<a class="" href="ai-assistant.html">KI-Assistent</a>
+
+<a class="" href="local-models.html">Lokale Modelle (llama.cpp und MLX)</a>
+
+<a class="" href="rag.html">RAG-Wissensspeicher</a>
+
+<a class="" href="ai-tools.html">Terminal-KI-Agent und -Tools</a>
+
+<a class="" href="ai-agent-designs.html">KI-Agent-Designs</a>
+
+<a class="" href="ai-swarm.html">KI-Schwarm</a>
+
+<a class="" href="ai-memory.html">KI-Memory</a>
+
+<a class="" href="security.html">Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung</a>
+
+<a class="current" href="antivirus.html">Virenschutz</a>
+
+<a class="" href="session-isolation.html">Sitzungs-Isolation</a>
+
+<a class="" href="backup.html">Sichern und wiederherstellen</a>
+
+<a class="" href="recording.html">Terminalaufzeichnung</a>
+
+<a class="" href="session-journal.html">Sitzungsjournal</a>
+
+<a class="" href="ascii-art.html">ASCII-Art</a>
+
+<a class="" href="terminal-effect-plugins.html">Terminaleffekt-Plugins</a>
+
+<a class="" href="coding-agents.html">Coding-Agents</a>
+
+<a class="" href="i18n.html">Sprachen und dynamische Übersetzung</a>
+<h4>Über korTTY</h4>
+<a class="" href="../about/release-notes.html">Versionshinweise</a>
+
+<a class="" href="../about/feedback.html">Feedback und Support</a>
+
+<a class="" href="../about/anonymous-data.html">Anonyme Daten zur Applikationsoptimierung</a>
+
+</aside>
+<article><small>Funktionen</small>
+<h1 id="virenschutz">Virenschutz<a class="headerlink" href="#virenschutz" title="Permanent link">&para;</a></h1>
+<p>Wenn Sie eine Datei vom Server im Snippet-Editor öffnen, kann korTTY sie vor der Anzeige von einem lokalen Virenscanner prüfen lassen. Der Schutz gilt auch für Dateiübertragungen in beide Richtungen. Bei einem Fund blockiert korTTY die betroffene Datei immer.</p>
+<p><img alt="When korTTY checks files and how it handles each scanner result" src="../assets/diagrams/antivirus-flow.svg" /></p>
+<h2 id="virenscanner-einrichten">Virenscanner einrichten<a class="headerlink" href="#virenscanner-einrichten" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Wählen Sie beim Start oder unter <strong>Konfiguration → Globale Einstellungen → Sicherheit</strong> die Option <strong>Virenschutz einrichten…</strong>. Sie können auch in der Statusleiste auf den Scanstatus klicken.</li>
+<li>Wählen Sie einen erkannten Scanner aus oder behalten Sie <strong>Automatische Auswahl</strong> bei. Klicken Sie auf <strong>Scanner testen</strong>. Anhand eines harmlosen Beispieltexts prüft korTTY, ob der Scanner ein Ergebnis liefert.</li>
+<li>Klicken Sie nach erfolgreichem Test auf <strong>Weiter</strong>. Zunächst sind alle Aktionen ausgewählt. Deaktivieren Sie optionale Prüfungen, die Sie nicht benötigen. Legen Sie fest, wie korTTY mit unvollständigen Prüfungen umgehen soll, und klicken Sie auf <strong>Speichern</strong>.</li>
+</ol>
+<p>Wählen Sie <strong>Später erinnern</strong>, damit die Abfrage beim nächsten Start erneut erscheint. Mit <strong>Dauerhaft deaktivieren</strong> blenden Sie die Abfrage aus, bis Sie den Virenschutz selbst einrichten. Wenn keine Richtlinie eine Prüfung vorschreibt, können Sie ohne Scanner weiterarbeiten. Um die Prüfung später auszuschalten, entfernen Sie das Häkchen bei <strong>Virenschutz aktivieren</strong> und speichern Sie die Änderung.</p>
+<h3 id="scanner-auswahlen">Scanner auswählen<a class="headerlink" href="#scanner-auswahlen" title="Permanent link">&para;</a></h3>
+<p>Bei der automatischen Auswahl verwendet korTTY den ersten installierten und zugelassenen Scanner in der folgenden Reihenfolge. Auch nach der Installation kann ein Produkt eine Lizenz, Zugriffsrechte, einen laufenden Dienst oder aktuelle Signaturen benötigen. Prüfen Sie das Testergebnis, bevor Sie sich auf den Scanner verlassen.</p>
+<table>
+<thead>
+<tr>
+<th>Scanner</th>
+<th>Plattformen</th>
+<th>Schnittstelle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows AMSI</td>
+<td>Windows</td>
+<td>Registrierter Anbieter für den Schutz vor Schadsoftware</td>
+</tr>
+<tr>
+<td>ClamAV</td>
+<td>Windows, Linux und macOS</td>
+<td><code>clamscan</code></td>
+</tr>
+<tr>
+<td>ESET Endpoint</td>
+<td>Windows, Linux und macOS</td>
+<td><code>ecls</code> oder <code>odscan</code></td>
+</tr>
+<tr>
+<td>Sophos</td>
+<td>Windows und Linux</td>
+<td>Intercept X CLI oder <code>avscanner</code></td>
+</tr>
+<tr>
+<td>Avast Business</td>
+<td>Windows, Linux und macOS</td>
+<td><code>ashCmd</code> oder <code>scan</code></td>
+</tr>
+<tr>
+<td>WithSecure Elements</td>
+<td>nur Linux</td>
+<td><code>fsanalyze</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="clamav-installieren">ClamAV installieren<a class="headerlink" href="#clamav-installieren" title="Permanent link">&para;</a></h3>
+<p>Falls ClamAV fehlt und Ihre Organisation die Installation erlaubt, wählen Sie <strong>ClamAV installieren…</strong>. Bestätigen Sie die Anfrage und gegebenenfalls die Berechtigungsabfragen des Betriebssystems. Für die Installation verwendet korTTY unter Windows den Windows-Paket-Manager, unter macOS Homebrew und auf unterstützten Linux-Systemen die Paketverwaltung der Distribution. Aus einem Flatpak heraus kann korTTY ClamAV nicht auf dem Host installieren. Falls die Einrichtung fehlschlägt, bitten Sie Ihre Administration, einen für korTTY zugänglichen Scanner bereitzustellen.</p>
+<p>Bei der ersten Installation benötigt korTTY eine Internetverbindung, um die Software und die Signaturdatenbanken herunterzuladen. Lassen Sie <strong>ClamAV-Signaturen automatisch aktualisieren</strong> aktiviert. Dann nutzt korTTY einen vorhandenen Aktualisierungsdienst oder startet FreshClam beim Programmstart und danach alle vier Stunden, solange korTTY läuft. Ist die ClamAV-Datenbank älter als sieben Tage, wertet korTTY die Prüfung als unvollständig. Andere Produkte verwalten ihre Aktualisierungen selbst.</p>
+<h2 id="was-wird-gepruft">Was wird geprüft?<a class="headerlink" href="#was-wird-gepruft" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Aktion</th>
+<th>Zeitpunkt der Prüfung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Im Editor öffnen, Dateivorschau, Dateien vergleichen</td>
+<td>Vor der Anzeige der ausgewählten Daten, auch wenn korTTY beim Wiederherstellen einer Sitzung Dateien vom Server erneut öffnet</td>
+</tr>
+<tr>
+<td>Downloads, Auf den Desktop ziehen</td>
+<td>Nach dem vollständigen Empfang der Datei und vor der Übergabe an den Zielort oder eine andere Anwendung</td>
+</tr>
+<tr>
+<td>Uploads, Änderungen zurückschreiben</td>
+<td>Vor dem Senden der Datei oder dem Speichern der Änderungen auf dem Server</td>
+</tr>
+<tr>
+<td>Geplante Uploads, Geplante Downloads</td>
+<td>Für jede Datei einzeln, auch bei der SFTP-Synchronisierung in beiden Richtungen</td>
+</tr>
+</tbody>
+</table>
+<p>Dieselben Regeln gelten für die Datei-Seitenleiste im Terminal, per Drag-and-drop abgelegte Dateien, in ein Terminalverzeichnis kopierte Snippets und SFTP-Kopiervorgänge über korTTY. Treffen mehrere Regeln zu, hat eine Pflichtprüfung Vorrang. Befehle, die Sie direkt in der Shell eingeben, sind von diesen Prüfungen ausgenommen.</p>
+<p>korTTY prüft Daten vorzugsweise im Arbeitsspeicher. Wenn ein Scanner einen Dateipfad oder eine Übertragung eine unveränderliche Kopie benötigt, kann korTTY die Daten vorübergehend in einem geschützten Verzeichnis ablegen. Nach der Prüfung entfernt korTTY die temporären Kopien und sucht beim Start nach zurückgebliebenen Ordnern. Informieren Sie sich vor dem Öffnen vertraulicher Daten über die Regeln Ihres Scanners für Quarantäne, Cloud-Analyse und Protokollierung.</p>
+<h2 id="prufergebnis-verstehen">Prüfergebnis verstehen<a class="headerlink" href="#prufergebnis-verstehen" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Kein Fund</strong> bedeutet, dass korTTY die Aktion fortsetzt. Das ist keine Garantie dafür, dass Sie die Datei gefahrlos ausführen können.</li>
+<li><strong>Bedrohung blockiert</strong> bedeutet, dass korTTY die betroffene Datei sperrt. Bei einem blockierten Download bleibt die vorhandene Zieldatei unverändert. Standardmäßig setzt korTTY die Übertragung der übrigen Dateien fort. Wählen Sie <strong>Bei Fund den gesamten Auftrag abbrechen</strong>, um die Übertragung zu stoppen.</li>
+<li><strong>Unvollständig</strong> bedeutet, dass der Scanner kein vollständiges Ergebnis liefern konnte. Prüfen Sie die Verfügbarkeit des Scanners, die Zugriffsrechte, den Stand der Signaturen und die Dateigröße. Der AMSI-Adapter akzeptiert beispielsweise bis zu 64 MiB pro Datei, der ClamAV-Adapter bis zu 512 MiB.</li>
+</ul>
+<p>Für unvollständige Prüfungen ist <strong>Aktion blockieren</strong> voreingestellt. Mit <strong>Vor dem Fortfahren nachfragen</strong> fragt korTTY für den aktuellen Vorgang einmal nach. <strong>Mit Warnung fortfahren</strong> erlaubt den Vorgang auch ohne vollständige Prüfung. Keine dieser Optionen kann eine erkannte Bedrohung freigeben oder eine Pflichtprüfung umgehen. In der Übertragungsübersicht sehen Sie, welche Dateien blockiert oder nicht vollständig geprüft wurden.</p>
+<div class="admonition note">
+<p class="admonition-title">Hintergrundaufträge</p>
+<p>Der <a href="jobscheduler.html">JobScheduler</a> vermerkt blockierte Aktionen im Journal. Wenn bei einem Auftrag oder beim Ziehen auf den Desktop eine Rückfrage nötig wäre, blockiert korTTY den Vorgang. Ein externes rsync stellt dem Scanner keine einzelnen Dateien zur Verfügung. Bei einer vorgeschriebenen Prüfung startet der Auftrag daher gar nicht erst.</p>
+</div>
+<h2 id="zentral-verwaltete-computer">Zentral verwaltete Computer<a class="headerlink" href="#zentral-verwaltete-computer" title="Permanent link">&para;</a></h2>
+<p>Eine <a href="../reference/enterprise-policy.html">Unternehmensrichtlinie</a> kann Prüfungen für einzelne Aktionen vorschreiben, die Scannerauswahl einschränken, Installation und Aktualisierungen steuern und den Umgang mit Fehlern und Funden bei einer Übertragung festlegen. Gesperrte Optionen tragen den Hinweis <strong>Verwaltet von Ihrer Organisation</strong>. Wenden Sie sich an Ihre Administration, wenn der vorgeschriebene Scanner nicht verfügbar ist. Bestehende Einschränkungen für die Übertragung oder Bearbeitung gelten auch nach einer erfolgreichen Prüfung.</p>
+<footer><a href="security.html">← Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung</a><a href="session-isolation.html">Sitzungs-Isolation →</a></footer></article>
+<section class="toc"><h4>Auf dieser Seite</h4><a href="#virenscanner-einrichten">Virenscanner einrichten</a><a href="#was-wird-gepruft">Was wird geprüft?</a><a href="#prufergebnis-verstehen">Prüfergebnis verstehen</a><a href="#zentral-verwaltete-computer">Zentral verwaltete Computer</a><button class="quick" data-search><i data-i="spark"></i>KI fragen</button></section>
+</main>
+</div>
+<dialog><form><i data-i="search"></i><input maxlength="1500" aria-label="Suchanfrage" placeholder="Was möchtest du wissen?" autocomplete="off"><button type="button" aria-label="Schließen" data-i="close"></button></form>
+<div class="options"><button id="askAI"><i data-i="spark"></i>KI fragen</button><span id="hint"></span></div><div id="results"></div></dialog>
+<dialog id="favorites" aria-labelledby="favTitle">
+<div class="favTop"><i data-i="star"></i><h2 id="favTitle">Favoriten</h2><button aria-label="Schließen" id="favClose" data-i="close"></button></div>
+<div id="favLibrary">
+<label class="favFilter"><i data-i="search"></i><input id="favQuery" type="search" placeholder="Namen, Notizen und Abschnitte suchen" aria-label="Favoriten durchsuchen" autocomplete="off"></label>
+<button id="favPage"></button>
+<button id="favUnlock" hidden>Tresor entsperren …</button>
+<button id="favSync" hidden title="Privaten Ordner zum Abgleich wählen. Auf beiden Geräten dasselbe persönliche Master-Passwort verwenden.">Sync einrichten …</button>
+<button id="favStop" hidden>Sync ausschalten</button>
+<div id="favAuto" hidden role="status"></div>
+<div id="favPrivacy">Nur in diesem Browser für diese Website gespeichert, unverschlüsselt. Beim Löschen der Websitedaten gehen Favoriten und Notizen verloren.</div>
+<div id="favList"></div>
+</div>
+<form id="favEditor" hidden>
+<div id="favSource"></div>
+<label>Name<input id="favName" required maxlength="160" autocomplete="off"></label>
+<label>Notiz <span>optional</span><textarea rows="5" id="favNote" maxlength="8000" placeholder="Was möchtest du dir merken?"></textarea></label>
+<div class="favActions"><button type="button" id="favDelete">Entfernen</button><button type="button" id="favCancel">Abbrechen</button><button type="submit" id="favSave">Speichern</button></div>
+</form>
+<p id="favStatus" role="status"></p>
+</dialog>
+<script src="../index-data.js" defer></script><script src="../app.js" defer></script>
+<script defer src="../favorites.js"></script>
+<script defer src="../assets/ui/flows.js"></script>
+
+<script src="../assets/ui/antivirus.js" defer></script>
+<script src="../walkthrough.js" defer></script><script src="../zoom.js" defer></script></body></html>

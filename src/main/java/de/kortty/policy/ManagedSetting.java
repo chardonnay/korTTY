@@ -57,6 +57,8 @@ public enum ManagedSetting {
      * ({@code [rule.sftp] max-parallel-transfers} and {@code conflict-default}).
      */
     SFTP_TRANSFERS,
+    /** File scans. The resolved antivirus policy controls which individual settings are locked. */
+    ANTIVIRUS,
     /** Editing server files as root ({@link PolicyFeature#SFTP_SUDO_EDIT}); no Settings control of its own. */
     SFTP_SUDO_EDIT,
     /** JobScheduler webhook notifications ({@link PolicyFeature#JOB_WEBHOOKS}); no Settings control of its own. */

@@ -7,6 +7,8 @@ On first launch, korTTY asks you to create a **master password**. This password 
 3. Leave **Share anonymous usage statistics** ticked to help improve korTTY, or clear the checkbox if you would rather share nothing. It is pre-selected, but the choice is yours before you confirm — what is collected is fully anonymous and GDPR-compliant, and the setting can be changed any time in **Settings → Privacy**. The **?** button opens [Anonymous data for application optimization](../about/anonymous-data.md). An organization policy that forbids telemetry locks the checkbox and leaves it clear.
 4. Click **Setup**.
 
+The [virus protection assistant](../features/antivirus.md) offers to test an installed scanner or set up ClamAV. Choose **Remind me later** to decide at the next launch.
+
 On subsequent launches you are prompted to enter the master password to unlock your encrypted data.
 
 !!! warning "Disabling the prompt"

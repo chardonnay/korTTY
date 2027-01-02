@@ -1,7 +1,11 @@
 package de.kortty.ui;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.core.SFTPSession;
 import de.kortty.model.SessionState;
+import de.kortty.policy.FileTransferGate;
+import de.kortty.policy.PolicyUiSupport;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -98,6 +102,7 @@ public class ImageViewerTab extends Tab {
         // Load image
         try {
             this.imageData = Files.readAllBytes(localPath);
+            VirusGuard.check(ScanAction.PREVIEW, imageData, localPath.toString());
             Image image = new Image(new ByteArrayInputStream(imageData));
             imageView.setImage(image);
         } catch (Exception e) {
@@ -176,6 +181,7 @@ public class ImageViewerTab extends Tab {
         actualSizeBtn.setOnAction(e -> actualSize());
         
         Button saveAsBtn = new Button(I18n.get("imageViewer.saveAs"));
+        PolicyUiSupport.lockIf(saveAsBtn, isRemoteFile && !FileTransferGate.current(FileTransferGate.Route.SFTP_DOWNLOAD).allowed());
         saveAsBtn.setOnAction(e -> saveAs());
         
         return new ToolBar(zoomInBtn, zoomOutBtn, zoomResetBtn, new Separator(), 
@@ -239,6 +245,13 @@ public class ImageViewerTab extends Tab {
     }
     
     private void saveAs() {
+        if (isRemoteFile) {
+            var download = FileTransferGate.current(FileTransferGate.Route.SFTP_DOWNLOAD);
+            if (!download.allowed()) {
+                statusLabel.setText(download.reason());
+                return;
+            }
+        }
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(I18n.get("imageViewer.saveAs"));
         
@@ -261,6 +274,7 @@ public class ImageViewerTab extends Tab {
         File file = fileChooser.showSaveDialog(getTabPane().getScene().getWindow());
         if (file != null) {
             try {
+                VirusGuard.check(ScanAction.DOWNLOAD, imageData, file.toString());
                 Files.write(file.toPath(), imageData);
                 statusLabel.setText(I18n.get("editor.status.saved", file.getAbsolutePath()));
                 logger.info("Saved image as: {}", file.getAbsolutePath());

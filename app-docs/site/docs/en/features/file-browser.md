@@ -6,6 +6,8 @@ title: File browser
 
 The File Browser is a dockable sidebar that browses your **local** filesystem next to the terminal. It is laid out like the terminal's remote files sidebar: a **Local Files** title bar with the actions, the current folder as clickable path segments, a filter, and a listing of one folder with **Name**, **Size** and **Modified** columns, type-aware icons and a status footer. (For browsing a **remote** server over SFTP, use the [SFTP file manager](sftp.md) instead.)
 
+[Virus protection](antivirus.md) can check local files before opening them in an editor or handing them to the operating system.
+
 ## Opening and docking
 
 Toggle the panel from the menu bar:

@@ -4,6 +4,10 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.31.0
 
+### Virenschutz
+
+- Ein lokaler Virenscanner kann Dateien vor dem Öffnen oder Übertragen mit korTTY prüfen. Das gilt auch für geplante SFTP-Aufträge. Administratoren können Prüfungen vorschreiben und die Auswahl der Scanner einschränken. Siehe [Virenschutz](../features/antivirus.md).
+
 ### LM Studio
 
 - Wenn Code-Verbesserungen angewendet werden, trennt korTTY die Antwort nun von der Begründung, auch wenn die LM Studio CLI das öffnende Tag weglässt.

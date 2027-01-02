@@ -304,6 +304,48 @@ Eine fehlerhafte Richtliniendatei fällt auf den Lockdown zurück, der `file-tra
 
 Archive, die der SFTP-Manager auf dem Server erstellt, haben nie ein Passwort, unabhängig von der Richtlinie: `zip` und `7z` nehmen ein Passwort nur auf ihrer Befehlszeile oder über ein Terminal entgegen, und auf der Befehlszeile kann jeder andere Benutzer des Servers es in der Prozessliste lesen. Passwortgeschützte Archive auf dem Server lehnt **Hier entpacken...** ebenfalls ab. Archive, die auf dem eigenen Computer des Benutzers erstellt werden, können weiterhin ein Passwort haben, daher ist kein Richtlinienschlüssel nötig, um Serverpasswörter aus Prozesslisten herauszuhalten.
 
+### `[rule.antivirus]`
+
+Mit den Regeln für den [Virenscanner](../features/antivirus.md) legen Sie fest, wie korTTY Dateien vor dem Öffnen oder Übertragen prüft. Bestehende Einschränkungen für die Übertragung und Bearbeitung gelten weiterhin. Eine erfolgreiche Prüfung erteilt keine Berechtigung, die eine andere Regel verweigert. Ohne Scannerregel entscheiden die Benutzer selbst, ob sie den Virenschutz aktivieren.
+
+| Schlüssel | Werte | Wirkung |
+| --- | --- | --- |
+| `mode` | `optional`, `required`, `disabled` | `optional` lässt den Benutzern außer bei Pflichtprüfungen die Wahl. `required` schreibt die Prüfung für alle Aktionen vor. `disabled` verbietet den Aufruf von Scannern und die Installation von ClamAV. |
+| `allowed-scanners` | Liste von IDs | Zulässig sind `amsi`, `clamav`, `eset`, `sophos`, `avast` und `withsecure`. Die automatische Erkennung berücksichtigt nur erlaubte Scanner. Ohne diesen Eintrag sind alle Scanner erlaubt, mit einer leeren Liste ist keiner erlaubt. |
+| `allow-install` | Wahrheitswert | `false` verhindert, dass der Assistent ClamAV installiert. Für eine Installation muss ClamAV als Scanner erlaubt sein und der Benutzer zustimmen. |
+| `force-update` | Wahrheitswert | `true` schreibt automatische Signaturupdates für ClamAV vor, sofern ClamAV zugelassen ist. |
+| `on-error` | `block`, `user` | `block` stoppt die Aktion, wenn die Prüfung fehlschlägt oder unvollständig bleibt. `user` lässt für optionale Prüfungen die lokale Einstellung zur Fehlerbehandlung gelten. Eine Pflichtprüfung muss stets vollständig und ohne Fund abgeschlossen sein. |
+| `on-detection` | `continue`, `abort` | Bei einem Fund wird die betroffene Datei immer blockiert. Legen Sie fest, ob korTTY die übrigen Dateien weiter prüfen oder den gesamten Auftrag abbrechen soll. |
+
+#### `[rule.antivirus.actions]`
+
+Bei `mode = "optional"` oder ohne ausdrückliche Modusangabe können Sie die Prüfung für eine einzelne Aktion mit `"required"` vorschreiben. Benutzer können den Virenschutz dann nicht ausschalten, die übrigen Aktionen aber weiter konfigurieren. Mit `"optional"` lockern Sie für die jeweilige Aktion eine weniger spezifische Regel. Der übergeordnete Modus `"required"` erfasst alle Aktionen, auch die als optional gekennzeichneten.
+
+| Schlüssel | Aktionen |
+| --- | --- |
+| `editor`, `preview`, `compare` | Datei zum Bearbeiten öffnen, Vorschau anzeigen oder Inhalte vergleichen. |
+| `download`, `drag-out`, `upload`, `write-back` | Datei empfangen, auf den Desktop ziehen, senden oder nach einer Änderung speichern. |
+| `job-upload`, `job-download` | Geplante Übertragungen einschließlich der jeweiligen Richtung eines Synchronisierungsauftrags. Eine vorgeschriebene Upload- oder Downloadprüfung gilt auch für geplante Übertragungen, sofern keine höherrangige Richtlinie die entsprechende Regel für Aufträge ausdrücklich lockert. |
+
+In diesem Beispiel müssen die Mitglieder der Gruppe „operations“ Dateien prüfen lassen. Zwei Scanner sind zugelassen. Die Installation übernimmt das IT-Team.
+
+```toml
+[[rule]]
+groups = ["operations"]
+  [rule.antivirus]
+  mode = "required"
+  allowed-scanners = ["eset", "clamav"]
+  allow-install = false
+  force-update = true
+  on-error = "block"
+  on-detection = "abort"
+```
+
+Für jeden Schlüssel gilt die übliche Rangfolge der Benutzer-, Gruppen- und Grundregeln. Innerhalb einer Stufe ist nur die Schnittmenge der Scannerlisten zulässig. Bei widersprüchlichen Vorgaben derselben Stufe haben Installationsverbote, vorgeschriebene Updates und Prüfungen, das Blockieren bei Fehlern und der Abbruch bei einem Fund Vorrang. Wenn gleichrangige Regeln die Prüfung zugleich vorschreiben und deaktivieren, darf kein Scanner ausgeführt werden. Die betroffenen Pflichtaktionen bleiben blockiert. Auch bei einer leeren Liste oder einem fehlenden Scanner ist keine Aktion mit Pflichtprüfung möglich. Prüfen Sie die Richtlinie, installieren Sie einen zugelassenen Scanner und starten Sie korTTY neu.
+
+!!! warning "Vor der Einführung"
+    Prüfen Sie, ob die eingesetzten Clients diese Schlüssel kennen. Ältere Clients ignorieren unbekannte Schlüssel. Ein geplanter Auftrag kann Rückfragen nicht beantworten. Die blockierte Aktion wird im Journal vermerkt. Kann bei einer geplanten rsync-Übertragung eine vorgeschriebene Prüfung nicht stattfinden, blockiert korTTY den Auftrag bereits vor dem Start von rsync. Direkt in der Shell eingegebene Befehle unterliegen diesen Prüfungen nicht.
+
 ### `[rule.isolation]`
 
 | Schlüssel | Typ | Werte | Wirkung |

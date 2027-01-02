@@ -91,6 +91,8 @@ public abstract class ConnectionGuiTest {
         settings.getSettings().setTemporarySshKeyEnabled(useKey);
         settings.getSettings().setAutoReconnectEnabled(false);
         settings.getSettings().setUpdateChecksEnabled(false);
+        // Connection recovery uses a profile that already chose to keep scanning off.
+        settings.getSettings().getAntivirus().setPromptDismissed(true);
         settings.save();
 
         Thread.ofPlatform().daemon().start(() -> Application.launch(TestApplication.class));

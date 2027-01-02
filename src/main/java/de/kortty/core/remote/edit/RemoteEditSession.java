@@ -1,5 +1,7 @@
 package de.kortty.core.remote.edit;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.core.sftp.transfer.PartRetention;
 import de.kortty.core.sftp.transfer.PartTransfers;
 import de.kortty.core.sftp.transfer.RemoteFinalizer;
@@ -117,7 +119,7 @@ public final class RemoteEditSession implements RemoteEdit {
             for (int attempt = 0; attempt < 2; attempt++) {
                 SftpClient.Attributes before = requireRegular(client, path);
                 Files.deleteIfExists(local);
-                PartTransfers.download(client, path, local, null, PartRetention.DISCARD,
+                PartTransfers.download(ScanAction.EDITOR, client, path, local, null, PartRetention.DISCARD,
                     TransferProgressListener.NONE, TransferCancellation.create());
                 makeOwnerOnly(local);
                 SftpClient.Attributes after = requireRegular(client, path);
@@ -247,7 +249,7 @@ public final class RemoteEditSession implements RemoteEdit {
                 }
             }
             SftpClient client = source.client();
-            PartTransfers.upload(client, null, snapshot, remotePath, null, PartRetention.DISCARD,
+            PartTransfers.upload(ScanAction.WRITE_BACK, client, null, snapshot, remotePath, null, PartRetention.DISCARD,
                 TransferProgressListener.NONE, TransferCancellation.create());
             SftpClient.Attributes after = RemoteFinalizer.lstatOrNull(client, remotePath);
             if (after == null) {
@@ -266,7 +268,9 @@ public final class RemoteEditSession implements RemoteEdit {
     /** Copies the local copy to {@code target}, replacing a file there. */
     @Override
     public void saveLocalCopy(Path target) throws IOException {
-        Files.copy(localFile, target, StandardCopyOption.REPLACE_EXISTING, LinkOption.NOFOLLOW_LINKS);
+        try (var source = VirusGuard.prepare(ScanAction.DOWNLOAD, localFile)) {
+            Files.copy(source.path(), target, StandardCopyOption.REPLACE_EXISTING, LinkOption.NOFOLLOW_LINKS);
+        }
     }
 
     /** Deletes the private folder and the local copy; idempotent. */

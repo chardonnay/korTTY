@@ -745,15 +745,14 @@ public class KorTTYApplication extends Application {
 
             // One-time consent prompt for existing installations (first-run installs
             // decide in the password-setup dialog; testMode never prompts).
-            if (!testMode) {
-                Platform.runLater(() -> de.kortty.ui.TelemetryConsentDialog.maybeShow(this, primaryStage));
-            }
-
-            // The session before this start: offered in a bar, or restored once no dialog is open.
-            // Posted after the consent prompt, so its connections never ask on top of that dialog.
             de.kortty.model.SessionRestoreMode sessionRestoreMode =
                 globalSettingsManager.getSettings().getSessionRestoreMode();
             Platform.runLater(() -> {
+                // A separate runLater could open files inside a prompt's nested event loop.
+                if (!testMode) {
+                    de.kortty.ui.TelemetryConsentDialog.maybeShow(this, primaryStage);
+                    de.kortty.ui.AntivirusUI.startup(this, primaryStage);
+                }
                 try {
                     mainWindow.startSessionRestore(sessionRestoreMode);
                 } catch (RuntimeException e) {

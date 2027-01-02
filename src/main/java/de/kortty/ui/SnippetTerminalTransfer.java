@@ -246,6 +246,9 @@ final class SnippetTerminalTransfer {
                     status.setText(result.cancelled()
                         ? I18n.get("snippets.transfer.cancelled", result.written().size())
                         : I18n.get("snippets.transfer.done", result.written().size(), result.skipped().size()));
+                    if (result.blocked() > 0) {
+                        current.setText(I18n.get("antivirus.blockedCount", result.blocked()));
+                    }
                     progress.setProgress(1);
                     dialog.getDialogPane().getButtonTypes().setAll(ButtonType.CLOSE);
                     if (!result.cancelled() && onFinished != null) {

@@ -6,6 +6,8 @@ title: SFTP-Dateimanager
 
 Der integrierte SFTP-Manager bietet einen grafischen Dateimanager zum Übertragen von Dateien zwischen Ihrem lokalen Computer und Remote-Servern über SFTP. Es verfügt über ein Dual-Panel-Layout, vollständige Unterstützung für Dateivorgänge und eine nahtlose Integration mit dem Snippet-Editor für die Fernbearbeitung von Dateien.
 
+Bei aktiviertem [Virenschutz](antivirus.md) prüft korTTY vollständige Downloads vor dem Ersetzen der lokalen Datei und Uploads vor dem Senden. Das gilt auch für die Vorschau, den Dateivergleich und die Bearbeitung. Bei einem Fund bleibt die betroffene Datei gesperrt, selbst wenn korTTY die übrigen Übertragungen fortsetzt.
+
 ## SFTP-Manager öffnen
 
 Sie können den SFTP-Manager auf zwei Arten öffnen:

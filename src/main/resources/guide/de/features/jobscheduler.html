@@ -142,6 +142,8 @@
 
 <a class="" href="security.html">Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung</a>
 
+<a class="" href="antivirus.html">Virenschutz</a>
+
 <a class="" href="session-isolation.html">Sitzungs-Isolation</a>
 
 <a class="" href="backup.html">Sichern und wiederherstellen</a>
@@ -657,6 +659,7 @@
 <li>KorTTY wartet darauf, dass laufende Jobs abgeschlossen oder abgebrochen werden;</li>
 <li>KorTTY wird automatisch beendet, nachdem der Entleerungsvorgang abgeschlossen ist.</li>
 </ul>
+<p>Der <a href="antivirus.html">Virenschutz</a> prüft bei geplanten SFTP-Übertragungen und Synchronisierungen jede Datei einzeln. Kann eine Pflichtprüfung nicht stattfinden, blockiert korTTY die Aktion. Das gilt auch für externe rsync-Aufträge, bei denen korTTY keinen Zugriff auf die einzelnen Dateien hat. Den Grund finden Sie im Journal.</p>
 <h2 id="sicherheit-und-geheimnisse">Sicherheit und Geheimnisse<a class="headerlink" href="#sicherheit-und-geheimnisse" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Host-Schlüssel sind standardmäßig fixiert, um Man-in-the-Middle-Angriffe auf die unbeaufsichtigte Ausführung zu verhindern.</li>

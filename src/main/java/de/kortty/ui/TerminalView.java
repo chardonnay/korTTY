@@ -1,5 +1,8 @@
 package de.kortty.ui;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
 import com.sithtermfx.core.CursorShape;
 import com.sithtermfx.core.Terminal;
 import com.sithtermfx.core.TerminalColor;
@@ -3940,6 +3943,7 @@ public class TerminalView extends BorderPane {
                 final String remoteHome = remoteTargetDir;
                 Platform.runLater(() -> targetLabel.setText(I18n.get("terminal.dragDrop.target", remoteHome)));
                 int copied = 0;
+                int blocked = 0;
                 for (int i = 0; i < toUpload.size() && !aborted.get(); i++) {
                     LocalUploadTree.Entry entry = toUpload.get(i);
                     String fullRemote = appendRemotePath(remoteHome, entry.remoteRelative());
@@ -3948,7 +3952,15 @@ public class TerminalView extends BorderPane {
                         long elapsed = (System.currentTimeMillis() - startTime.get()) / 1000;
                         timeLabel.setText(elapsed + "s");
                     });
-                    uploadOne(sftp, entry, fullRemote);
+                    try {
+                        uploadOne(sftp, entry, fullRemote);
+                    } catch (ScanBlockedException e) {
+                        if (e.infected() && VirusGuard.abortBatch()) {
+                            throw e;
+                        }
+                        blocked++;
+                        continue;
+                    }
                     if (aborted.get()) break;
                     copied++;
                     final int done = copied;
@@ -3958,7 +3970,10 @@ public class TerminalView extends BorderPane {
                         progressBar.setProgress((double) done / total);
                     });
                 }
-                if (!aborted.get()) {
+                if (!aborted.get() && blocked > 0) {
+                    int refused = blocked;
+                    Platform.runLater(() -> statusLabel.setText(I18n.get("antivirus.blockedCount", refused)));
+                } else if (!aborted.get()) {
                     Platform.runLater(() -> {
                         statusLabel.setText(I18n.get("terminal.dragDrop.done"));
                         progressBar.setProgress(1.0);
@@ -3989,7 +4004,8 @@ public class TerminalView extends BorderPane {
             return;
         }
         mkdirsRemote(sftp, parentRemotePath(fullRemotePath));
-        try (InputStream in = Files.newInputStream(entry.local());
+        try (var source = VirusGuard.prepare(ScanAction.UPLOAD, entry.local());
+             InputStream in = Files.newInputStream(source.path());
              OutputStream out = sftp.write(fullRemotePath, java.util.EnumSet.of(
                  SftpClient.OpenMode.Write, SftpClient.OpenMode.Create, SftpClient.OpenMode.Truncate))) {
             byte[] buf = new byte[8192];

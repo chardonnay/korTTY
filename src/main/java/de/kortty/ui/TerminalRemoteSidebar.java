@@ -1,5 +1,7 @@
 package de.kortty.ui;
 
+import de.kortty.core.remote.edit.RemoteEditTempDirs;
+import de.kortty.ui.sftp.SftpTransferRowModel;
 import com.sithtermfx.ui.SithTermFxWidget;
 import de.kortty.KorTTYApplication;
 import de.kortty.core.RemoteDirectoryChange;
@@ -63,8 +65,6 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -288,7 +288,18 @@ final class TerminalRemoteSidebar extends VBox {
                 status.setText(text);
             }
         });
-        queuePane.setOnBatchFinished(batch -> refresh());
+        queuePane.setOnBatchFinished(batch -> {
+            refresh();
+            String report = SftpTransferRowModel.scanReport(batch, true);
+            if (!disposed && report != null) {
+                Alert alert = new Alert(Alert.AlertType.WARNING, SftpTransferRowModel.batchSummary(batch));
+                alert.initModality(javafx.stage.Modality.NONE);
+                alert.setTitle(I18n.get("sftp.queue.summary.title"));
+                alert.setHeaderText(null);
+                DialogThemeHelper.applyTheme(alert);
+                alert.show();
+            }
+        });
     }
 
     private static void decorate(javafx.scene.control.ButtonBase button, String key) {
@@ -1009,7 +1020,7 @@ final class TerminalRemoteSidebar extends VBox {
         }
         Path directory;
         try {
-            directory = Files.createTempDirectory("kortty-sftp-drag-");
+            directory = RemoteEditTempDirs.create(RemoteEditTempDirs.defaultRoot());
         } catch (IOException e) {
             status.setText(I18n.get("sftp.dragOut.failed", String.valueOf(e.getMessage())));
             return List.of();
@@ -1023,7 +1034,11 @@ final class TerminalRemoteSidebar extends VBox {
         worker.setDaemon(true);
         worker.start();
         try {
-            return download.get(SftpDragOutPolicy.MAX_WAIT.toMillis(), TimeUnit.MILLISECONDS);
+            List<File> files = download.get(SftpDragOutPolicy.MAX_WAIT.toMillis(), TimeUnit.MILLISECONDS);
+            if (files.size() < selected.size()) {
+                status.setText(I18n.get("antivirus.blockedCount", selected.size() - files.size()));
+            }
+            return files;
         } catch (TimeoutException e) {
             cancel.cancel();
             download.cancel(true);
@@ -1049,23 +1064,7 @@ final class TerminalRemoteSidebar extends VBox {
     }
 
     private void deleteDragOutDirectories() {
-        dragOutDirectories.removeIf(TerminalRemoteSidebar::deleteTreeQuietly);
-    }
-
-    private static boolean deleteTreeQuietly(Path root) {
-        if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
-            return true;
-        }
-        // Files.walk does not follow links by default, so a link inside is deleted, not its target.
-        try (var stream = Files.walk(root)) {
-            for (Path path : stream.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(path);
-            }
-            return true;
-        } catch (IOException | java.io.UncheckedIOException e) {
-            logger.debug("Could not delete the sidebar's drag-out folder {} yet", root, e);
-            return false;
-        }
+        dragOutDirectories.removeIf(RemoteEditTempDirs::tryDelete);
     }
 
     // ------------------------------------------------------------------ scheduling

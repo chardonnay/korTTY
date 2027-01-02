@@ -1,5 +1,8 @@
 package de.kortty.ui;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.KorTTYApplication;
 import de.kortty.core.SnippetAnalysisHistory;
 import de.kortty.core.SnippetAnalysisOverview;
@@ -1332,15 +1335,22 @@ final class SnippetLibraryPane extends BorderPane {
         List<Snippet> exported = new ArrayList<>();
         List<Snippet> textFiles = new ArrayList<>();
         List<String> rejected = new ArrayList<>();
+        int blocked = 0;
         try {
             for (File file : files) {
-                Path path = file.toPath();
-                if (SnippetTextFileImport.isSnippetExport(path)) {
-                    exported.addAll(importSnippetExport(path));
-                    continue;
-                }
-                try {
-                    textFiles.add(SnippetTextFileImport.importFile(path));
+                // Both the format check and the selected parser must read the same inspected data.
+                try (var source = VirusGuard.prepare(ScanAction.EDITOR, file.toPath())) {
+                    Path path = source.path();
+                    if (SnippetTextFileImport.isSnippetExport(path)) {
+                        exported.addAll(importSnippetExport(path));
+                    } else {
+                        textFiles.add(SnippetTextFileImport.importFile(path));
+                    }
+                } catch (ScanBlockedException e) {
+                    if (e.infected() && VirusGuard.abortBatch()) {
+                        throw e;
+                    }
+                    blocked++;
                 } catch (SnippetTextFileImport.NotATextFileException e) {
                     rejected.add(file.getName() + " (" + e.getMessage() + ")");
                 }
@@ -1350,19 +1360,26 @@ final class SnippetLibraryPane extends BorderPane {
             List<Snippet> imported = new ArrayList<>(exported);
             imported.addAll(textFiles);
 
-            for (Snippet s : imported) {
-                snippetManager.addSnippet(s);
+            if (!imported.isEmpty()) {
+                for (Snippet s : imported) {
+                    snippetManager.addSnippet(s);
+                }
+                saveAndRefresh();
             }
-            saveAndRefresh();
 
             logger.info("Imported {} snippets from {} file(s)", imported.size(), files.size());
-            String rejectedMessage = I18n.get("snippets.importRejectedBinary", String.join("\n", rejected));
-            if (rejected.isEmpty()) {
-                showInfo(I18n.get("snippets.importSuccess", imported.size()));
-            } else if (imported.isEmpty()) {
-                showError(rejectedMessage);
+            List<String> messages = new ArrayList<>();
+            if (!rejected.isEmpty()) {
+                messages.add(I18n.get("snippets.importRejectedBinary", String.join("\n", rejected)));
+            }
+            if (blocked > 0) {
+                messages.add(I18n.get("antivirus.blockedCount", blocked));
+            }
+            if (imported.isEmpty() && !messages.isEmpty()) {
+                showError(String.join("\n\n", messages));
             } else {
-                showInfo(I18n.get("snippets.importSuccess", imported.size()) + "\n\n" + rejectedMessage);
+                messages.addFirst(I18n.get("snippets.importSuccess", imported.size()));
+                showInfo(String.join("\n\n", messages));
             }
         } catch (Exception e) {
             logger.error("Failed to import snippets", e);

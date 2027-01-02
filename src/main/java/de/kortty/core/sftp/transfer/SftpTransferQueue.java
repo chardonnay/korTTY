@@ -1,5 +1,7 @@
 package de.kortty.core.sftp.transfer;
 
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.ui.I18n;
 import de.kortty.core.RemotePathSupport;
 import de.kortty.core.sftp.SftpChannelSource;
@@ -553,11 +555,17 @@ public final class SftpTransferQueue implements AutoCloseable {
             if (current.owned()) {
                 cancel.attachOwnedChannel(current.client());
             }
-            try {
+            try (var observation = VirusGuard.observe(item::noteScan)) {
                 if (item.direction() == TransferDirection.UPLOAD) {
                     runUpload(item, current, cancel);
                 } else {
                     runDownload(item, current, cancel);
+                }
+            } catch (ScanBlockedException e) {
+                item.markScanBlocked();
+                failItem(item, e.getMessage());
+                if (e.infected() && VirusGuard.abortBatch()) {
+                    cancelBatch(item.batch());
                 }
             } catch (TransferCancelledException | InterruptedException e) {
                 complete(item, TransferState.CANCELLED, null);

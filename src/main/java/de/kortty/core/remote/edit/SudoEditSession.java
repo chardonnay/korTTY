@@ -1,5 +1,7 @@
 package de.kortty.core.remote.edit;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.core.remote.RemoteCommandCancellation;
 import de.kortty.core.remote.RemoteCommandException;
 import de.kortty.core.remote.RemoteCommandRunner;
@@ -103,6 +105,7 @@ public final class SudoEditSession implements RemoteEdit {
             if (baseline == null) {
                 throw new IOException(I18n.get("sftp.remoteEdit.error.notFile", remotePath));
             }
+            VirusGuard.check(VirusGuard.forOperation(ScanAction.EDITOR, ScanAction.DOWNLOAD), local);
             return new SudoEditSession(runner, remotePath, folder, local, own, baseline);
         } catch (IOException | RuntimeException e) {
             RemoteEditTempDirs.delete(folder);
@@ -204,6 +207,7 @@ public final class SudoEditSession implements RemoteEdit {
         // One snapshot of the bytes: the editor may save again while they are on their way.
         byte[] bytes = Files.readAllBytes(localFile);
         try {
+            VirusGuard.check(VirusGuard.forOperation(ScanAction.WRITE_BACK, ScanAction.UPLOAD), bytes, remotePath);
             String hash = RemoteEditHashes.sha256(bytes);
             if (!force && hash.equals(baseline.sha256())) {
                 return RemoteEditSession.UploadResult.UNCHANGED;
@@ -264,7 +268,9 @@ public final class SudoEditSession implements RemoteEdit {
 
     @Override
     public void saveLocalCopy(Path target) throws IOException {
-        Files.copy(localFile, target, StandardCopyOption.REPLACE_EXISTING, LinkOption.NOFOLLOW_LINKS);
+        try (var source = VirusGuard.prepare(ScanAction.DOWNLOAD, localFile)) {
+            Files.copy(source.path(), target, StandardCopyOption.REPLACE_EXISTING, LinkOption.NOFOLLOW_LINKS);
+        }
     }
 
     @Override

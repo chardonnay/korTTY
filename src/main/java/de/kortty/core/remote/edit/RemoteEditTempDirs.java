@@ -66,6 +66,9 @@ public final class RemoteEditTempDirs {
         } else {
             Files.createDirectory(dir);
             try {
+                if (!dir.getFileSystem().supportedFileAttributeViews().contains("acl")) {
+                    throw new IOException("Owner-only temporary directories are unavailable");
+                }
                 restrictAclToOwner(dir);
             } catch (IOException | RuntimeException e) {
                 deleteTree(dir);
@@ -78,11 +81,19 @@ public final class RemoteEditTempDirs {
 
     /** Deletes {@code dir} and everything in it, never following links; best effort. */
     public static void delete(Path dir) {
+        tryDelete(dir);
+    }
+
+    /** Keep a busy folder registered for retry at shutdown. */
+    public static boolean tryDelete(Path dir) {
         if (dir == null) {
-            return;
+            return true;
+        }
+        if (!deleteTree(dir)) {
+            return false;
         }
         LIVE.remove(dir);
-        deleteTree(dir);
+        return true;
     }
 
     /** Deletes every edit folder this process created and has not deleted yet (at quit). */

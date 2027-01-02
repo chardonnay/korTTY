@@ -1,5 +1,6 @@
 package de.kortty.ui.sftp;
 
+import de.kortty.antivirus.ScanResult;
 import de.kortty.core.sftp.transfer.TransferBatch;
 import de.kortty.core.sftp.transfer.TransferDirection;
 import de.kortty.core.sftp.transfer.TransferItem;
@@ -204,6 +205,10 @@ public record SftpTransferRowModel(
      * every top-level item arrived. Skipped items count as complete: they were left out on purpose.
      */
     public static String batchFinished(TransferBatch batch) {
+        String report = scanReport(batch, false);
+        if (report != null) {
+            return report;
+        }
         List<TransferItem> items = batch.items();
         int complete = 0;
         for (TransferItem item : items) {
@@ -217,10 +222,38 @@ public record SftpTransferRowModel(
             : I18n.get("sftp.downloadComplete", count);
     }
 
+    /** Count files, not their parent folders. A warned transfer must not look like a clean scan. */
+    public static String scanReport(TransferBatch batch, boolean warningsOnly) {
+        int transferred = 0;
+        int blocked = 0;
+        int unchecked = 0;
+        int remaining = 0;
+        boolean scanned = false;
+        for (TransferItem item : batch.allItems()) {
+            if (item.kind() != TransferItem.Kind.FILE) {
+                continue;
+            }
+            scanned |= item.scanStatus() != null || item.scanBlocked();
+            if (item.scanBlocked()) {
+                blocked++;
+            } else if (item.state() == TransferState.DONE) {
+                if (item.scanStatus() == ScanResult.Status.CLEAN) {
+                    transferred++;
+                } else {
+                    unchecked++;
+                }
+            } else {
+                remaining++;
+            }
+        }
+        return !scanned || (warningsOnly && blocked == 0 && unchecked == 0) ? null
+            : I18n.get("antivirus.batch", transferred, blocked, unchecked, remaining);
+    }
+
     /**
      * The text of the summary shown once a batch finished with failed files or linked folders that
-     * were not followed, or {@code null} when there is nothing to report. A cancelled batch reports
-     * nothing: the user stopped it.
+     * were not followed, or {@code null} when there is nothing to report. A scan warning
+     * stays visible even if the scanner policy stopped the entire batch.
      */
     public static String batchSummary(TransferBatch batch) {
         List<TransferItem> failed = new ArrayList<>();
@@ -237,10 +270,14 @@ public record SftpTransferRowModel(
             }
         }
         List<String> links = batch.skippedLinks();
+        String report = scanReport(batch, true);
         if (failed.isEmpty() && links.isEmpty()) {
-            return null;
+            return report;
         }
         StringBuilder text = new StringBuilder();
+        if (report != null) {
+            text.append(report).append("\n\n");
+        }
         if (!failed.isEmpty()) {
             text.append(I18n.get("sftp.queue.summary.failed", String.valueOf(failed.size()),
                 String.valueOf(Math.max(files, failed.size()))));

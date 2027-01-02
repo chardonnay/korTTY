@@ -1,4 +1,12 @@
 {
+  "antivirus": {
+    "title": "Set up virus protection",
+    "captions": [
+      "Choose ClamAV and test the scanner",
+      "Check the test result and choose Next",
+      "Keep scanning enabled for files opened in the editor"
+    ]
+  },
   "connections": {
     "title": "Connections",
     "captions": [

@@ -1,5 +1,11 @@
 package de.kortty.ui;
 
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.ScanResult;
+import de.kortty.antivirus.VirusGuard;
+import de.kortty.antivirus.VirusGuardFixture;
+import java.io.IOException;
+import javafx.scene.input.TransferMode;
 import org.testng.annotations.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -97,6 +103,83 @@ class LocalFileBrowserPermissionsTest {
             assertThat(Files.exists(source)).isFalse();
             assertThat(Files.readString(destination.resolve("new.txt"))).isEqualTo("new");
             assertThat(Files.readString(destination.resolve("existing.txt"))).isEqualTo("existing");
+        } finally {
+            deleteTree(root);
+        }
+    }
+
+    @Test
+    void blockedPasteAndDropNeverReplaceOrRemoveOriginals() throws Exception {
+        Path root = Files.createTempDirectory("kortty-copy-scan");
+        try {
+            Path source = Files.createDirectory(root.resolve("source"));
+            Path target = Files.createDirectory(root.resolve("target"));
+            Path first = Files.writeString(source.resolve("a.txt"), "a");
+            Path second = Files.writeString(Files.createDirectory(source.resolve("folder")).resolve("b.txt"), "b");
+            Path existing = Files.writeString(target.resolve("a.txt"), "original");
+            for (var status : new ScanResult.Status[] { ScanResult.Status.INFECTED, ScanResult.Status.UNCHECKED }) {
+                try (var ignored = VirusGuardFixture.scan(status, false)) {
+                    assertThat(LocalFileBrowser.dropModes()).asList().containsExactly(TransferMode.COPY);
+                    expectThrows(ScanBlockedException.class, () -> LocalFileBrowser.transferLocal(first, existing, false, true));
+                    expectThrows(ScanBlockedException.class, () -> LocalFileBrowser.moveDirectory(source, target));
+                }
+                assertThat(Files.readString(first)).isEqualTo("a");
+                assertThat(Files.readString(second)).isEqualTo("b");
+                assertThat(Files.readString(existing)).isEqualTo("original");
+                assertThat(Files.exists(target.resolve("folder/b.txt"))).isFalse();
+            }
+            try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false)) {
+                LocalFileBrowser.moveDirectory(source, target);
+            }
+            assertThat(Files.exists(source)).isFalse();
+            assertThat(Files.readString(existing)).isEqualTo("a");
+            assertThat(Files.readString(target.resolve("folder/b.txt"))).isEqualTo("b");
+        } finally {
+            deleteTree(root);
+        }
+    }
+
+    @Test
+    void moveRefusesOverlapsAndChangedSourceFiles() throws Exception {
+        Path root = Files.createTempDirectory("kortty-copy-overlap");
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false)) {
+            Path source = Files.createDirectory(root.resolve("source"));
+            Path file = Files.writeString(source.resolve("input.txt"), "before");
+            expectThrows(IOException.class, () -> LocalFileBrowser.moveDirectory(source, source));
+            expectThrows(IOException.class, () -> LocalFileBrowser.moveDirectory(source, source.resolve("child")));
+            Path target = root.resolve("dest");
+            try (var observer = VirusGuard.observe(result -> {
+                try {
+                    Files.writeString(file, "changed");
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            })) {
+                expectThrows(IOException.class, () -> LocalFileBrowser.moveDirectory(source, target));
+            }
+            assertThat(Files.readString(file)).isEqualTo("changed");
+            assertThat(Files.readString(target.resolve("input.txt"))).isEqualTo("before");
+        } finally {
+            deleteTree(root);
+        }
+    }
+
+    @Test
+    void guardedMoveDoesNotFollowLinksInsideTheDestination() throws Exception {
+        Path root = Files.createTempDirectory("kortty-copy-links");
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false)) {
+            Path source = Files.createDirectory(root.resolve("source"));
+            Path target = Files.createDirectory(root.resolve("dest"));
+            Path file = Files.writeString(Files.createDirectory(source.resolve("nested")).resolve("input.txt"), "before");
+            Path other = Files.createDirectory(root.resolve("other"));
+            try {
+                Files.createSymbolicLink(target.resolve("nested"), other);
+            } catch (IOException | UnsupportedOperationException e) {
+                throw new org.testng.SkipException("Symbolic links unavailable", e);
+            }
+            expectThrows(IOException.class, () -> LocalFileBrowser.moveDirectory(source, target));
+            assertThat(Files.readString(file)).isEqualTo("before");
+            assertThat(Files.exists(other.resolve("input.txt"))).isFalse();
         } finally {
             deleteTree(root);
         }

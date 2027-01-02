@@ -1,8 +1,13 @@
 package de.kortty.ui;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.core.CodeFormatterService;
 import de.kortty.core.SFTPSession;
 import de.kortty.model.SessionState;
+import de.kortty.policy.FileTransferGate;
+import de.kortty.policy.PolicyUiSupport;
+import de.kortty.ui.sftp.SftpEditGate;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
@@ -98,6 +103,7 @@ public class FileEditorTab extends Tab implements HostedCloseGuard {
      */
     private String readFileWithFallback(Path path) throws Exception {
         byte[] bytes = Files.readAllBytes(path);
+        VirusGuard.check(ScanAction.EDITOR, bytes, path.toString());
         try {
             // Try strict UTF-8 decoding first
             java.nio.charset.CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
@@ -355,9 +361,11 @@ public class FileEditorTab extends Tab implements HostedCloseGuard {
     
     private ToolBar createToolBar() {
         Button saveBtn = new Button(I18n.get("editor.save"));
+        PolicyUiSupport.lockIf(saveBtn, isRemoteFile && !SftpEditGate.current().remoteWriteBackAllowed());
         saveBtn.setOnAction(e -> save());
         
         Button saveAsBtn = new Button(I18n.get("editor.saveAs"));
+        PolicyUiSupport.lockIf(saveAsBtn, isRemoteFile && !FileTransferGate.current(FileTransferGate.Route.SFTP_DOWNLOAD).allowed());
         saveAsBtn.setOnAction(e -> saveAs());
         
         Button closeBtn = new Button(I18n.get("editor.close"));
@@ -697,7 +705,11 @@ public class FileEditorTab extends Tab implements HostedCloseGuard {
         ButtonType discardBtn = new ButtonType(I18n.get("editor.close.discard"));
         ButtonType cancelBtn = new ButtonType(I18n.get("editor.close.cancel"), ButtonBar.ButtonData.CANCEL_CLOSE);
 
-        alert.getButtonTypes().setAll(saveBtn, discardBtn, cancelBtn);
+        if (isRemoteFile && !SftpEditGate.current().remoteWriteBackAllowed()) {
+            alert.getButtonTypes().setAll(discardBtn, cancelBtn);
+        } else {
+            alert.getButtonTypes().setAll(saveBtn, discardBtn, cancelBtn);
+        }
 
         Optional<ButtonType> result = alert.showAndWait();
         if (result.isEmpty()) {
@@ -903,6 +915,7 @@ public class FileEditorTab extends Tab implements HostedCloseGuard {
             
             if (isRemoteFile) {
                 // Save to remote server
+                SftpEditGate.current().requireRemoteWriteBack(I18n.get("policy.terminal.loadReadOnly"));
                 byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
                 sftpSession.uploadFileBytes(bytes, remotePath);
                 isModified = false;
@@ -911,7 +924,9 @@ public class FileEditorTab extends Tab implements HostedCloseGuard {
                 logger.info("Saved remote file: {}", remotePath);
             } else {
                 // Save to local file
-                Files.writeString(localPath, content, StandardCharsets.UTF_8);
+                byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                VirusGuard.check(ScanAction.WRITE_BACK, bytes, localPath.toString());
+                Files.write(localPath, bytes);
                 isModified = false;
                 updateTitle();
                 statusLabel.setText(I18n.get("editor.status.saved", localPath.toString()));
@@ -926,6 +941,13 @@ public class FileEditorTab extends Tab implements HostedCloseGuard {
     }
     
     private void saveAs() {
+        if (isRemoteFile) {
+            var download = FileTransferGate.current(FileTransferGate.Route.SFTP_DOWNLOAD);
+            if (!download.allowed()) {
+                statusLabel.setText(download.reason());
+                return;
+            }
+        }
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(I18n.get("editor.saveAs.title"));
         
@@ -941,7 +963,11 @@ public class FileEditorTab extends Tab implements HostedCloseGuard {
         if (file != null) {
             try {
                 String content = codeArea.getText();
-                Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
+                byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                ScanAction action = isRemoteFile ? VirusGuard.strongest(ScanAction.WRITE_BACK, ScanAction.DOWNLOAD)
+                    : ScanAction.WRITE_BACK;
+                VirusGuard.check(action, bytes, file.toString());
+                Files.write(file.toPath(), bytes);
                 
                 if (!isRemoteFile) {
                     // Update local path

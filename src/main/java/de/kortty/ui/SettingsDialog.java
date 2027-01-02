@@ -2053,6 +2053,11 @@ public class SettingsDialog extends ThemeAwareDialog<ConnectionSettings> {
         // Session isolation section
         securityRow = addIsolationSection(securityGrid, securityRow);
         
+        securityGrid.section("settings.security.antivirus", docLink("features/antivirus.html"));
+        Button configureScanner = new Button(I18n.get("antivirus.configure"));
+        configureScanner.setId("av-configure");
+        configureScanner.setOnAction(event -> AntivirusUI.configure(app, configureScanner.getScene().getWindow()));
+        securityGrid.add(configureScanner, 0, securityRow, 2, 1);
         LazyTabContent.defer(securityTab, scrollablePage(securityGrid));
 
         // Privacy tab (anonymous usage statistics: opt-in, EU servers, GDPR)

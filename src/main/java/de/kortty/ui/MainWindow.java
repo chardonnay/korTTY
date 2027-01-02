@@ -1,5 +1,8 @@
 package de.kortty.ui;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.KorTTYApplication;
 import de.kortty.telemetry.Telemetry;
 import de.kortty.telemetry.TelemetryEvents;
@@ -7,6 +10,7 @@ import de.kortty.telemetry.TelemetryProps;
 import de.kortty.telemetry.TerminalUxTelemetry.RestoreTrigger;
 import de.kortty.ui.I18n;
 import de.kortty.ui.KeyTypedResidueGuard.Residue;
+import de.kortty.ui.sftp.SftpEditGate;
 import de.kortty.shellintegration.PromptNavigator;
 import de.kortty.shellintegration.TerminalNotificationPolicy;
 import de.kortty.ui.actions.ActionIds;
@@ -948,7 +952,7 @@ public class MainWindow {
         appDesignCursor.setVisible(false);
         appDesignCursor.setManaged(false);
         Region statusSpacer = new Region();
-        statusRow = new HBox(8, statusLabel, statusSpacer, appDesignCursor);
+        statusRow = new HBox(8, statusLabel, statusSpacer, AntivirusUI.statusButton(app), appDesignCursor);
         statusRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(statusSpacer, Priority.ALWAYS);
         installCodingAgentStatusStrip(statusSpacer);
@@ -9163,6 +9167,10 @@ public class MainWindow {
 
                 if (filePath != null) {
                     if (remote) {
+                        if (!SftpEditGate.current().remoteEditorAvailable()) {
+                            updateStatus(I18n.get("policy.feature.disabled"));
+                            return;
+                        }
                         restore.pending(index);
                         // Open an SFTP session of its own and download the file;
                         // the session closes with the tab.
@@ -9171,7 +9179,7 @@ public class MainWindow {
                             try {
                                 sftpSession = openOwnedSftpSession(connection, password, temporaryKey);
 
-                                byte[] content = sftpSession.downloadFileBytes(filePath);
+                                byte[] content = sftpSession.downloadFileBytes(filePath, ScanAction.EDITOR);
                                 String filename = java.nio.file.Paths.get(filePath).getFileName().toString();
 
                                 de.kortty.core.SFTPSession owned = sftpSession;
@@ -9209,6 +9217,10 @@ public class MainWindow {
 
                 if (filePath != null) {
                     if (remote) {
+                        if (!SftpEditGate.current().remoteImageAvailable()) {
+                            updateStatus(I18n.get("policy.feature.disabled"));
+                            return;
+                        }
                         restore.pending(index);
                         // Open an SFTP session of its own and download the image;
                         // the session closes with the tab.
@@ -9217,7 +9229,7 @@ public class MainWindow {
                             try {
                                 sftpSession = openOwnedSftpSession(connection, password, temporaryKey);
 
-                                byte[] imageData = sftpSession.downloadFileBytes(filePath);
+                                byte[] imageData = sftpSession.downloadFileBytes(filePath, ScanAction.PREVIEW);
                                 String filename = java.nio.file.Paths.get(filePath).getFileName().toString();
 
                                 de.kortty.core.SFTPSession owned = sftpSession;
@@ -11582,6 +11594,7 @@ public class MainWindow {
             // The size can grow after the check (a log being written) or be reported as 0 (/proc).
             bytes = readAtMost(input, maxBytes, filePath.toString());
         }
+        VirusGuard.check(ScanAction.EDITOR, bytes, filePath.toString());
         String content;
         try {
             content = RemoteTextFileSelectionSupport.decodeUtf8TextFile(bytes);
@@ -11614,6 +11627,7 @@ public class MainWindow {
                 throw new TerminalTextFileLoadException(TerminalTextFileLoadFailure.TOO_LARGE, remotePath);
             }
             byte[] bytes = readTerminalRemoteFileBytes(sftp, remotePath, maxBytes);
+            VirusGuard.check(VirusGuard.forOperation(ScanAction.EDITOR, ScanAction.DOWNLOAD), bytes, remotePath);
             String content;
             try {
                 content = RemoteTextFileSelectionSupport.decodeUtf8TextFile(bytes);
@@ -11769,7 +11783,9 @@ public class MainWindow {
     }
 
     private boolean overwriteTerminalLocalTextFile(Path filePath, Snippet draft) throws IOException {
-        AtomicFileWriter.writeStringAtomically(filePath, draft.getContent() != null ? draft.getContent() : "");
+        String text = draft.getContent() != null ? draft.getContent() : "";
+        VirusGuard.check(ScanAction.WRITE_BACK, text.getBytes(StandardCharsets.UTF_8), filePath.toString());
+        AtomicFileWriter.writeStringAtomically(filePath, text);
         return true;
     }
 
@@ -11788,9 +11804,11 @@ public class MainWindow {
         if (targetFile == null) {
             return false;
         }
+        String text = draft.getContent() != null ? draft.getContent() : "";
+        VirusGuard.check(ScanAction.WRITE_BACK, text.getBytes(StandardCharsets.UTF_8), targetFile.toString());
         Files.writeString(
             targetFile.toPath(),
-            draft.getContent() != null ? draft.getContent() : "",
+            text,
             StandardCharsets.UTF_8,
             StandardOpenOption.CREATE,
             StandardOpenOption.WRITE,
@@ -11858,12 +11876,14 @@ public class MainWindow {
     }
 
     private void uploadTerminalRemoteTextFile(SshTtyConnector connector, String remotePath, String content) throws IOException {
+        byte[] bytes = (content != null ? content : "").getBytes(StandardCharsets.UTF_8);
+        VirusGuard.check(VirusGuard.forOperation(ScanAction.WRITE_BACK, ScanAction.UPLOAD), bytes, remotePath);
         try (SftpClient sftp = SftpClientFactory.instance().createSftpClient(connector.getSession());
              OutputStream output = sftp.write(remotePath, EnumSet.of(
                  SftpClient.OpenMode.Write,
                  SftpClient.OpenMode.Create,
                  SftpClient.OpenMode.Truncate))) {
-            output.write((content != null ? content : "").getBytes(StandardCharsets.UTF_8));
+            output.write(bytes);
         }
     }
 
@@ -11955,6 +11975,9 @@ public class MainWindow {
     private String terminalTextFileLoadFailureText(TerminalFileRequest request, Throwable failure) {
         String selectedFileName = request.label();
         boolean linked = request instanceof LinkedTerminalFile;
+        if (failure instanceof ScanBlockedException blocked) {
+            return blocked.getMessage();
+        }
         if (failure instanceof TerminalTextFileLoadException loadFailure) {
             String remotePath = loadFailure.remotePath();
             return switch (loadFailure.reason()) {

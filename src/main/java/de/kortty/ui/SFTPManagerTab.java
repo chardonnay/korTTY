@@ -1,5 +1,9 @@
 package de.kortty.ui;
 
+import de.kortty.core.remote.edit.RemoteEditTempDirs;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.KorTTYApplication;
 import de.kortty.core.AtomicFileWriter;
 import de.kortty.core.GlobalSettingsManager;
@@ -188,6 +192,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
      * until the next drag or until the tab closes, because the drop target may still be copying.
      */
     private final List<Path> dragOutDirectories = new ArrayList<>();
+    private final LocalFileBrowser.LocalDrag localDrag = new LocalFileBrowser.LocalDrag();
 
     /**
      * Borrows a terminal pane's SSH session again ({@link SFTPSession#attach}); called off the FX
@@ -1285,8 +1290,9 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
                 throw new IOException(I18n.get("sftp.diff.tooLarge", ref.name(), formatSize(SftpTextContent.MAX_BYTES)));
             }
             bytes = Files.readAllBytes(path);
+            VirusGuard.check(ScanAction.COMPARE, bytes, ref.path());
         } else {
-            bytes = session.downloadFileBytes(ref.path());
+            bytes = session.downloadFileBytes(ref.path(), ScanAction.COMPARE);
         }
         if (bytes.length > SftpTextContent.MAX_BYTES) {
             throw new IOException(I18n.get("sftp.diff.tooLarge", ref.name(), formatSize(SftpTextContent.MAX_BYTES)));
@@ -1525,6 +1531,17 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
     private void editNewFile(javafx.stage.Window owner, String name, String content, String description,
                              SftpNewFilePlacement.Ref left, SftpNewFilePlacement.Ref right,
                              java.util.function.Consumer<SftpFileDiffDialog.Saved> saved) {
+        try {
+            VirusGuard.check(ScanAction.EDITOR, (content == null ? "" : content).getBytes(StandardCharsets.UTF_8), name);
+        } catch (IOException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR, failureMessage(e));
+            if (owner != null) alert.initOwner(owner);
+            alert.setTitle(I18n.get("antivirus.title"));
+            alert.setHeaderText(null);
+            applyDarkTheme(alert);
+            alert.showAndWait();
+            return;
+        }
         Snippet snippet = createFileSnippetDraft(name, content);
         snippet.setDescription(description);
         SnippetEditDialog[] editor = new SnippetEditDialog[1];
@@ -1598,17 +1615,12 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
             if (!confirmNewFileOverwrite(owner, place + ": " + path, backup)) {
                 return false;
             }
-            if (backup) {
-                // The backup gets the file's permissions before it gets its content, so a
-                // configuration only its owner may read is never readable by others as .bak; the
-                // owner may always write it, or the copy could not fill it.
-                String backupPath = SftpNewFilePlacement.backupPath(path);
-                session.uploadFileBytes(new byte[0], backupPath);
-                session.setPermissions(backupPath, String.format("%04o", (existing.getPermissions() & 07777) | 0600));
-                session.copyFile(path, backupPath);
-            }
         }
-        session.uploadFileBytes(bytes, path);
+        if (backup && existing != null) {
+            session.uploadFileBytes(bytes, path, SftpNewFilePlacement.backupPath(path), existing.getPermissions());
+        } else {
+            session.uploadFileBytes(bytes, path);
+        }
         return true;
     }
 
@@ -1617,13 +1629,16 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         if (Files.isDirectory(path)) {
             throw new IOException(I18n.get("sftp.saveNewFile.isFolder", path));
         }
+        VirusGuard.check(ScanAction.WRITE_BACK, content.getBytes(StandardCharsets.UTF_8), path.toString());
         if (Files.exists(path)) {
             if (!confirmNewFileOverwrite(owner, place + ": " + path, backup)) {
                 return false;
             }
             if (backup) {
-                Files.copy(path, Paths.get(SftpNewFilePlacement.backupPath(path.toString())),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.COPY_ATTRIBUTES);
+                try (var source = VirusGuard.prepare(ScanAction.WRITE_BACK, path)) {
+                    Files.copy(source.path(), Paths.get(SftpNewFilePlacement.backupPath(path.toString())),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.COPY_ATTRIBUTES);
+                }
             }
         }
         // Keeps the permissions of a file it replaces, such as a script's executable bit.
@@ -3763,7 +3778,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
             compareAgainAfterSync();
         }
         statusLabel.setText(SftpTransferRowModel.batchFinished(batch));
-        if (batch.policy().isCancelled()) {
+        if (batch.policy().isCancelled() && SftpTransferRowModel.scanReport(batch, true) == null) {
             return;
         }
         String summary = SftpTransferRowModel.batchSummary(batch);
@@ -3930,6 +3945,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
                     } catch (Exception e) {
                         logger.error("Local copy failed: {}", item.getPath(), e);
                         failures.add(item.getName() + ": " + failureMessage(e));
+                        if (abortLocalCopy(e)) break;
                     }
                 }
                 return failures;
@@ -3987,12 +4003,13 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
                             }
                             copyDirectory(source, destination);
                         } else {
-                            Files.copy(source, destination);
+                            copyLocalFile(source, destination);
                         }
                         copied.add(name);
                     } catch (IOException | RuntimeException e) {
                         logger.error("Copying the dropped {} into {} failed", source, target, e);
                         failures.add(name + ": " + failureMessage(e));
+                        if (abortLocalCopy(e)) break;
                     }
                 }
                 return new LocalCopyResult(copied, failures);
@@ -4010,7 +4027,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
             throw new IOException(I18n.get("sftp.error.copyIntoItself", source, target));
         }
         if (item.isFile()) {
-            Files.copy(source, target);
+            copyLocalFile(source, target);
         } else {
             copyDirectory(source, target);
         }
@@ -4024,8 +4041,18 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         return target.toAbsolutePath().normalize().startsWith(source.toAbsolutePath().normalize());
     }
 
+    static void copyLocalFile(Path source, Path target) throws IOException {
+        try (var inspected = VirusGuard.prepare(ScanAction.DOWNLOAD, source)) {
+            Files.copy(inspected.path(), target);
+        }
+    }
+
+    private static boolean abortLocalCopy(Exception failure) {
+        return failure instanceof ScanBlockedException blocked && blocked.infected() && VirusGuard.abortBatch();
+    }
+
     /** Copies a tree; entries that fail are skipped, and the first failure is thrown at the end. */
-    private void copyDirectory(Path source, Path target) throws IOException {
+    static void copyDirectory(Path source, Path target) throws IOException {
         Files.createDirectories(target);
         IOException firstFailure = null;
         try (var stream = Files.walk(source)) {
@@ -4035,9 +4062,10 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
                     if (Files.isDirectory(sourcePath)) {
                         Files.createDirectories(targetPath);
                     } else {
-                        Files.copy(sourcePath, targetPath);
+                        copyLocalFile(sourcePath, targetPath);
                     }
                 } catch (IOException e) {
+                    if (abortLocalCopy(e)) throw e;
                     logger.error("Error copying {}", sourcePath, e);
                     if (firstFailure == null) {
                         firstFailure = e;
@@ -4064,38 +4092,39 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         dialog.setContentText(I18n.get("sftp.path"));
         applyDarkTheme(dialog);
 
-        dialog.showAndWait().ifPresent(targetPath -> {
-            for (var item : items) {
-                copyRemoteFile(item, targetPath);
-            }
-        });
+        dialog.showAndWait().ifPresent(targetPath -> copyRemoteFiles(items, targetPath.trim()));
     }
 
-    private void copyRemoteFile(SftpFileItem item, String targetPath) {
+    private void copyRemoteFiles(List<SftpFileItem> items, String targetPath) {
         if (!requireConnected()) return;
         SFTPSession session = sftpSession;
 
+        // Work through one selection in order so an infection can stop the rest of the batch.
         new Thread(() -> {
-            try {
-                String target = RemotePathSupport.appendRemotePath(targetPath.trim(), item.getName());
-
-                session.copyFile(item.getPath(), target);
-
-                Platform.runLater(() -> {
-                    statusLabel.setText(I18n.get("sftp.remoteCopied", item.getName()));
-                    refreshRemote();
-                });
-            } catch (Exception e) {
-                logger.error("Remote copy failed", e);
-                Platform.runLater(() -> {
-                    if (requireConnected()) {
-                        showError(I18n.get("sftp.error.remoteCopy"), failureMessage(e));
+            List<String> failures = new ArrayList<>();
+            for (SftpFileItem item : items) {
+                try {
+                    session.copyFile(item.getPath(), RemotePathSupport.appendRemotePath(targetPath, item.getName()));
+                } catch (Exception e) {
+                    logger.error("Remote copy failed", e);
+                    failures.add(item.getName() + ": " + failureMessage(e));
+                    if (e instanceof ScanBlockedException blocked && blocked.infected() && VirusGuard.abortBatch()) {
+                        break;
                     }
-                });
+                }
             }
+            Platform.runLater(() -> {
+                if (sftpSession != session || !requireConnected()) return;
+                refreshRemote();
+                if (!failures.isEmpty()) {
+                    showError(I18n.get("sftp.error.remoteCopy"), String.join("\n", failures));
+                } else if (!items.isEmpty()) {
+                    statusLabel.setText(I18n.get("sftp.remoteCopied", items.getLast().getName()));
+                }
+            });
         }, "SFTP-RemoteCopy").start();
     }
-    
+
     // ---------- Drag and drop ----------
 
     /** The style class of the panel or folder row a drag would drop into. */
@@ -4204,16 +4233,19 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         }
         resetAutoCloseTimer();
         // As files: the remote panel uploads them, the desktop and other programs copy them.
+        List<File> files = localDrag.prepare(items.stream().map(item -> new File(item.getPath())).toList(),
+            statusLabel::setText);
+        if (files.isEmpty()) return;
         ClipboardContent content = new ClipboardContent();
-        content.putFiles(items.stream().map(item -> new File(item.getPath())).toList());
+        content.putFiles(files);
         Dragboard dragboard = row.startDragAndDrop(TransferMode.COPY);
         dragboard.setContent(content);
         event.consume();
     }
 
     /**
-     * Starts a drag of remote rows. It always carries the entries, so the local panel of this tab
-     * downloads any selection, folders included. A small selection of files is also downloaded
+     * Starts a drag of remote rows. The local panel can download any selection, folders
+     * included, except refused files. A small selection of files is also downloaded
      * into a temporary folder first, so the desktop and other programs can take it as files.
      */
     private void startRemoteDrag(TableRow<SftpFileItem> row, javafx.scene.input.MouseEvent event) {
@@ -4225,19 +4257,29 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
             return;
         }
         resetAutoCloseTimer();
+        // A refused file must not reappear in the private format used by the local panel.
+        RemoteDrag drag = refuseTransfer(de.kortty.policy.FileTransferGate.Route.SFTP_DRAG_OUT)
+            ? new RemoteDrag(items, List.of()) : prepareDragOut(items);
+        if (drag.items().isEmpty()) {
+            return;
+        }
         ClipboardContent content = new ClipboardContent();
-        content.put(DragFormats.REMOTE_ITEMS, SftpDragPayload.encode(dragSourceId, items.stream()
+        content.put(DragFormats.REMOTE_ITEMS, SftpDragPayload.encode(dragSourceId, drag.items().stream()
             .map(item -> new SftpDragPayload.Entry(item.getPath(), !item.isFile()))
             .toList()));
-        // Under a policy that forbids file transfer the drag stays inside the window, where drops refuse too.
-        List<File> prepared = refuseTransfer(de.kortty.policy.FileTransferGate.Route.SFTP_DRAG_OUT)
-            ? List.of() : prepareDragOut(items);
-        if (!prepared.isEmpty()) {
-            content.putFiles(prepared);
+        if (!drag.files().isEmpty()) {
+            content.putFiles(drag.files());
         }
         Dragboard dragboard = row.startDragAndDrop(TransferMode.COPY);
         dragboard.setContent(content);
         event.consume();
+    }
+
+    record RemoteDrag(List<SftpFileItem> items, List<File> files) {
+        static RemoteDrag prepared(List<SftpFileItem> items, List<File> files) {
+            var names = files.stream().map(File::getName).collect(java.util.stream.Collectors.toSet());
+            return new RemoteDrag(items.stream().filter(item -> names.contains(item.getName())).toList(), files);
+        }
     }
 
     /**
@@ -4247,26 +4289,26 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
      * selection, a timeout or a failure it returns no files and says why in the status bar; the drag
      * then works inside the window only.
      */
-    private List<File> prepareDragOut(List<SftpFileItem> items) {
+    private RemoteDrag prepareDragOut(List<SftpFileItem> items) {
         // The copies of the previous drag were dropped by now; a download still running for it stops.
         cancelDragOut();
         deleteDragOutDirectories();
         if (SftpDragOutPolicy.check(items) != SftpDragOutPolicy.Verdict.ALLOWED) {
             statusLabel.setText(I18n.get("sftp.dragOut.tooLarge",
                 String.valueOf(SftpDragOutPolicy.MAX_FILES), formatSize(SftpDragOutPolicy.MAX_TOTAL_BYTES)));
-            return List.of();
+            return new RemoteDrag(items, List.of());
         }
         SFTPSession session = sftpSession;
         if (session == null || !session.isConnected()) {
-            return List.of();
+            return new RemoteDrag(items, List.of());
         }
         Path directory;
         try {
-            directory = Files.createTempDirectory("kortty-sftp-drag-");
+            directory = RemoteEditTempDirs.create(RemoteEditTempDirs.defaultRoot());
         } catch (IOException e) {
             logger.warn("Could not create a folder for dragging remote files out", e);
             statusLabel.setText(I18n.get("sftp.dragOut.failed", failureMessage(e)));
-            return List.of();
+            return new RemoteDrag(items, List.of());
         }
         dragOutDirectories.add(directory);
         TransferCancellation cancel = TransferCancellation.create();
@@ -4276,7 +4318,11 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         worker.setDaemon(true);
         worker.start();
         try {
-            return download.get(SftpDragOutPolicy.MAX_WAIT.toMillis(), TimeUnit.MILLISECONDS);
+            List<File> files = download.get(SftpDragOutPolicy.MAX_WAIT.toMillis(), TimeUnit.MILLISECONDS);
+            if (files.size() < items.size()) {
+                statusLabel.setText(I18n.get("antivirus.blockedCount", items.size() - files.size()));
+            }
+            return RemoteDrag.prepared(items, files);
         } catch (TimeoutException e) {
             // Stops the download in the middle of its file; it deletes what it wrote.
             cancel.cancel();
@@ -4289,6 +4335,9 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
                 logger.info("Remote files for a drag out of the window resolve to more than the caps allow");
                 statusLabel.setText(I18n.get("sftp.dragOut.tooLarge",
                     String.valueOf(SftpDragOutPolicy.MAX_FILES), formatSize(SftpDragOutPolicy.MAX_TOTAL_BYTES)));
+            } else if (e.getCause() instanceof ScanBlockedException blocked) {
+                statusLabel.setText(blocked.getMessage());
+                return new RemoteDrag(List.of(), List.of());
             } else {
                 logger.warn("Could not download remote files for a drag out of the window", e.getCause());
                 statusLabel.setText(I18n.get("sftp.dragOut.failed", failureMessage(e.getCause())));
@@ -4298,7 +4347,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
             cancel.cancel();
             download.cancel(true);
         }
-        return List.of();
+        return new RemoteDrag(items, List.of());
     }
 
     /** Stops a drag-out download that is still running (the next drag, the tab closes). */
@@ -4344,31 +4393,23 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         for (SftpFileItem item : items) {
             cancel.throwIfCancelled();
             Path target = localChild(directory, item.getName());
-            session.downloadNewFile(item.getPath(), target, cancel);
-            files.add(target.toFile());
+            try {
+                session.downloadNewFile(item.getPath(), target, cancel);
+                files.add(target.toFile());
+            } catch (ScanBlockedException e) {
+                if (e.infected() && VirusGuard.abortBatch()) {
+                    throw e;
+                }
+                // downloadNewFile has removed the refused copy. Keep the remaining files.
+            }
         }
         return files;
     }
 
     /** Deletes the temporary folders of earlier drags out of the window; a busy one is retried later. */
     private void deleteDragOutDirectories() {
-        dragOutDirectories.removeIf(SFTPManagerTab::deleteTreeQuietly);
-    }
-
-    /** Deletes a temporary tree; {@code true} once nothing of it is left. */
-    private static boolean deleteTreeQuietly(Path root) {
-        if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) {
-            return true;
-        }
-        try (var stream = Files.walk(root)) {
-            for (Path path : stream.sorted(java.util.Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(path);
-            }
-            return true;
-        } catch (IOException | java.io.UncheckedIOException e) {
-            logger.debug("Could not delete the drag-out folder {} yet", root, e);
-            return false;
-        }
+        localDrag.clear();
+        dragOutDirectories.removeIf(RemoteEditTempDirs::tryDelete);
     }
 
     /**
@@ -6783,6 +6824,11 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
             try {
                 Platform.runLater(() -> progressLabel.setText(I18n.get("sftp.archive.creating")));
                 
+                // ZIP and 7z update an existing archive and parse its directory in the process.
+                Path archive = Path.of(archivePath);
+                if (format != ArchiveFormat.TAR_BZ2 && Files.exists(archive, LinkOption.NOFOLLOW_LINKS)) {
+                    VirusGuard.check(ScanAction.EDITOR, archive);
+                }
                 switch (format) {
                     case ZIP -> createLocalZip(files, archivePath, compression, password, exclude);
                     case TAR_BZ2 -> createLocalTarBz2(files, archivePath, compression, exclude);
@@ -7031,7 +7077,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
 
         new Thread(() -> {
             try {
-                byte[] bytes = session.downloadFileBytes(selected.getPath());
+                byte[] bytes = session.downloadFileBytes(selected.getPath(), ScanAction.EDITOR);
                 String content = new String(bytes, StandardCharsets.UTF_8);
                 Platform.runLater(() -> openRemoteSnippetFileDialog(selected, content));
             } catch (Exception e) {
@@ -7206,7 +7252,9 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         Path filePath = Path.of(selected.getPath());
         new Thread(() -> {
             try {
-                String content = Files.readString(filePath, StandardCharsets.UTF_8);
+                byte[] bytes = Files.readAllBytes(filePath);
+                VirusGuard.check(ScanAction.EDITOR, bytes, filePath.toString());
+                String content = StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
                 Platform.runLater(() -> openLocalSnippetFileDialog(selected, filePath, content));
             } catch (Exception e) {
                 logger.error("Failed to load local file into snippet editor: {}", filePath, e);
@@ -7328,7 +7376,9 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
     }
 
     private boolean overwriteLocalSnippetFile(Path filePath, Snippet draft) throws IOException {
-        AtomicFileWriter.writeStringAtomically(filePath, draft.getContent() != null ? draft.getContent() : "");
+        String text = draft.getContent() != null ? draft.getContent() : "";
+        VirusGuard.check(ScanAction.WRITE_BACK, text.getBytes(StandardCharsets.UTF_8), filePath.toString());
+        AtomicFileWriter.writeStringAtomically(filePath, text);
         Platform.runLater(this::refreshLocal);
         return true;
     }
@@ -7355,9 +7405,11 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
             return false;
         }
 
+        String text = draft.getContent();
+        VirusGuard.check(ScanAction.WRITE_BACK, text.getBytes(StandardCharsets.UTF_8), targetPath.toString());
         Files.writeString(
             targetPath,
-            draft.getContent(),
+            text,
             StandardCharsets.UTF_8,
             StandardOpenOption.CREATE,
             StandardOpenOption.WRITE,
@@ -7474,7 +7526,7 @@ public class SFTPManagerTab extends Tab implements HostedCloseGuard {
         new Thread(() -> {
             try {
                 // Download image
-                byte[] imageData = session.downloadFileBytes(selected.getPath());
+                byte[] imageData = session.downloadFileBytes(selected.getPath(), ScanAction.PREVIEW);
 
                 // Open in image viewer tab
                 Platform.runLater(() -> {

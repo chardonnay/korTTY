@@ -15,6 +15,14 @@
       {"frame": "-2", "caption": "Zur Bastion wechseln", "text": "bastion", "offset": [7, -3, 78, 26]}
     ]
   },
+  "features/antivirus": {
+    "id": "antivirus", "batch": "Dialogs", "title": "Virenschutz einrichten",
+    "steps": [
+      {"frame": "", "caption": "ClamAV auswählen und den Scanner testen", "node": "av-test"},
+      {"frame": "-1", "caption": "Erfolgreichen Test prüfen und Weiter wählen", "node": "av-next"},
+      {"frame": "-2", "caption": "Prüfung vor dem Öffnen im Editor aktiviert lassen", "node": "av-EDITOR"}
+    ]
+  },
   "features/sftp": {
     "id": "sftp", "batch": "Transfer", "title": "SFTP-Manager",
     "steps": [
