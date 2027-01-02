@@ -107,9 +107,20 @@ public abstract class ConnectionGuiTest {
         });
         robot.push(KeyCode.ENTER);
         if (!useKey) {
-            await("optional scanner setup", () -> robot.lookup("#antivirus-keep-disabled").tryQuery().isPresent());
-            robot.interact(() -> robot.lookup("#antivirus-keep-disabled").queryButton().fire());
-            await("scanner setup dismissed", () -> robot.lookup("#antivirus-keep-disabled").tryQuery().isEmpty());
+            // TestFX can still target the password window while the owned alert is showing.
+            // Inspect the live windows, as for the host key confirmation below.
+            await("optional scanner setup", () -> {
+                for (Window window : Window.getWindows()) {
+                    if (window.getScene().getRoot() instanceof DialogPane dialog
+                            && dialog.lookup("#antivirus-keep-disabled") instanceof Button keepDisabled) {
+                        keepDisabled.fire();
+                        return true;
+                    }
+                }
+                return false;
+            });
+            await("scanner setup dismissed", () -> KorTTYApplication.getInstance()
+                .getGlobalSettingsManager().getSettings().getAntivirus().isPromptDismissed());
         }
         await("main menu", () -> robot.lookup(".menu-bar").tryQuery().isPresent());
         robot.push(KeyCode.CONTROL, KeyCode.K);
