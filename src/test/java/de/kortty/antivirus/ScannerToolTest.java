@@ -1,6 +1,10 @@
 package de.kortty.antivirus;
 
 import com.google.gson.Gson;
+import com.sun.jna.Native;
+import com.sun.jna.WString;
+import com.sun.jna.ptr.IntByReference;
+import com.sun.jna.ptr.PointerByReference;
 import de.kortty.update.OperatingSystem;
 import de.kortty.update.PlatformProfile;
 import java.io.ByteArrayInputStream;
@@ -21,13 +25,37 @@ import static com.google.common.truth.Truth.assertThat;
 class ScannerToolTest {
     private static final Path FILE = Path.of("sample.txt").toAbsolutePath();
 
-    @Test
-    void realAmsiReadinessProbeUsesOnlyOrdinaryText() {
+    @Test(timeOut = 30000)
+    void realAmsiReadinessProbeUsesOnlyOrdinaryText() throws Exception {
         if (PlatformProfile.current().operatingSystem() != WINDOWS || !Scanners.available().contains("amsi")) {
             throw new SkipException("No registered Windows AMSI provider");
         }
+        // A registered provider can be inactive on a Windows Server image. Check the
+        // host's native response independently before asserting the adapter's verdict.
+        var api = Native.load(WindowsAmsi.library().toString(), WindowsAmsi.Api.class);
+        var context = new PointerByReference();
+        int init = api.AmsiInitialize(new WString("korTTY"), context);
+        boolean available = init == 0 && context.getValue() != null;
+        if (available) {
+            try {
+                byte[] sample = "korTTY scanner readiness check\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+                var verdict = new IntByReference(-1);
+                int hr = api.AmsiScanBuffer(context.getValue(), sample, sample.length, new WString("sample.txt"),
+                    null, verdict);
+                available = hr == 0 && verdict.getValue() >= 0;
+                if (available) assertThat(verdict.getValue()).isAnyOf(0, 1);
+            } finally {
+                api.AmsiUninitialize(context.getValue());
+            }
+        }
         ScanResult result = Scanners.test("amsi");
-        assertThat(result.status()).isEqualTo(CLEAN);
+        assertThat(result.status()).isEqualTo(available ? CLEAN : UNCHECKED);
+        if (!available) {
+            try (var ignored = VirusGuardFixture.scan(result.status(), false)) {
+                org.testng.Assert.assertThrows(ScanBlockedException.class,
+                    () -> VirusGuard.check(ScanAction.EDITOR, new byte[]{1}, "sample.txt"));
+            }
+        }
     }
 
     @Test
