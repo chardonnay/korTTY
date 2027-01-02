@@ -389,8 +389,8 @@
 </tr>
 <tr>
 <td><code>session/scrollback/*.enc</code></td>
-<td>Letzte Ausgabe jedes für die Sicherung zugelassenen Bereichs zur <a href="projects.html#die-ausgabe-wiederherstellen">Wiederherstellung nach einem Absturz</a></td>
-<td>AES-256-GCM mit dem Schlüssel des Master-Passworts. Nur bei entsperrtem Tresor gespeichert, nur für Ihren Benutzer lesbar und von Backups ausgenommen. Beim regulären Beenden wird die Ausgabe standardmäßig verworfen. Eine Änderung des Master-Passworts oder das Wiederherstellen eines Backups löscht sie.</td>
+<td>Letzte Ausgabe jedes zulässigen Bereichs für die <a href="projects.html#die-ausgabe-wiederherstellen">Sitzungswiederherstellung</a></td>
+<td>AES-256-GCM mit dem Schlüssel des Master-Passworts. Nur bei entsperrtem Tresor gespeichert, nur für den Eigentümer zugänglich und von Sicherungen ausgeschlossen. Die Ausgabe bleibt nach regulärem Beenden standardmäßig erhalten. Beim Ändern des Master-Passworts oder Wiederherstellen einer Sicherung wird sie gelöscht.</td>
 </tr>
 </tbody>
 </table>

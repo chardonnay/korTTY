@@ -20,7 +20,7 @@ This tab configures toolbar icon size, window geometry behavior, dashboard state
 | Name terminal tabs after the title the shell sets | toggle | — | On | `tabTitleFromShellEnabled` |
 | Ctrl+Tab switches tabs in the order they were last used | toggle | — | Off | `tabSwitchMostRecentFirst` |
 | At startup: | choice | Offer to restore the previous session / Restore the previous session automatically / Do nothing | Offer to restore the previous session | `sessionRestoreMode` (`ask` / `auto` / `off`) |
-| Keep terminal output after a normal exit (encrypted) | toggle | — | Off | `sessionRestoreScrollback` |
+| Keep terminal output after a normal exit (encrypted) | toggle | — | On | `sessionRestoreScrollback` |
 | Lines of output per pane: | number | 100–5000 | 1000 | `sessionRestoreScrollbackLines` |
 | Use fixed window geometry | toggle | — | Off | `useFixedWindowGeometry` |
 | Width: | number | 400–4000 | — | `fixedWindowGeometry.width` |
