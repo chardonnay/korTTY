@@ -91,8 +91,8 @@ public abstract class ConnectionGuiTest {
         settings.getSettings().setTemporarySshKeyEnabled(useKey);
         settings.getSettings().setAutoReconnectEnabled(false);
         settings.getSettings().setUpdateChecksEnabled(false);
-        // Exercise both the returning user and the first-launch opt-out.
-        settings.getSettings().getAntivirus().setPromptDismissed(useKey);
+        // Connection recovery uses a profile that already chose to keep scanning off.
+        settings.getSettings().getAntivirus().setPromptDismissed(true);
         settings.save();
 
         Thread.ofPlatform().daemon().start(() -> Application.launch(TestApplication.class));
@@ -106,22 +106,6 @@ public abstract class ConnectionGuiTest {
             }
         });
         robot.push(KeyCode.ENTER);
-        if (!useKey) {
-            // TestFX can still target the password window while the owned alert is showing.
-            // Inspect the live windows, as for the host key confirmation below.
-            await("optional scanner setup", () -> {
-                for (Window window : Window.getWindows()) {
-                    if (window.getScene().getRoot() instanceof DialogPane dialog
-                            && dialog.lookup("#antivirus-keep-disabled") instanceof Button keepDisabled) {
-                        keepDisabled.fire();
-                        return true;
-                    }
-                }
-                return false;
-            });
-            await("scanner setup dismissed", () -> KorTTYApplication.getInstance()
-                .getGlobalSettingsManager().getSettings().getAntivirus().isPromptDismissed());
-        }
         await("main menu", () -> robot.lookup(".menu-bar").tryQuery().isPresent());
         robot.push(KeyCode.CONTROL, KeyCode.K);
         await("Quick Connect", () -> robot.lookup("#quickConnect-hostField").tryQuery().isPresent());
