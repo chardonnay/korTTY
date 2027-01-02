@@ -122,8 +122,12 @@ class SessionSnapshotWiringTest {
         assertThat(application).contains("() -> !restoredBackupAwaitsRestart);");
         assertThat(methodBody(application, "private synchronized void performShutdown() {"))
             .contains("shutdownStep(\"seal session snapshot\", sessionAutosave::sealOnShutdown);");
-        assertWithMessage("the telemetry consent prompt is left as it is")
-            .that(application).contains("Platform.runLater(() -> de.kortty.ui.TelemetryConsentDialog.maybeShow(this, primaryStage));");
+        int consent = application.indexOf("de.kortty.ui.TelemetryConsentDialog.maybeShow(this, primaryStage);");
+        int posted = application.lastIndexOf("Platform.runLater(() -> {", consent);
+        assertWithMessage("the consent prompt runs on the FX thread after snapshot startup")
+            .that(posted).isGreaterThan(start);
+        assertThat(application.substring(posted, consent)).contains("if (!testMode)");
+        assertThat(application.indexOf("de.kortty.ui.AntivirusUI.startup(this, primaryStage);")).isGreaterThan(consent);
     }
 
     @Test

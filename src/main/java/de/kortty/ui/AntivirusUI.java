@@ -74,6 +74,7 @@ public final class AntivirusUI {
             ButtonType later = new ButtonType(get("antivirus.later"), ButtonBar.ButtonData.CANCEL_CLOSE);
             ButtonType off = new ButtonType(get("antivirus.disable"), ButtonBar.ButtonData.NO);
             prompt.getButtonTypes().setAll(now, later, off);
+            prompt.getDialogPane().lookupButton(off).setId("antivirus-keep-disabled");
             DialogThemeHelper.applyTheme(prompt);
             var choice = prompt.showAndWait().orElse(later);
             if (choice == now) configure(app, owner);

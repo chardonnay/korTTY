@@ -91,6 +91,8 @@ public abstract class ConnectionGuiTest {
         settings.getSettings().setTemporarySshKeyEnabled(useKey);
         settings.getSettings().setAutoReconnectEnabled(false);
         settings.getSettings().setUpdateChecksEnabled(false);
+        // Exercise both the returning user and the first-launch opt-out.
+        settings.getSettings().getAntivirus().setPromptDismissed(useKey);
         settings.save();
 
         Thread.ofPlatform().daemon().start(() -> Application.launch(TestApplication.class));
@@ -104,6 +106,11 @@ public abstract class ConnectionGuiTest {
             }
         });
         robot.push(KeyCode.ENTER);
+        if (!useKey) {
+            await("optional scanner setup", () -> robot.lookup("#antivirus-keep-disabled").tryQuery().isPresent());
+            robot.interact(() -> robot.lookup("#antivirus-keep-disabled").queryButton().fire());
+            await("scanner setup dismissed", () -> robot.lookup("#antivirus-keep-disabled").tryQuery().isEmpty());
+        }
         await("main menu", () -> robot.lookup(".menu-bar").tryQuery().isPresent());
         robot.push(KeyCode.CONTROL, KeyCode.K);
         await("Quick Connect", () -> robot.lookup("#quickConnect-hostField").tryQuery().isPresent());
