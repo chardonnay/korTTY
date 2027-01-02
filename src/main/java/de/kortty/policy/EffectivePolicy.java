@@ -42,7 +42,7 @@ public final class EffectivePolicy {
         true, true, true, true, true, true, true, true, true, null, LoadIntoEditorMode.ALLOW,
         EMPTY_LOGGING, EMPTY_SESSION_JOURNAL, null, TerminalPolicy.NONE,
         List.of(), EnumSet.noneOf(ManagedSetting.class), List.of(), List.of(), List.of(), List.of(),
-        SftpPolicy.NONE, WebhookHostAllowlist.NONE, BackupPolicy.NONE, AiMemoryPolicy.NONE);
+        SftpPolicy.NONE, WebhookHostAllowlist.NONE, BackupPolicy.NONE, AiMemoryPolicy.NONE, AntivirusPolicy.NONE);
 
     private final boolean fromPolicyFile;
     private final boolean lockdown;
@@ -80,6 +80,7 @@ public final class EffectivePolicy {
     private final WebhookHostAllowlist webhookHostAllowlist;
     private final BackupPolicy backup;
     private final AiMemoryPolicy aiMemory;
+    private final AntivirusPolicy antivirus;
 
     private EffectivePolicy(boolean fromPolicyFile, boolean lockdown, String organization,
                             Map<PolicyFeature, PolicyDecision> features, AgentExecutionMode agentExecution,
@@ -106,7 +107,7 @@ public final class EffectivePolicy {
                             SftpPolicy sftp,
                             WebhookHostAllowlist webhookHostAllowlist,
                             BackupPolicy backup,
-                            AiMemoryPolicy aiMemory) {
+                            AiMemoryPolicy aiMemory, AntivirusPolicy antivirus) {
         this.fromPolicyFile = fromPolicyFile;
         this.lockdown = lockdown;
         this.organization = organization;
@@ -143,6 +144,7 @@ public final class EffectivePolicy {
         this.webhookHostAllowlist = webhookHostAllowlist;
         this.backup = backup;
         this.aiMemory = aiMemory;
+        this.antivirus = antivirus;
     }
 
     /** No policy present: everything allowed. */
@@ -164,7 +166,7 @@ public final class EffectivePolicy {
             false, false, null, LoadIntoEditorMode.DENY, EMPTY_LOGGING, EMPTY_SESSION_JOURNAL, 0L,
             TerminalPolicy.LOCKDOWN, List.of(), EnumSet.allOf(ManagedSetting.class),
             List.of(), List.of(), List.of(), List.of(), SftpPolicy.LOCKDOWN, WebhookHostAllowlist.NONE,
-            BackupPolicy.NONE, AiMemoryPolicy.LOCKDOWN);
+            BackupPolicy.NONE, AiMemoryPolicy.LOCKDOWN, AntivirusPolicy.LOCKDOWN);
     }
 
     /** Resolves the policy file for {@code identity}. */
@@ -352,6 +354,10 @@ public final class EffectivePolicy {
         }
 
         AiMemoryPolicy aiMemory = resolveAiMemory(resolver, managed, file.organizationMemory());
+        AntivirusPolicy antivirus = AntivirusPolicy.resolve(resolver);
+        if (!antivirus.equals(AntivirusPolicy.NONE)) {
+            managed.add(ManagedSetting.ANTIVIRUS);
+        }
 
         return new EffectivePolicy(true, false, file.organization(), features,
             orDefault(agentExecution, AgentExecutionMode.ALLOW),
@@ -367,7 +373,7 @@ public final class EffectivePolicy {
             orDefault(loadIntoEditor, LoadIntoEditorMode.ALLOW), logging, sessionJournal,
             analysisMaxStoredContentBytes, terminal, serverRestrictions, managed,
             file.scriptHeaders(), file.aiProfiles(), file.runtimeModels(), file.teamworkSources(), sftp,
-            orDefault(webhookHosts, WebhookHostAllowlist.NONE), backup, aiMemory);
+            orDefault(webhookHosts, WebhookHostAllowlist.NONE), backup, aiMemory, antivirus);
     }
 
     // ---- accessors -------------------------------------------------------------------------
@@ -547,6 +553,10 @@ public final class EffectivePolicy {
     /** The {@code [rule.sftp]} limits: parallel transfers cap and the forced conflict default. */
     public SftpPolicy sftp() {
         return sftp;
+    }
+
+    public AntivirusPolicy antivirus() {
+        return antivirus;
     }
 
     /** The admin cap on parallel SFTP transfers, or null when the policy sets none. */
@@ -1240,7 +1250,7 @@ public final class EffectivePolicy {
     }
 
     /** Resolves one setting: highest tier that sets it wins; same-tier conflicts combine. */
-    private record Resolver(List<PolicyRule> userTier, List<PolicyRule> groupTier, List<PolicyRule> allTier) {
+    record Resolver(List<PolicyRule> userTier, List<PolicyRule> groupTier, List<PolicyRule> allTier) {
 
         <T> T resolve(Function<PolicyRule, T> getter, BinaryOperator<T> combiner) {
             for (List<PolicyRule> tier : List.of(userTier, groupTier, allTier)) {

@@ -20,6 +20,8 @@ korTTY's main window has these regions:
 - **Terminal area** — the active terminal, with optional split-screen and broadcast input.
 - **Status bar** — connection state, host/IP, active protocol, temporary SSH-key timer and connection duration. The connection duration is shown in hours and minutes (`02:35`), with a day count starting at 24 hours (`1d 00:00`). While panes take part in [multi-exec](../features/terminal.md#multi-exec), an amber chip in every window counts them, with the tabs and windows they are in, and its **Stop** link ends multi-exec everywhere.
 
+- **[Virus protection](../features/antivirus.md)** — click the scan status in the status bar to set up a scanner or review your settings.
+
 !!! tip "Terminal-only fullscreen"
     Press ++ctrl+shift+f++ (or **View → Terminal-only Fullscreen**) to show the whole korTTY window — menus, tabs and status bar included — kept at its previous window size and centered on an empty fullscreen background, so the desktop and other windows stop competing for attention. **View → Hide terminal scrollbars in fullscreen** removes the scrollbars too. A transparent terminal background becomes opaque while fullscreen is active and returns to its saved level when you leave. Press ++ctrl+shift+f++ again to restore.
 

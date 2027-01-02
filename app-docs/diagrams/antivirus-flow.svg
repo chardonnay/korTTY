@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">When korTTY checks a file</title>
+  <desc id="desc">Transfer and editor permissions apply first. A disabled check skips the scanner. An enabled check scans the complete file before use. A detection blocks the file. An incomplete scan blocks by default and always blocks when required.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#67e8f9"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#e6f3ff;font-size:19px}
+      .bg{fill:#07111d}.box{fill:#102237;stroke:#38bdf8;stroke-width:2;rx:14}
+      .ok{stroke:#34d399}.stop{stroke:#fb7185}.warn{stroke:#fbbf24}.muted{stroke:#94a3b8}
+      .title{font-size:32px;font-weight:700;fill:#f8fafc}.label{font-size:22px;font-weight:700}
+      .small{fill:#bfd2e4;font-size:18px}.tag{font-size:17px;font-weight:700;fill:#67e8f9}
+      .line{fill:none;stroke:#67e8f9;stroke-width:2.5;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect class="bg" width="1280" height="720"/>
+  <text class="title" x="48" y="58">When korTTY checks a file</text>
+  <text class="small" x="48" y="94">Existing access rules apply first. A scan can never grant a permission the user does not have.</text>
+  <rect class="box" x="48" y="135" width="337" height="136"/>
+  <text class="tag" x="72" y="168">01   FILE ACTION</text>
+  <text x="72" y="207">Open, preview or compare</text>
+  <text x="72" y="239">Download, upload or save</text>
+  <rect class="box" x="472" y="135" width="336" height="136"/>
+  <text class="tag" x="496" y="168">02   CHECK SETTINGS</text>
+  <text x="496" y="207">Enterprise policy first</text>
+  <text x="496" y="239">Then user preferences</text>
+  <rect class="box muted" x="895" y="135" width="337" height="136"/>
+  <text class="label" x="920" y="178">Scanning off</text>
+  <text x="920" y="216">Proceed without a scan</text>
+  <text class="small" x="920" y="245">Only if policy permits</text>
+  <path class="line" d="M385 203H468"/>
+  <path class="line" d="M808 203H891"/>
+  <text class="tag" x="833" y="187">OFF</text>
+  <path class="line" d="M640 271V330"/>
+  <text class="tag" x="658" y="310">ON</text>
+  <rect class="box" x="310" y="334" width="660" height="98"/>
+  <text class="label" x="640" y="373" text-anchor="middle">03   Local scanner checks the complete file</text>
+  <text class="small" x="640" y="407" text-anchor="middle">In memory or in a private temporary copy before use</text>
+  <path class="line" d="M470 432V470H227V511"/>
+  <path class="line" d="M640 432V511"/>
+  <path class="line" d="M810 432V470H1053V511"/>
+  <rect class="box ok" x="48" y="515" width="358" height="155"/>
+  <text class="label" x="72" y="557">No threat detected</text>
+  <text x="72" y="601">Open or send the checked file,</text>
+  <text x="72" y="632">or publish the download.</text>
+  <rect class="box stop" x="461" y="515" width="358" height="155"/>
+  <text class="label" x="485" y="557">Threat detected</text>
+  <text x="485" y="601">Always block this file.</text>
+  <text x="485" y="632">Keep the previous target.</text>
+  <rect class="box warn" x="874" y="515" width="358" height="155"/>
+  <text class="label" x="898" y="557">Scan incomplete</text>
+  <text x="898" y="601">Block by default. Mandatory</text>
+  <text x="898" y="632">checks always block here.</text>
+</svg>

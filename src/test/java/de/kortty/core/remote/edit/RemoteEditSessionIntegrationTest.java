@@ -1,5 +1,8 @@
 package de.kortty.core.remote.edit;
 
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.ScanResult;
+import de.kortty.antivirus.VirusGuardFixture;
 import de.kortty.core.sftp.SftpLoopbackFixture;
 import org.apache.sshd.sftp.client.SftpClient;
 import org.testng.SkipException;
@@ -44,6 +47,29 @@ class RemoteEditSessionIntegrationTest {
             fixture.close();
         }
         RemoteEditTempDirs.deleteTree(tmp);
+    }
+
+    @Test
+    void blockedExternalEditNeitherLaunchesNorWritesAndCannotBeForced() throws Exception {
+        Path remote = Files.writeString(fixture.root().resolve("app.conf"), "original");
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            expectThrows(ScanBlockedException.class, () -> RemoteEditSession.open(() -> client, "/app.conf", tempRoot));
+        }
+        try (var files = Files.list(tempRoot)) {
+            assertThat(files.toList()).isEmpty();
+        }
+        Path copy = tmp.resolve("export.conf");
+        try (var session = RemoteEditSession.open(() -> client, "/app.conf", tempRoot);
+             var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            Files.writeString(session.localFile(), "edited");
+            expectThrows(ScanBlockedException.class, session::upload);
+            expectThrows(ScanBlockedException.class, session::forceUpload);
+            expectThrows(ScanBlockedException.class, () -> session.saveLocalCopy(copy));
+            assertThat(session.uploads()).isEqualTo(0);
+            assertThat(session.hasUnsyncedChanges()).isTrue();
+        }
+        assertThat(Files.exists(copy)).isFalse();
+        assertThat(Files.readString(remote)).isEqualTo("original");
     }
 
     @Test

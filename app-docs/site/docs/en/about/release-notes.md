@@ -4,6 +4,10 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.31.0
 
+### Virus protection
+
+- Use a local scanner to check files before opening them or transferring them through korTTY, including scheduled SFTP jobs. Administrators can require checks and restrict scanner selection. See [Virus protection](../features/antivirus.md).
+
 ### LM Studio
 
 - When applying code improvements, korTTY now separates the answer from the reasoning even if the LM Studio CLI omits the opening tag.

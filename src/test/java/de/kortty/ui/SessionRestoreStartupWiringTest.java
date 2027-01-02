@@ -22,24 +22,54 @@ class SessionRestoreStartupWiringTest {
     private static final Path APPLICATION = Path.of("src/main/java/de/kortty/KorTTYApplication.java");
     private static final Path SETTINGS_DIALOG = Path.of("src/main/java/de/kortty/ui/SettingsDialog.java");
 
-    private static final String CONSENT_LINE =
-        "Platform.runLater(() -> de.kortty.ui.TelemetryConsentDialog.maybeShow(this, primaryStage));";
+    @Test
+    void restoredRemoteFilesCheckEditorPolicyBeforeOpeningTheirSftpSession() throws IOException {
+        String restore = methodBody(read(MAIN_WINDOW), "private void restoreSavedTab(");
+        for (String type : new String[] {"FILE_EDITOR", "IMAGE_VIEWER"}) {
+            String branch = methodBody(restore, "case " + type + " -> {");
+            String gate = type.equals("FILE_EDITOR") ? "remoteEditorAvailable" : "remoteImageAvailable";
+            String denial = methodBody(branch, "if (!SftpEditGate.current()." + gate + "())");
+            assertThat(denial).contains("return;");
+            assertThat(branch.indexOf(denial)).isGreaterThan(branch.indexOf("if (remote)"));
+            assertThat(branch.indexOf("restore.pending(index)")).isGreaterThan(branch.indexOf(denial));
+            assertThat(branch.indexOf("openOwnedSftpSession(")).isGreaterThan(branch.indexOf(denial));
+            assertThat(branch.indexOf("downloadFileBytes(")).isGreaterThan(branch.indexOf(denial));
+        }
+    }
 
     @Test
-    void theStartupRestoreIsPostedAfterTheUntouchedConsentPrompt() throws IOException {
+    void savingRestoredFilesChecksPermissionsBeforeScanningOrWriting() throws IOException {
+        String editor = read(MAIN_WINDOW.resolveSibling("FileEditorTab.java"));
+        String save = methodBody(editor, "private boolean save()");
+        String remote = methodBody(save, "if (isRemoteFile)");
+        int gate = remote.indexOf("SftpEditGate.current().requireRemoteWriteBack(");
+        assertThat(gate).isAtLeast(0);
+        assertThat(remote.indexOf("sftpSession.uploadFileBytes(")).isGreaterThan(gate);
+        for (String tab : new String[] {editor, read(MAIN_WINDOW.resolveSibling("ImageViewerTab.java"))}) {
+            String saveAs = methodBody(tab, "private void saveAs()");
+            String check = methodBody(saveAs, "if (isRemoteFile)");
+            assertThat(check).contains("FileTransferGate.current(FileTransferGate.Route.SFTP_DOWNLOAD)");
+            assertThat(methodBody(check, "if (!download.allowed())")).contains("return;");
+            assertThat(saveAs.indexOf("VirusGuard.check(")).isGreaterThan(saveAs.indexOf(check));
+            assertThat(saveAs.indexOf("Files.write(")).isGreaterThan(saveAs.indexOf("VirusGuard.check("));
+            assertThat(tab).contains("PolicyUiSupport.lockIf(saveAsBtn, isRemoteFile &&");
+        }
+    }
+
+    @Test
+    void restorationRunsAfterBothStartupDialogsHaveReturned() throws IOException {
         String application = read(APPLICATION);
-
-        int consent = application.indexOf("            if (!testMode) {\n                " + CONSENT_LINE + "\n            }");
+        int consent = application.indexOf("de.kortty.ui.TelemetryConsentDialog.maybeShow(this, primaryStage);");
+        int antivirus = application.indexOf("de.kortty.ui.AntivirusUI.startup(this, primaryStage);");
         int restore = application.indexOf("mainWindow.startSessionRestore(sessionRestoreMode);");
-        assertWithMessage("the telemetry consent prompt is left as it is").that(consent).isAtLeast(0);
-        assertWithMessage("posted after the consent prompt, so it runs after it").that(restore).isGreaterThan(consent);
-        assertThat(application.indexOf(CONSENT_LINE)).isEqualTo(application.lastIndexOf(CONSENT_LINE));
-
-        String posted = application.substring(consent, restore);
-        assertThat(posted).contains("globalSettingsManager.getSettings().getSessionRestoreMode();");
-        assertThat(posted).contains("Platform.runLater(() -> {");
-        assertWithMessage("the restore never depends on the telemetry choice or test mode")
-            .that(application.substring(consent + 30, restore)).doesNotContain("testMode");
+        int post = application.lastIndexOf("Platform.runLater(() -> {", consent);
+        assertThat(post).isGreaterThan(application.indexOf("globalSettingsManager.getSettings().getSessionRestoreMode();"));
+        assertThat(antivirus).isGreaterThan(consent);
+        assertThat(restore).isGreaterThan(antivirus);
+        assertThat(application.substring(post, consent)).contains("if (!testMode) {");
+        assertThat(application.substring(antivirus, restore)).contains("}\n                try {");
+        assertThat(application.substring(consent, restore)).doesNotContain("Platform.runLater");
+        assertThat(application.substring(consent, restore)).doesNotContain("testMode");
         assertWithMessage("the snapshot is started before, so the restore finds what the last run left")
             .that(application.indexOf("sessionAutosave = MainWindow.startSessionAutosave(")).isLessThan(consent);
     }

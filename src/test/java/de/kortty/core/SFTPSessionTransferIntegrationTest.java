@@ -1,5 +1,14 @@
 package de.kortty.core;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.ScanResult;
+import de.kortty.antivirus.VirusGuard;
+import de.kortty.antivirus.VirusGuardFixture;
+import de.kortty.core.sftp.transfer.PartFiles;
+import de.kortty.core.sftp.transfer.PartTransfers;
+import de.kortty.core.sftp.transfer.TransferCancellation;
+import de.kortty.core.sftp.transfer.TransferProgressListener;
 import de.kortty.model.AuthMethod;
 import de.kortty.model.ServerConnection;
 import de.kortty.core.sftp.transfer.ConflictAction;
@@ -86,6 +95,75 @@ class SFTPSessionTransferIntegrationTest {
         }
         sink = null;
         deleteTree(tmp);
+    }
+
+    @Test
+    void scanStopsDownloadBeforePublishingOrReplacingAndRemovesRejectedFile() throws Exception {
+        Files.writeString(remoteRoot.resolve("from.txt"), "data");
+        Path target = Files.writeString(tmp.resolve("to.txt"), "original");
+        Path dragCopy = tmp.resolve("drag.txt");
+        session = connect();
+
+        for (var verdict : List.of(ScanResult.Status.INFECTED, ScanResult.Status.UNCHECKED)) {
+            try (var ignored = VirusGuardFixture.scan(verdict, false)) {
+                assertThrows(ScanBlockedException.class, () -> session.downloadFile("/from.txt", target));
+                assertThrows(ScanBlockedException.class, () -> session.downloadFileBytes("/from.txt", ScanAction.EDITOR));
+                assertThrows(ScanBlockedException.class, () -> session.downloadNewFile("/from.txt", dragCopy,
+                    TransferCancellation.create()));
+            }
+            assertThat(Files.readString(target)).isEqualTo("original");
+            assertThat(Files.exists(PartFiles.localPart(target))).isFalse();
+            assertThat(Files.exists(dragCopy)).isFalse();
+        }
+
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false)) {
+            session.downloadFile("/from.txt", target);
+            assertThat(Files.readString(target)).isEqualTo("data");
+        }
+    }
+
+    @Test
+    void rejectedUploadAndRemoteCopyPreserveExistingTargetsAndBackups() throws Exception {
+        Path input = Files.writeString(tmp.resolve("from.txt"), "data");
+        Files.writeString(remoteRoot.resolve("from.txt"), "data");
+        Path target = Files.writeString(remoteRoot.resolve("to.txt"), "original");
+        Path backup = Files.writeString(remoteRoot.resolve("to.txt.bak"), "older");
+        session = connect();
+
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            assertThrows(ScanBlockedException.class, () -> session.uploadFile(input, "/to.txt"));
+            assertThrows(ScanBlockedException.class, () -> PartTransfers.upload(session.primaryClient(), null,
+                input, "/to.txt", TransferProgressListener.NONE, TransferCancellation.create()));
+            assertThrows(ScanBlockedException.class, () -> session.uploadFileBytes(
+                new byte[] {1}, "/to.txt", "/to.txt.bak", 0600));
+            assertThrows(ScanBlockedException.class, () -> session.copyFile("/from.txt", "/to.txt"));
+        }
+        assertThat(Files.readString(target)).isEqualTo("original");
+        assertThat(Files.readString(backup)).isEqualTo("older");
+        assertThat(Files.exists(remoteRoot.resolve(PartFiles.partName("to.txt")))).isFalse();
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false)) {
+            session.copyFile("/from.txt", "/to.txt");
+        }
+        assertThat(Files.readString(target)).isEqualTo("data");
+    }
+
+    @Test
+    void uploadReadsSnapshotEvenWhenSourceChangesAfterScan() throws Exception {
+        Path input = Files.writeString(tmp.resolve("from.txt"), "before");
+        session = connect();
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false);
+             var observer = VirusGuard.observe(result -> {
+                 try {
+                     Files.writeString(input, "after");
+                 } catch (IOException e) {
+                     throw new java.io.UncheckedIOException(e);
+                 }
+             })) {
+            PartTransfers.upload(session.primaryClient(), null, input, "/to.txt", TransferProgressListener.NONE,
+                TransferCancellation.create());
+        }
+        assertThat(Files.readString(input)).isEqualTo("after");
+        assertThat(Files.readString(remoteRoot.resolve("to.txt"))).isEqualTo("before");
     }
 
     @Test

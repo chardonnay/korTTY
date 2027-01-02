@@ -1,5 +1,7 @@
 package de.kortty.core.sftp.transfer;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.ui.I18n;
 import org.apache.sshd.sftp.client.SftpClient;
 import org.slf4j.Logger;
@@ -32,7 +34,7 @@ import java.util.Set;
  * <p>Downloads create the local part exclusively and owner-only and move it onto the target with
  * the permissions described in {@link LocalFinalizer}.
  *
- * <p>On an explicit cancel the part is deleted. On any other failure it is kept, so the transfer
+ * <p>On an explicit cancel the part is deleted. A scan rejection also removes the download. Otherwise an unfinished part is kept, so the transfer
  * can be resumed: with a {@link ResumeContext}, a later run asks {@link ResumePlanner} whether the
  * part can be continued, re-reads the last bytes before the offset on both sides, and either
  * continues at that offset or deletes the part and starts over. Without a context an existing part
@@ -96,9 +98,28 @@ public final class PartTransfers {
     public static Outcome upload(SftpClient client, SftpClient cleanupClient, Path localFile, String remoteTarget,
             ResumeContext resume, PartRetention retention, TransferProgressListener listener,
             TransferCancellation cancel) throws IOException {
+        return upload(ScanAction.UPLOAD, client, cleanupClient, localFile, remoteTarget, resume, retention, listener, cancel);
+    }
+
+    /** An external edit uses its own switch unless the underlying transfer is mandatory. */
+    public static Outcome upload(ScanAction operation, SftpClient client,
+            SftpClient cleanupClient, Path localFile, String remoteTarget, ResumeContext resume,
+            PartRetention retention, TransferProgressListener listener, TransferCancellation cancel)
+            throws IOException {
+        ScanAction action = VirusGuard.forOperation(operation, ScanAction.UPLOAD);
         Objects.requireNonNull(client, "client");
         Objects.requireNonNull(retention, "retention");
         Objects.requireNonNull(localFile, "localFile");
+        cancel.throwIfCancelled();
+        try (var source = VirusGuard.prepare(action, localFile)) {
+            return uploadPrepared(client, cleanupClient, source.path(), remoteTarget, resume, retention,
+                listener, cancel, !source.path().equals(localFile));
+        }
+    }
+
+    private static Outcome uploadPrepared(SftpClient client, SftpClient cleanupClient, Path localFile,
+            String remoteTarget, ResumeContext resume, PartRetention retention, TransferProgressListener listener,
+            TransferCancellation cancel, boolean scanned) throws IOException {
         cancel.throwIfCancelled();
         SftpClient cleanup = cleanupClient == null ? client : cleanupClient;
         String part = PartFiles.remotePart(remoteTarget);
@@ -120,11 +141,16 @@ public final class PartTransfers {
             ResumePlanner.Decision decision = ResumePlanner.plan(entry, source, remotePartState(client, part), true);
             if (decision.kind() == ResumePlanner.Kind.RESUME) {
                 handle = openResumedRemotePart(client, part, decision.offset(), entry);
-                if (handle != null && !remoteOverlapMatches(client, handle, localFile, decision.offset())) {
+                try {
+                    if (handle != null && !remoteOverlapMatches(client, handle, localFile, decision.offset(), scanned, cancel)) {
+                        closeQuietly(handle);
+                        handle = null;
+                        decision = new ResumePlanner.Decision(ResumePlanner.Kind.RESTART, 0,
+                            ResumePlanner.Reason.OVERLAP_MISMATCH);
+                    }
+                } catch (IOException | RuntimeException e) {
                     closeQuietly(handle);
-                    handle = null;
-                    decision = new ResumePlanner.Decision(ResumePlanner.Kind.RESTART, 0,
-                        ResumePlanner.Reason.OVERLAP_MISMATCH);
+                    throw e;
                 }
                 if (handle == null && decision.kind() == ResumePlanner.Kind.RESUME) {
                     decision = new ResumePlanner.Decision(ResumePlanner.Kind.RESTART, 0,
@@ -242,6 +268,15 @@ public final class PartTransfers {
     public static Outcome download(SftpClient client, String remoteSource, Path localTarget, ResumeContext resume,
             PartRetention retention, TransferProgressListener listener, TransferCancellation cancel)
             throws IOException {
+        return download(ScanAction.DOWNLOAD, client, remoteSource, localTarget, resume, retention, listener, cancel);
+    }
+
+    /** An external edit uses its own switch unless the underlying transfer is mandatory. */
+    public static Outcome download(ScanAction operation, SftpClient client,
+            String remoteSource, Path localTarget, ResumeContext resume,
+            PartRetention retention, TransferProgressListener listener, TransferCancellation cancel)
+            throws IOException {
+        ScanAction action = VirusGuard.forOperation(operation, ScanAction.DOWNLOAD);
         Objects.requireNonNull(client, "client");
         Objects.requireNonNull(retention, "retention");
         Objects.requireNonNull(localTarget, "localTarget");
@@ -305,6 +340,14 @@ public final class PartTransfers {
         if (cancel.isCancelled()) {
             stopLocalPart(part, resume, retention.keepOnCancel() && resume != null);
             throw new TransferCancelledException();
+        }
+        // Check the entire file (including any resumed prefix) before replacing the target.
+        try {
+            VirusGuard.check(action, part, localTarget.getFileName().toString());
+            cancel.throwIfCancelled();
+        } catch (IOException | RuntimeException rejected) {
+            stopLocalPart(part, resume, false);
+            throw rejected;
         }
         Integer mode = source.getFlags().contains(SftpClient.Attribute.Perms)
             ? source.getPermissions() & 07777
@@ -379,12 +422,20 @@ public final class PartTransfers {
 
     /** Compares the last bytes before {@code offset} of the remote part with the local source. */
     private static boolean remoteOverlapMatches(SftpClient client, SftpClient.Handle partHandle, Path localFile,
-            long offset) throws IOException {
-        int length = ResumePlanner.overlapLength(offset);
-        long from = offset - length;
-        byte[] remote = readRemote(client, partHandle, from, length);
-        byte[] local = readLocal(localFile, from, length, false);
-        return remote != null && local != null && Arrays.equals(remote, local);
+            long offset, boolean scanned, TransferCancellation cancel) throws IOException {
+        // A resumed upload must not prepend unverified data to the scanned snapshot.
+        long from = scanned ? 0 : offset - ResumePlanner.overlapLength(offset);
+        while (from < offset) {
+            cancel.throwIfCancelled();
+            int length = (int) Math.min(offset - from, 128 * 1024);
+            byte[] remote = readRemote(client, partHandle, from, length);
+            byte[] local = readLocal(localFile, from, length, false);
+            if (remote == null || !Arrays.equals(remote, local)) {
+                return false;
+            }
+            from += length;
+        }
+        return true;
     }
 
     /** Compares the last bytes before {@code offset} of the local part with the remote source. */

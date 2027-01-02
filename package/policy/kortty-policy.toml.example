@@ -152,6 +152,29 @@
 #   # same tier: ask beats skip beats overwrite.
 #   conflict-default = "ask"
 #
+#   # File scanning. Use "required" for every action, "disabled" to prohibit scanners,
+#   # or "optional" to leave all but the actions below to the user.
+#   [rule.antivirus]
+#   mode = "optional"
+#   # amsi, clamav, eset, sophos, avast, withsecure. [] permits no scanner.
+#   allowed-scanners = ["clamav", "eset"]
+#   allow-install = false             # forbid installing ClamAV through korTTY
+#   force-update = true               # enforce ClamAV signature updates
+#   on-error = "block"                # "user" leaves optional checks to the local error setting
+#   on-detection = "continue"         # or "abort". The detected file is always blocked.
+#
+#   # Individual requirements for optional mode. Each key accepts "required" or "optional".
+#   [rule.antivirus.actions]
+#   editor = "required"
+#   preview = "required"
+#   compare = "required"
+#   download = "required"
+#   drag-out = "required"
+#   upload = "optional"
+#   write-back = "required"
+#   job-upload = "required"
+#   job-download = "required"
+#
 #   # JobScheduler webhook notifications (Slack, Teams, generic JSON). Deny them as a
 #   # whole with job-webhooks = "deny" under [rule.features], or limit the receivers:
 #   [rule.job-scheduler]

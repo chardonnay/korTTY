@@ -20,6 +20,8 @@ Das Hauptfenster von korTTY hat diese Bereiche:
 - **Terminalbereich** — das aktive Terminal, mit optionaler geteilten Ansicht und Broadcast-Eingabe.
 - **Statusleiste** — Verbindungsstatus, Host/IP, aktives Protokoll, Countdown für temporäre SSH-Schlüssel und Verbindungsdauer. Die Verbindungsdauer erscheint in Stunden und Minuten (`02:35`). Ab 24 Stunden kommt die Anzahl der Tage hinzu (`1d 00:00`). Solange Bereiche an [Multi-Exec](../features/terminal.md#multi-exec) teilnehmen, zeigt ein bernsteinfarbener Chip in jedem Fenster die Anzahl der Bereiche, Tabs und Fenster an. Mit **Beenden** stoppen Sie Multi-Exec in allen Fenstern.
 
+- **[Virenschutz](../features/antivirus.md)** – Klicken Sie in der Statusleiste auf den Scanstatus, um einen Scanner einzurichten oder Ihre Einstellungen zu überprüfen.
+
 !!! tip "Nur Terminal-Vollbild"
     Drücken Sie ++ctrl+shift+f++ (oder **Ansicht → Nur Terminal-Vollbild**), um das gesamte korTTY-Fenster – Menüs, Registerkarten und Statusleiste inklusive – in seiner vorherigen Fenstergröße und zentriert auf einem leeren Vollbildhintergrund anzuzeigen, sodass der Desktop und andere Fenster nicht mehr um Aufmerksamkeit konkurrieren. **Ansicht → Terminal-Bildlaufleisten im Vollbildmodus ausblenden** entfernt auch die Bildlaufleisten. Ein transparenter Terminalhintergrund wird undurchsichtig, während der Vollbildmodus aktiv ist, und kehrt beim Verlassen auf die gespeicherte Ebene zurück. Drücken Sie erneut ++ctrl+shift+f++, um die Wiederherstellung durchzuführen.
 

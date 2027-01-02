@@ -142,6 +142,8 @@
 
 <a class="current" href="security.html">Sicherheit – Anmeldeinformationen, Schlüssel und Verschlüsselung</a>
 
+<a class="" href="antivirus.html">Virenschutz</a>
+
 <a class="" href="session-isolation.html">Sitzungs-Isolation</a>
 
 <a class="" href="backup.html">Sichern und wiederherstellen</a>
@@ -169,6 +171,7 @@
 <h1 id="sicherheit-anmeldeinformationen-schlussel-und-verschlusselung">Sicherheit: Anmeldeinformationen, Schlüssel und Verschlüsselung<a class="headerlink" href="#sicherheit-anmeldeinformationen-schlussel-und-verschlusselung" title="Permanent link">&para;</a></h1>
 <p>KorTTY schützt Ihre sensiblen Daten mit branchenüblicher Verschlüsselung und zentraler Schlüsselverwaltung. Alle Verbindungskennwörter, SSH-Schlüsselpassphrasen und die Speicherung von Anmeldeinformationen verwenden die AES-256-GCM-Verschlüsselung, die von einem Hauptkennwort abgeleitet wird, das beim ersten Start erstellt wird.</p>
 <p><img alt="Persistence &amp; encryption" src="../assets/diagrams/persistence-encryption-flow.svg" /></p>
+<p>Der <a href="antivirus.html">Virenschutz</a> kann erkannte Bedrohungen blockieren, bevor Dateien einen Editor erreichen oder eine Zieldatei ersetzen. Administratoren können Prüfungen in der <a href="../reference/enterprise-policy.html">Unternehmensrichtlinie</a> vorschreiben.</p>
 <h2 id="master-passwort">Master-Passwort<a class="headerlink" href="#master-passwort" title="Permanent link">&para;</a></h2>
 <p>Beim ersten Start werden Sie aufgefordert, ein Master-Passwort (mindestens 6 Zeichen) zu erstellen, das alle gespeicherten Geheimnisse verschlüsselt.</p>
 <h3 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h3>
@@ -545,7 +548,7 @@
 </span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>├── kortty.log               # Application log
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>└── history/                 # Compressed terminal session history
 </span></code></pre></div>
-<footer><a href="ai-memory.html">← KI-Memory</a><a href="session-isolation.html">Sitzungs-Isolation →</a></footer></article>
+<footer><a href="ai-memory.html">← KI-Memory</a><a href="antivirus.html">Virenschutz →</a></footer></article>
 <section class="toc"><h4>Auf dieser Seite</h4><a href="#master-passwort">Master-Passwort</a><a href="#verschlusselungsmodell">Verschlüsselungsmodell</a><a href="#anmeldeinformationsverwaltung">Anmeldeinformationsverwaltung</a><a href="#ssh-schlusselverwaltung">SSH Schlüsselverwaltung</a><a href="#interaktive-ssh-hostschlussel-vertrauensstellung">Interaktive SSH-Hostschlüssel-Vertrauensstellung</a><a href="#gpg-schlusselverwaltung">GPG Schlüsselverwaltung</a><a href="#gespeicherte-sicherheitsdaten">Gespeicherte Sicherheitsdaten</a><a href="#best-practices-fur-die-sicherheit">Best Practices für die Sicherheit</a><a href="#sicherheitsubersicht">Sicherheitsübersicht</a><a href="#andern-des-master-passworts">Ändern des Master-Passworts</a><a href="#konfigurationsdateien-referenz">Konfigurationsdateien-Referenz</a><button class="quick" data-search><i data-i="spark"></i>KI fragen</button></section>
 </main>
 </div>

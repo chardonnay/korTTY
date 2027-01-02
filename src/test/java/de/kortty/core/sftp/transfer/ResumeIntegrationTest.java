@@ -1,5 +1,8 @@
 package de.kortty.core.sftp.transfer;
 
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.ScanResult;
+import de.kortty.antivirus.VirusGuardFixture;
 import de.kortty.core.sftp.SftpLoopbackFixture;
 import org.apache.sshd.sftp.client.SftpClient;
 import org.testng.SkipException;
@@ -100,6 +103,36 @@ class ResumeIntegrationTest {
         Path part = fixture.root().resolve("up.bin" + PartFiles.PART_SUFFIX);
         assertThat(Files.size(part)).isAtLeast(CUT);
         return local;
+    }
+
+    @Test
+    void rejectedResumedDownloadDiscardsThePartAndItsResumeEntry() throws IOException {
+        Path target = interruptedDownload();
+        Files.writeString(target, "previous");
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            expectThrows(ScanBlockedException.class, () -> PartTransfers.download(client, "/remote.bin", target,
+                downloadContext(target), null, TransferCancellation.create()));
+        }
+        assertThat(Files.readString(target)).isEqualTo("previous");
+        assertThat(Files.exists(PartFiles.localPart(target))).isFalse();
+        assertThat(index.get(downloadContext(target).key())).isEmpty();
+    }
+
+    @Test
+    void scannedUploadChecksTheWholePrefixNotOnlyItsTail() throws IOException {
+        Path local = interruptedUpload();
+        Path part = fixture.root().resolve("up.bin" + PartFiles.PART_SUFFIX);
+        FileTime modified = Files.getLastModifiedTime(part);
+        try (var file = new RandomAccessFile(part.toFile(), "rw")) {
+            file.write(data[0] ^ 0xff);
+        }
+        Files.setLastModifiedTime(part, modified);
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false)) {
+            var result = PartTransfers.upload(client, null, local, "/up.bin", uploadContext(local),
+                null, TransferCancellation.create());
+            assertThat(result.resumedFrom()).isEqualTo(0);
+        }
+        assertThat(Files.readAllBytes(fixture.root().resolve("up.bin"))).isEqualTo(data);
     }
 
     @Test

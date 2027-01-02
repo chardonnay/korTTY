@@ -1,5 +1,8 @@
 package de.kortty.core;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
 import org.apache.sshd.sftp.client.SftpClient;
 
 import java.io.IOException;
@@ -33,8 +36,13 @@ public final class SnippetTreeTransferService {
         void onFile(int done, int total, String relativePath);
     }
 
-    /** The outcome: written and skipped files, and whether the run was cancelled. */
-    public record Result(String targetDirectory, List<String> written, List<String> skipped, boolean cancelled) {
+    /** Existing files skipped by choice and blocked files are counted separately. */
+    public record Result(String targetDirectory, List<String> written, List<String> skipped,
+                         boolean cancelled, int blocked) {
+        public Result(String targetDirectory, List<String> written, List<String> skipped, boolean cancelled) {
+            this(targetDirectory, written, skipped, cancelled, 0);
+        }
+
         public Result {
             written = List.copyOf(written);
             skipped = List.copyOf(skipped);
@@ -81,9 +89,10 @@ public final class SnippetTreeTransferService {
         List<String> skipped = new ArrayList<>();
         int total = layout.entries().size();
         int done = 0;
+        int blocked = 0;
         for (SnippetFolderLayout.Entry entry : layout.entries()) {
             if (isCancelled(cancelled)) {
-                return new Result(targetDirectory, written, skipped, true);
+                return new Result(targetDirectory, written, skipped, true, blocked);
             }
             notify(listener, done, total, entry.relativePath());
             if (existing.contains(entry.relativePath())) {
@@ -92,6 +101,16 @@ public final class SnippetTreeTransferService {
                 String remote = RemotePathSupport.appendRemotePath(targetDirectory, entry.relativePath());
                 RemotePathSupport.mkdirs(sftp, RemotePathSupport.parentRemotePath(remote));
                 byte[] bytes = SnippetManager.fileContent(entry.snippet()).getBytes(StandardCharsets.UTF_8);
+                try {
+                    VirusGuard.check(ScanAction.UPLOAD, bytes, entry.relativePath());
+                } catch (ScanBlockedException e) {
+                    if (e.infected() && VirusGuard.abortBatch()) {
+                        throw e;
+                    }
+                    blocked++;
+                    done++;
+                    continue;
+                }
                 try (OutputStream out = sftp.write(remote, EnumSet.of(
                         SftpClient.OpenMode.Write, SftpClient.OpenMode.Create, SftpClient.OpenMode.Truncate))) {
                     out.write(bytes);
@@ -102,7 +121,7 @@ public final class SnippetTreeTransferService {
             done++;
         }
         notify(listener, done, total, "");
-        return new Result(targetDirectory, written, skipped, false);
+        return new Result(targetDirectory, written, skipped, false, blocked);
     }
 
     private static void setRemoteMode(SftpClient sftp, String remotePath, int mode) throws IOException {
@@ -149,9 +168,10 @@ public final class SnippetTreeTransferService {
         List<String> skipped = new ArrayList<>();
         int total = layout.entries().size();
         int done = 0;
+        int blocked = 0;
         for (SnippetFolderLayout.Entry entry : layout.entries()) {
             if (isCancelled(cancelled)) {
-                return new Result(root.toString(), written, skipped, true);
+                return new Result(root.toString(), written, skipped, true, blocked);
             }
             notify(listener, done, total, entry.relativePath());
             if (existing.contains(entry.relativePath())) {
@@ -161,14 +181,25 @@ public final class SnippetTreeTransferService {
                 if (target.getParent() != null) {
                     Files.createDirectories(target.getParent());
                 }
-                Files.writeString(target, SnippetManager.fileContent(entry.snippet()), StandardCharsets.UTF_8);
+                byte[] bytes = SnippetManager.fileContent(entry.snippet()).getBytes(StandardCharsets.UTF_8);
+                try {
+                    VirusGuard.check(ScanAction.UPLOAD, bytes, entry.relativePath());
+                } catch (ScanBlockedException e) {
+                    if (e.infected() && VirusGuard.abortBatch()) {
+                        throw e;
+                    }
+                    blocked++;
+                    done++;
+                    continue;
+                }
+                Files.write(target, bytes);
                 SnippetManager.applyPosixMode(target, entry.mode());
                 written.add(entry.relativePath());
             }
             done++;
         }
         notify(listener, done, total, "");
-        return new Result(root.toString(), written, skipped, false);
+        return new Result(root.toString(), written, skipped, false, blocked);
     }
 
     private static Path resolveInside(Path root, String relative) throws IOException {

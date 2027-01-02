@@ -1,5 +1,8 @@
 package de.kortty.core;
 
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.ScanResult;
+import de.kortty.antivirus.VirusGuardFixture;
 import de.kortty.model.Snippet;
 import de.kortty.model.SnippetFolder;
 import org.apache.sshd.client.SshClient;
@@ -82,6 +85,23 @@ class SnippetTreeTransferServiceTest {
 
     private static String mode(Path path) throws IOException {
         return PosixFilePermissions.toString(Files.getPosixFilePermissions(path));
+    }
+
+    @Test
+    void suspectedSnippetsNeverOverwriteLocalFilesAndRespectBatchMode() throws IOException {
+        Path target = Files.createDirectory(tempDir.resolve("local"));
+        Path original = Files.writeString(Files.createDirectory(target.resolve("tools")).resolve("run.sh"), "original");
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            var result = SnippetTreeTransferService.writeLocal(target, layout,
+                SnippetTreeTransferService.ConflictPolicy.OVERWRITE, null, () -> false);
+            assertThat(result.written()).isEmpty();
+            assertThat(result.blocked()).isEqualTo(3);
+        }
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, true)) {
+            org.testng.Assert.assertThrows(ScanBlockedException.class, () -> SnippetTreeTransferService.writeLocal(
+                target, layout, SnippetTreeTransferService.ConflictPolicy.OVERWRITE, null, () -> false));
+        }
+        assertThat(Files.readString(original)).isEqualTo("original");
     }
 
     @Test

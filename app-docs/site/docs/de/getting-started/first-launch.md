@@ -7,6 +7,8 @@ Beim ersten Start fordert korTTY Sie auf, ein **Master-Passwort** zu erstellen. 
 3. Lassen Sie die Option **Anonyme Nutzungsstatistiken teilen** aktiviert, um korTTY zu verbessern, oder deaktivieren Sie das Kontrollkästchen, wenn Sie lieber nichts teilen möchten. Es ist vorab ausgewählt, aber Sie haben die Wahl, bevor Sie es bestätigen – was erfasst wird, ist vollständig anonym und DSGVO-konform, und die Einstellung kann jederzeit unter **Einstellungen → Datenschutz** geändert werden. Die Schaltfläche **?** öffnet [Anonyme Daten zur Anwendungsoptimierung](../about/anonymous-data.md). Eine Organisationsrichtlinie, die Telemetrie verbietet, sperrt das Kontrollkästchen und lässt es leer.
 4. Klicken Sie auf **Setup**.
 
+Mit dem [Assistenten für den Virenschutz](../features/antivirus.md) können Sie einen installierten Scanner testen oder ClamAV einrichten. Wählen Sie **Später erinnern**, um beim nächsten Start zu entscheiden.
+
 Bei nachfolgenden Starts werden Sie aufgefordert, das Master-Passwort einzugeben, um Ihre verschlüsselten Daten zu entsperren.
 
 !!! warning "Deaktivieren der Eingabeaufforderung"

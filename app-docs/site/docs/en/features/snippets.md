@@ -8,6 +8,8 @@ The Snippet Manager lets you store, organize, and quickly insert reusable code s
 
 ![Snippet Manager workspace with the library, structure, code and properties](../assets/screenshots/tools/snippet-manager.png)
 
+[Virus protection](antivirus.md) can check files opened from the terminal, edits written back to a server and snippets copied into a terminal directory.
+
 ## Overview
 
 - **Library** — Search, category and analysis filters and a sortable snippet table with the actions for inserting, sending, importing and exporting snippets. See [The library](#the-library).

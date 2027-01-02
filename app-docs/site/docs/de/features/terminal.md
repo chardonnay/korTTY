@@ -6,6 +6,8 @@ title: Terminalsitzungen
 
 KorTTY bietet eine Terminalschnittstelle mit Registerkarten, die mehrere gleichzeitige SSH-Verbindungen, geteilte Bildschirmlayouts und interaktive Terminalverwaltungsfunktionen unterstützt. In dieser Anleitung werden Registerkartenvorgänge, die Unterstützung mehrerer Fenster, die Anpassung des Terminals und erweiterte Sitzungsfunktionen behandelt.
 
+Der [Virenschutz](antivirus.md) kann eine ausgewählte Datei vor dem Öffnen im Snippet-Editor prüfen. Das gilt auch für Dateien, die Sie über die Seitenleiste für Serverdateien übertragen oder auf einem Terminal ablegen.
+
 ## Sitzungslebenszyklus
 
 Das folgende Diagramm zeigt die Registerkarte „Terminal“ und den Sitzungslebenszyklus, einschließlich Split-Screen- und Broadcast-Modi.

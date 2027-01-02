@@ -1,5 +1,11 @@
 package de.kortty.core;
 
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
+import de.kortty.core.remote.edit.RemoteEditNames;
+import de.kortty.core.remote.edit.RemoteEditTempDirs;
+import de.kortty.core.sftp.transfer.PartTransfers;
 import de.kortty.core.sftp.BorrowedSessionSupplier;
 import de.kortty.core.sftp.SftpChannelSource;
 import de.kortty.core.sftp.SftpSubsystemUnavailableException;
@@ -503,6 +509,11 @@ public class SFTPSession implements SftpChannelSource {
      * <p>The copy is pipelined (see {@link SftpStreamCopier}).
      */
     public void downloadFile(String remotePath, Path localPath) throws IOException {
+        if (VirusGuard.enabled(ScanAction.DOWNLOAD)) {
+            PartTransfers.download(sftpClient, remotePath, localPath, TransferProgressListener.NONE,
+                TransferCancellation.create());
+            return;
+        }
         // Stat first, as before: a missing remote file must not leave an empty local one behind.
         sftpClient.stat(remotePath);
         try (OutputStream out = Files.newOutputStream(localPath)) {
@@ -535,6 +546,8 @@ public class SFTPSession implements SftpChannelSource {
         try {
             long bytes = SftpStreamCopier.download(client, remotePath, localPath, 0,
                 TransferProgressListener.NONE, cancel);
+            VirusGuard.check(VirusGuard.forOperation(ScanAction.DRAG_OUT, ScanAction.DOWNLOAD), localPath);
+            cancel.throwIfCancelled();
             complete = true;
             logger.info("Downloaded {} bytes from {} to {}", bytes, remotePath, localPath);
         } finally {
@@ -554,16 +567,25 @@ public class SFTPSession implements SftpChannelSource {
      * <p>The file is streamed and pipelined (see {@link SftpStreamCopier}), so its size is limited
      * neither by the heap nor by the 2 GB maximum of a Java array.
      */
-    public void uploadFile(Path localPath, String remotePath) throws IOException {
-        long bytes = SftpStreamCopier.upload(sftpClient, remotePath, localPath, 0, SftpStreamCopier.REPLACE,
-            TransferProgressListener.NONE, TransferCancellation.create());
-        logger.info("Uploaded {} bytes from {} to {}", bytes, localPath, remotePath);
+    public void uploadFile(Path original, String remotePath) throws IOException {
+        try (var source = VirusGuard.prepare(ScanAction.UPLOAD, original)) {
+            Path localPath = source.path();
+            long bytes = SftpStreamCopier.upload(sftpClient, remotePath, localPath, 0, SftpStreamCopier.REPLACE,
+                TransferProgressListener.NONE, TransferCancellation.create());
+            logger.info("Uploaded {} bytes from {} to {}", bytes, original, remotePath);
+        }
     }
 
     /**
      * Downloads a file and returns its content as byte array.
      */
     public byte[] downloadFileBytes(String remotePath) throws IOException {
+        return downloadFileBytes(remotePath, ScanAction.DOWNLOAD);
+    }
+
+    /** The caller consumes these very bytes, not a second read of the path. */
+    public byte[] downloadFileBytes(String remotePath, ScanAction action) throws IOException {
+        byte[] data;
         try (java.io.InputStream in = sftpClient.read(remotePath);
              java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
@@ -572,15 +594,28 @@ public class SFTPSession implements SftpChannelSource {
                 out.write(buffer, 0, bytesRead);
             }
             logger.info("Downloaded {} bytes from {}", out.size(), remotePath);
-            return out.toByteArray();
+            data = out.toByteArray();
         }
+        VirusGuard.check(VirusGuard.forOperation(action, ScanAction.DOWNLOAD), data, remotePath);
+        return data;
     }
-    
+
     /**
      * Uploads a file from byte array to remote.
      */
     public void uploadFileBytes(byte[] data, String remotePath) throws IOException {
-        try (java.io.OutputStream out = sftpClient.write(remotePath, 
+        uploadFileBytes(data, remotePath, null, 0);
+    }
+
+    /** Check the editor data before even touching an existing backup. */
+    public void uploadFileBytes(byte[] data, String remotePath, @Nullable String backupPath, int backupMode)
+            throws IOException {
+        VirusGuard.check(VirusGuard.forOperation(ScanAction.WRITE_BACK, ScanAction.UPLOAD), data, remotePath);
+        if (backupPath != null) {
+            requireTargetOutsideSource(remotePath, backupPath);
+            copySingleFile(remotePath, backupPath, backupMode);
+        }
+        try (java.io.OutputStream out = sftpClient.write(remotePath,
                 java.util.EnumSet.of(SftpClient.OpenMode.Write, SftpClient.OpenMode.Create, SftpClient.OpenMode.Truncate))) {
             out.write(data);
             logger.info("Uploaded {} bytes to {}", data.length, remotePath);
@@ -630,10 +665,14 @@ public class SFTPSession implements SftpChannelSource {
      */
     public void copyFile(String sourcePath, String destPath) throws IOException {
         requireTargetOutsideSource(sourcePath, destPath);
-        copyTree(sourcePath, destPath);
+        int blocked = copyTree(sourcePath, destPath);
+        if (blocked > 0) {
+            throw new IOException(I18n.get("antivirus.blockedCount", blocked));
+        }
     }
 
-    private void copyTree(String sourcePath, String destPath) throws IOException {
+    private int copyTree(String sourcePath, String destPath) throws IOException {
+        int blocked = 0;
         SftpClient.Attributes attrs = sftpClient.stat(sourcePath);
         if (attrs.isDirectory()) {
             // Copying onto an existing folder merges into it
@@ -643,20 +682,59 @@ public class SFTPSession implements SftpChannelSource {
             for (SftpClient.DirEntry entry : entries) {
                 String name = entry.getFilename();
                 if (name.equals(".") || name.equals("..")) continue;
-                copyTree(RemotePathSupport.appendRemotePath(sourcePath, name),
-                    RemotePathSupport.appendRemotePath(destPath, name));
-            }
-        } else {
-            // Copy file
-            try (java.io.InputStream in = sftpClient.read(sourcePath);
-                 java.io.OutputStream out = sftpClient.write(destPath, 
-                         java.util.EnumSet.of(SftpClient.OpenMode.Write, SftpClient.OpenMode.Create, SftpClient.OpenMode.Truncate))) {
-                byte[] buffer = new byte[8192];
-                int bytesRead;
-                while ((bytesRead = in.read(buffer)) != -1) {
-                    out.write(buffer, 0, bytesRead);
+                try {
+                    blocked += copyTree(RemotePathSupport.appendRemotePath(sourcePath, name),
+                        RemotePathSupport.appendRemotePath(destPath, name));
+                } catch (ScanBlockedException e) {
+                    if (e.infected() && VirusGuard.abortBatch()) {
+                        throw e;
+                    }
+                    blocked++;
                 }
             }
+        } else {
+            copySingleFile(sourcePath, destPath, null);
+        }
+        return blocked;
+    }
+
+    private void copySingleFile(String source, String target, @Nullable Integer backupMode) throws IOException {
+        ScanAction action = VirusGuard.strongest(ScanAction.UPLOAD, ScanAction.DOWNLOAD);
+        if (backupMode != null) {
+            action = VirusGuard.strongest(ScanAction.WRITE_BACK, action);
+        }
+        if (!VirusGuard.enabled(action)) {
+            try (var in = sftpClient.read(source)) {
+                writeCopy(in, target, backupMode);
+            }
+            return;
+        }
+
+        // A server-side copy flows through this client. Spool once in an owner-only folder
+        // so we can inspect large files before opening the destination with TRUNCATE.
+        Path folder = RemoteEditTempDirs.create(RemoteEditTempDirs.defaultRoot());
+        try {
+            Path snapshot = folder.resolve(RemoteEditNames.safeLocalName(source));
+            try (var in = sftpClient.read(source)) {
+                Files.copy(in, snapshot);
+            }
+            VirusGuard.check(action, snapshot);
+            try (var in = Files.newInputStream(snapshot, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                writeCopy(in, target, backupMode);
+            }
+        } finally {
+            RemoteEditTempDirs.delete(folder);
+        }
+    }
+
+    private void writeCopy(java.io.InputStream in, String target, @Nullable Integer backupMode) throws IOException {
+        try (var out = sftpClient.write(target, java.util.EnumSet.of(SftpClient.OpenMode.Write,
+                SftpClient.OpenMode.Create, SftpClient.OpenMode.Truncate))) {
+            if (backupMode != null) {
+                // Apply the original file's permissions before writing sensitive content.
+                setPermissions(target, String.format("%04o", (backupMode & 07777) | 0600));
+            }
+            in.transferTo(out);
         }
     }
 

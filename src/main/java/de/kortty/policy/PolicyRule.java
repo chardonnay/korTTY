@@ -1,5 +1,6 @@
 package de.kortty.policy;
 
+import de.kortty.antivirus.ScanAction;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -62,6 +63,7 @@ import java.util.Set;
  *                                   ({@code [rule.job-scheduler] webhook-host-allowlist}); empty allows
  *                                   any host, null leaves it to a lower tier
  * @param aiMemory                   the korTTY memory mandates from {@code [rule.ai-memory]}, or null
+ * @param antivirus                  scanner restrictions from {@code [rule.antivirus]}
  */
 public record PolicyRule(
     String name,
@@ -99,13 +101,27 @@ public record PolicyRule(
     List<String> webhookHostAllowlist,
     de.kortty.isolation.IsolationLevel isolationFloor,
     BackupRule backup,
-    AiMemoryRule aiMemory) {
+    AiMemoryRule aiMemory,
+    AntivirusRule antivirus) {
 
     public PolicyRule {
         webhookHostAllowlist = webhookHostAllowlist == null ? null : List.copyOf(webhookHostAllowlist);
         users = Set.copyOf(users);
         groups = Set.copyOf(groups);
         features = Map.copyOf(features);
+        antivirus = antivirus == null ? AntivirusRule.NONE : antivirus;
+    }
+
+    /** Null leaves a key for the next tier. An empty scanner set deliberately allows no scanner. */
+    public record AntivirusRule(AntivirusPolicy.Mode mode, Set<String> allowedScanners,
+                                Boolean allowInstall, Boolean forceUpdate, Boolean forceBlock,
+                                Boolean abortBatch, Map<ScanAction, Boolean> actions) {
+        static final AntivirusRule NONE = new AntivirusRule(null, null, null, null, null, null, Map.of());
+
+        public AntivirusRule {
+            allowedScanners = allowedScanners == null ? null : Set.copyOf(allowedScanners);
+            actions = Map.copyOf(actions);
+        }
     }
 
     /** True when the rule names neither users nor groups and therefore applies to everyone. */
@@ -345,6 +361,7 @@ public record PolicyRule(
         private de.kortty.isolation.IsolationLevel isolationFloor;
         private BackupRule backup;
         private AiMemoryRule aiMemory;
+        private AntivirusRule antivirus;
 
         public Builder name(String value) { this.name = value; return this; }
         public Builder users(Set<String> value) { this.users = value; return this; }
@@ -391,6 +408,7 @@ public record PolicyRule(
         public Builder isolationFloor(de.kortty.isolation.IsolationLevel value) { this.isolationFloor = value; return this; }
         public Builder backup(BackupRule value) { this.backup = value; return this; }
         public Builder aiMemory(AiMemoryRule value) { this.aiMemory = value; return this; }
+        public Builder antivirus(AntivirusRule value) { this.antivirus = value; return this; }
 
         public PolicyRule build() {
             return new PolicyRule(name, users, groups, servers, features, agentExecution,
@@ -399,7 +417,8 @@ public record PolicyRule(
                 aiProfileAllowEdit, aiProfileAllowInternet, allowRuntimeDownloads, allowModelDownloads, allowUserModels,
                 updatesEnabled, updateFeedUrl, loadIntoSnippetEditor, logging, sessionJournal,
                 snippetAnalysisMaxStoredContentBytes, pasteWarningFloor, allowOsc52ClipboardWrite,
-                allowOsc5522ClipboardRead, sessionRestoreMode, sessionRestoreOutput, sftp, webhookHostAllowlist, isolationFloor, backup, aiMemory);
+                allowOsc5522ClipboardRead, sessionRestoreMode, sessionRestoreOutput, sftp, webhookHostAllowlist,
+                isolationFloor, backup, aiMemory, antivirus);
         }
     }
 }

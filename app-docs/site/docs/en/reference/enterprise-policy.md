@@ -304,6 +304,48 @@ A malformed policy file falls back to lockdown, which denies `file-transfer` and
 
 Archives created on the server by the SFTP manager never carry a password, whatever the policy says: `zip` and `7z` take a password only on their command line or from a terminal, and on the command line every other user of the server can read it in the process list. Password-protected archives on the server are likewise refused by **Extract Here...**. Archives created on the user's own computer can still have a password, so no policy key is needed to keep server passwords out of process lists.
 
+### `[rule.antivirus]`
+
+Use the [virus scanner](../features/antivirus.md) rules to control how korTTY checks files before opening or transferring them. Existing transfer and editor restrictions still apply. A successful scan never grants a permission that another rule denies. Without a scanner rule, users choose whether to enable scanning.
+
+| Key | Values | Effect |
+| --- | --- | --- |
+| `mode` | `optional`, `required`, `disabled` | `optional` leaves the choice to the user except for required actions. `required` covers every action. `disabled` prohibits calling scanners and installing ClamAV. |
+| `allowed-scanners` | Array of IDs | Choose from `amsi`, `clamav`, `eset`, `sophos`, `avast`, `withsecure`. Automatic detection uses only permitted scanners. Omit for all. An empty list permits none. |
+| `allow-install` | Boolean | `false` prevents the assistant from installing ClamAV. Installation also requires an allowed ClamAV scanner and the user's consent. |
+| `force-update` | Boolean | `true` locks automatic ClamAV signature updates on when ClamAV is allowed. |
+| `on-error` | `block`, `user` | `block` stops the action when checking fails or is incomplete. `user` allows the local error preference for optional checks. A required check always needs a completed scan without a detection. |
+| `on-detection` | `continue`, `abort` | A detection always blocks the file. Choose whether to continue scanning the other files or abort the batch. |
+
+#### `[rule.antivirus.actions]`
+
+With `mode = "optional"` or no explicit mode, set any action to `"required"` to enforce it. This locks scanning on and lets users configure the remaining actions. Set a key to `"optional"` to relax a less specific rule for that action. The overall `"required"` mode covers all actions, including those marked optional.
+
+| Keys | Actions |
+| --- | --- |
+| `editor`, `preview`, `compare` | Open for editing, preview a file or compare contents. |
+| `download`, `drag-out`, `upload`, `write-back` | Receive, drag to the desktop, send or save a changed file. |
+| `job-upload`, `job-download` | Scheduled transfers, including the corresponding direction of a synchronization job. A required upload or download check also covers scheduled transfers unless a higher policy tier explicitly relaxes the corresponding job rule. |
+
+For example, require file checks for members of the Operations group, allow two scanners and leave their installation to the IT team.
+
+```toml
+[[rule]]
+groups = ["operations"]
+  [rule.antivirus]
+  mode = "required"
+  allowed-scanners = ["eset", "clamav"]
+  allow-install = false
+  force-update = true
+  on-error = "block"
+  on-detection = "abort"
+```
+
+The usual user, group and baseline precedence applies per key. Within one tier, scanner lists intersect. Installation denial, mandatory updates, mandatory actions, blocking on errors and aborting on detection win ties. If equally specific rules both require and disable scanning, no provider can run and the required actions are blocked. A required action cannot proceed with an empty list or a missing provider. Review the policy, install an allowed scanner and restart korTTY.
+
+!!! warning "Before rollout"
+    Check that deployed clients recognize these keys. Older clients ignore unknown keys. A scheduled job cannot answer a prompt. It records a blocked action in the journal instead. When a required scan cannot be performed for a scheduled rsync transfer, korTTY blocks the job before launching rsync. Commands entered directly into the shell run outside these checks.
+
 ### `[rule.isolation]`
 
 | Key | Type | Values | Effect |

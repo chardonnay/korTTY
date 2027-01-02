@@ -22,6 +22,7 @@ public class DocDialogCapture extends DocSceneExport {
     static int pos = 0;
     static String[] ids = {
         "first-launch",
+        "antivirus",
         "projects",
         "tunnels",
         "teamwork",
@@ -92,6 +93,11 @@ public class DocDialogCapture extends DocSceneExport {
         dialog = null;
         try {
             switch (id) {
+                case "antivirus" -> {
+                    var av = new AntivirusSettings();
+                    av.setScanner("clamav");
+                    dialog = new AntivirusDialog(owner, av, List.of("clamav"));
+                }
                 case "first-launch" -> {
                     var m = new MasterPasswordDialog(owner, app.getMasterPasswordManager());
                     Stage w = (Stage) get(m, "dialog");
@@ -246,6 +252,9 @@ public class DocDialogCapture extends DocSceneExport {
                         if (state == 0) {
                             boolean repeat = true;
                             switch (id) {
+                                case "antivirus" -> ((AntivirusDialog) dialog).completed(
+                                        new de.kortty.antivirus.ScanResult(
+                                                de.kortty.antivirus.ScanResult.Status.CLEAN, "demo"));
                                 case "jobscheduler" -> job("00:00");
                                 case "first-launch" -> {
                                     for (Node f : node.lookupAll(".password-field"))
@@ -296,7 +305,8 @@ public class DocDialogCapture extends DocSceneExport {
                             }
                         }
                         if (state == 1
-                                && List.of("jobscheduler", "projects", "teamwork").contains(id)) {
+                                && List.of("jobscheduler", "projects", "teamwork", "antivirus").contains(id)) {
+                            if (id.equals("antivirus")) ((Button) node.lookup("#av-next")).fire();
                             if (id.equals("jobscheduler")) job("08:00");
                             if (id.equals("projects"))
                                 ((CheckBox) get(dialog, "autoReconnectCheck")).setSelected(true);

@@ -304,6 +304,8 @@ If KorTTY is about to exit while JobScheduler jobs are running, it shows a warni
 - KorTTY waits for running jobs to complete or cancel;
 - KorTTY exits automatically after the drain finishes.
 
+[Virus protection](antivirus.md) checks each file in scheduled SFTP transfers and synchronization. A required check that cannot run blocks the action. This includes external rsync jobs, which do not expose each file to korTTY. Check the journal for the reason.
+
 ## Security and Secrets
 
 - Host keys are pinned by default to prevent man-in-the-middle attacks on unattended execution.

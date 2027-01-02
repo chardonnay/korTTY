@@ -72,6 +72,7 @@ public final class PolicyClamp {
 
     /** Forces every policy-controlled scalar value; never touches the managed-object lists. */
     private void applyScalars(GlobalSettings settings) {
+        policy.antivirus().apply(settings.getAntivirus());
         if (!policy.aiAllowed()) {
             settings.setAiFeaturesEnabled(false);
         }

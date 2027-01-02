@@ -1,5 +1,6 @@
 package de.kortty.core.sftp.transfer;
 
+import de.kortty.antivirus.ScanResult;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
@@ -43,6 +44,8 @@ public final class TransferItem {
     private volatile String message;
     private volatile boolean connectionLost;
     private volatile long resumedFrom;
+    private volatile ScanResult.Status scanStatus;
+    private volatile boolean scanBlocked;
     private volatile boolean expanded;
     private volatile SpeedMeter meter = new SpeedMeter();
     private volatile TransferCancellation cancellation = TransferCancellation.create();
@@ -206,6 +209,23 @@ public final class TransferItem {
         return meter.eta(totalBytes);
     }
 
+    /** Scan verdict of the most recent attempt, null if this item was not scanned. */
+    public ScanResult.Status scanStatus() {
+        return scanStatus;
+    }
+
+    public boolean scanBlocked() {
+        return scanBlocked;
+    }
+
+    void noteScan(ScanResult result) {
+        scanStatus = result.status();
+    }
+
+    void markScanBlocked() {
+        scanBlocked = true;
+    }
+
     /** Why the item failed or was skipped, ready to show; {@code null} otherwise. */
     public String message() {
         return message;
@@ -248,6 +268,8 @@ public final class TransferItem {
         meter = new SpeedMeter();
         message = null;
         connectionLost = false;
+        scanStatus = null;
+        scanBlocked = false;
         lastProgressEventNanos = 0;
     }
 

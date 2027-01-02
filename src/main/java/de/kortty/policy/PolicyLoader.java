@@ -1,8 +1,10 @@
 package de.kortty.policy;
 
+import de.kortty.antivirus.ScanAction;
 import de.kortty.core.AiSecretGuard;
 import de.kortty.model.AiAgentTriageMode;
 import de.kortty.model.AiMemoryLearningMode;
+import de.kortty.model.AntivirusSettings;
 import org.tomlj.Toml;
 import org.tomlj.TomlArray;
 import org.tomlj.TomlInvalidTypeException;
@@ -44,7 +46,10 @@ public final class PolicyLoader {
     private static final Set<String> META_KEYS = Set.of("schema-version", "organization");
     private static final Set<String> RULE_KEYS = Set.of("name", "users", "groups", "servers",
         "features", "security", "teamwork", "snippets", "ai-profiles", "ai-runtime", "updates",
-        "terminal", "logging", "session-journal", "sftp", "job-scheduler", "isolation", "backup", "ai-memory");
+        "terminal", "logging", "session-journal", "sftp", "job-scheduler", "isolation", "backup", "ai-memory",
+        "antivirus");
+    private static final Set<String> ANTIVIRUS_KEYS = Set.of("mode", "allowed-scanners", "allow-install",
+        "force-update", "on-error", "on-detection", "actions");
     private static final Set<String> AI_MEMORY_KEYS = Set.of("user-memory", "learning", "skill-creation",
         "external-files", "external-file-roots", "max-tokens", "triage", "statistics");
     private static final Set<String> ORGANIZATION_MEMORY_KEYS = Set.of("title", "content");
@@ -200,6 +205,7 @@ public final class PolicyLoader {
             parseRuleLogging(table, context, builder);
             parseRuleSessionJournal(table, context, builder);
             parseRuleSftp(table, context, builder);
+            parseRuleAntivirus(table, context, builder);
             parseRuleIsolation(table, context, builder);
             parseRuleJobScheduler(table, context, builder);
             rules.add(builder.build());
@@ -608,6 +614,58 @@ public final class PolicyLoader {
                 builder.isolationFloor(floor);
             }
         }
+    }
+
+    private void parseRuleAntivirus(TomlTable rule, String context, PolicyRule.Builder builder) {
+        TomlTable table = getTable(rule, "antivirus", context);
+        if (table == null) return;
+        String scope = context + " [rule.antivirus]";
+        warnUnknownKeys(table, ANTIVIRUS_KEYS, scope);
+        AntivirusPolicy.Mode mode = null;
+        if (table.contains("mode")) {
+            String value = requireString(table, "mode", scope);
+            if (value != null) {
+                mode = switch (value.toLowerCase(Locale.ROOT)) {
+                    case "required" -> AntivirusPolicy.Mode.REQUIRED;
+                    case "optional" -> AntivirusPolicy.Mode.OPTIONAL;
+                    case "disabled" -> AntivirusPolicy.Mode.DISABLED;
+                    default -> null;
+                };
+                if (mode == null) errors.add(scope + ": mode must be required, optional or disabled");
+            }
+        }
+        List<String> providers = getStringArray(table, "allowed-scanners", scope);
+        Set<String> scanners = providers == null ? null : lowercasedSet(providers);
+        if (scanners != null && !AntivirusSettings.SCANNERS.containsAll(scanners)) {
+            errors.add(scope + ": allowed-scanners contains an unknown scanner");
+        }
+        Map<ScanAction, Boolean> actions = new EnumMap<>(ScanAction.class);
+        TomlTable perAction = getTable(table, "actions", scope);
+        if (perAction != null) {
+            String actionScope = context + " [rule.antivirus.actions]";
+            Set<String> keys = new HashSet<>();
+            for (ScanAction action : ScanAction.values()) {
+                String key = action.name().toLowerCase(Locale.ROOT).replace('_', '-');
+                keys.add(key);
+                Boolean required = antivirusChoice(perAction, key, actionScope, "required", "optional");
+                if (required != null) actions.put(action, required);
+            }
+            warnUnknownKeys(perAction, keys, actionScope);
+        }
+        builder.antivirus(new PolicyRule.AntivirusRule(mode, scanners,
+            getBoolean(table, "allow-install", scope), getBoolean(table, "force-update", scope),
+            antivirusChoice(table, "on-error", scope, "block", "user"),
+            antivirusChoice(table, "on-detection", scope, "abort", "continue"), actions));
+    }
+
+    private Boolean antivirusChoice(TomlTable table, String key, String context, String yes, String no) {
+        if (!table.contains(key)) return null;
+        String value = requireString(table, key, context);
+        if (value == null) return null;
+        if (yes.equalsIgnoreCase(value)) return true;
+        if (no.equalsIgnoreCase(value)) return false;
+        errors.add(context + ": " + key + " must be " + yes + " or " + no);
+        return null;
     }
 
     /** The {@code [rule.sftp]} table: parallel transfers cap and the conflict default. */

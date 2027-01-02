@@ -16,6 +16,20 @@ import jakarta.xml.bind.annotation.*;
 public class GlobalSettings {
 
     @XmlElement
+    private AntivirusSettings antivirus = new AntivirusSettings();
+
+    public AntivirusSettings getAntivirus() {
+        if (antivirus == null) {
+            antivirus = new AntivirusSettings();
+        }
+        return antivirus;
+    }
+
+    public void setAntivirus(AntivirusSettings value) {
+        antivirus = value == null ? new AntivirusSettings() : new AntivirusSettings(value);
+    }
+
+    @XmlElement
     private IconToolbarSettings iconToolbar;
 
     public IconToolbarSettings getIconToolbar() {

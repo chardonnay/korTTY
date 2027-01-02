@@ -9,6 +9,9 @@ KorTTY schützt Ihre sensiblen Daten mit branchenüblicher Verschlüsselung und 
 
 ![Persistence & encryption](../assets/diagrams/persistence-encryption-flow.svg)
 
+Der [Virenschutz](antivirus.md) kann erkannte Bedrohungen blockieren, bevor Dateien einen Editor erreichen oder eine Zieldatei ersetzen. Administratoren können Prüfungen in der [Unternehmensrichtlinie](../reference/enterprise-policy.md) vorschreiben.
+
+
 ## Master-Passwort
 
 Beim ersten Start werden Sie aufgefordert, ein Master-Passwort (mindestens 6 Zeichen) zu erstellen, das alle gespeicherten Geheimnisse verschlüsselt.

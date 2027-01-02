@@ -1,5 +1,12 @@
 package de.kortty.ui;
 
+import de.kortty.antivirus.ScanResult;
+import java.util.concurrent.atomic.AtomicBoolean;
+import de.kortty.core.remote.edit.RemoteEditTempDirs;
+import java.util.function.Consumer;
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
 import de.kortty.core.RemoteTextFileSelectionSupport;
 import de.kortty.core.SnippetLanguageSupport;
 import de.kortty.core.SnippetManager;
@@ -126,6 +133,7 @@ public class LocalFileBrowser extends VBox {
     private final Label footerLabel;
     private final ObservableList<FileNode> selectedItems = FXCollections.observableArrayList();
     private final ArrayList<File> clipboardFiles = new ArrayList<>();
+    private final LocalDrag localDrag = new LocalDrag();
     private final MainWindow ownerWindow;
 
     private HBox toolbar;
@@ -629,10 +637,79 @@ public class LocalFileBrowser extends VBox {
         }
     }
 
+    /** Both local panels hand the desktop only the bytes inspected on the worker. */
+    static final class LocalDrag {
+        private Path previous;
+        record Stage(Path folder, List<File> files, int blocked) {}
+
+        List<File> prepare(List<File> selected, Consumer<String> status) {
+            clear();
+            if (!VirusGuard.enabled(ScanAction.DRAG_OUT)) return selected;
+            try {
+                // JavaFX requires a dragboard before the gesture callback returns. Its nested
+                // event loop keeps the UI responsive while the worker copies and checks files.
+                Stage staged = AntivirusUI.background(() -> stage(selected));
+                previous = staged.folder();
+                if (staged.blocked() > 0) status.accept(I18n.get("antivirus.blockedCount", staged.blocked()));
+                if (staged.files().isEmpty()) clear();
+                return staged.files();
+            } catch (IOException e) {
+                status.accept(I18n.get("sftp.dragOut.failed", e.getMessage()));
+                return List.of();
+            }
+        }
+
+        void clear() {
+            Path folder = previous;
+            previous = null;
+            if (folder != null) Thread.startVirtualThread(() -> RemoteEditTempDirs.delete(folder));
+        }
+
+        static Stage stage(List<File> selected) throws IOException {
+            Path folder = RemoteEditTempDirs.create(RemoteEditTempDirs.defaultRoot());
+            try {
+                List<File> ready = new ArrayList<>();
+                int blocked = 0;
+                for (int i = 0; i < selected.size(); i++) {
+                    Path source = selected.get(i).toPath().toAbsolutePath().normalize();
+                    if (source.getFileName() == null || folder.toRealPath().startsWith(source.toRealPath())) {
+                        throw new IOException(I18n.get("sftp.error.copyIntoItself", source, folder));
+                    }
+                    Path root = Files.createDirectory(folder.resolve(Integer.toString(i))).resolve(source.getFileName());
+                    try (var tree = Files.walk(source)) {
+                        for (Path path : (Iterable<Path>) tree::iterator) {
+                            Path copy = root.resolve(source.relativize(path));
+                            if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+                                Files.createDirectory(copy);
+                            } else if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                                Files.copy(path, copy, LinkOption.NOFOLLOW_LINKS);
+                                try {
+                                    VirusGuard.check(ScanAction.DRAG_OUT, copy);
+                                } catch (ScanBlockedException e) {
+                                    if (e.infected() && VirusGuard.abortBatch()) throw e;
+                                    Files.deleteIfExists(copy);
+                                    blocked++;
+                                }
+                            } else {
+                                // A link or device must never be published as an unchecked path.
+                                blocked++;
+                            }
+                        }
+                    }
+                    if (Files.exists(root, LinkOption.NOFOLLOW_LINKS)) ready.add(root.toFile());
+                }
+                return new Stage(folder, ready, blocked);
+            } catch (IOException | RuntimeException | Error failure) {
+                RemoteEditTempDirs.delete(folder);
+                throw failure;
+            }
+        }
+    }
+
     private void installTableDropHandlers() {
         table.setOnDragOver(event -> {
             if (!isOwnDrag(event) && event.getDragboard().hasFiles()) {
-                event.acceptTransferModes(TransferMode.COPY_OR_MOVE);
+                event.acceptTransferModes(dropModes());
                 if (!table.getStyleClass().contains("drop-target")) {
                     table.getStyleClass().add("drop-target");
                 }
@@ -670,8 +747,16 @@ public class LocalFileBrowser extends VBox {
         return false;
     }
 
+    /** A drag source may delete its files as soon as JavaFX accepts a move. A background
+     * scan cannot attest to that move until later, so accept only copies under protection. */
+    static TransferMode[] dropModes() {
+        return VirusGuard.enabled(ScanAction.DOWNLOAD)
+            ? new TransferMode[] { TransferMode.COPY } : TransferMode.COPY_OR_MOVE;
+    }
+
     private boolean handleDrop(List<File> files, Path targetDir, boolean move) {
-        if (targetDir == null || files == null || files.isEmpty()) {
+        if (targetDir == null || files == null || files.isEmpty()
+                || (move && VirusGuard.enabled(ScanAction.DOWNLOAD))) {
             return false;
         }
         List<File> sources = List.copyOf(files);
@@ -689,19 +774,10 @@ public class LocalFileBrowser extends VBox {
                 }
                 try {
                     Path destination = FileBrowserPaths.uniqueDestination(targetDir, file.getName());
-                    if (move) {
-                        if (directory) {
-                            moveDirectory(source, destination);
-                        } else {
-                            Files.move(source, destination);
-                        }
-                    } else if (directory) {
-                        copyDirectory(source, destination);
-                    } else {
-                        Files.copy(source, destination);
-                    }
+                    transferLocal(source, destination, move, false);
                 } catch (IOException | SecurityException e) {
                     error = I18n.get("filebrowser.error.drop") + ": " + e.getMessage();
+                    if (e instanceof ScanBlockedException denied && denied.infected() && VirusGuard.abortBatch()) break;
                 }
             }
             return error;
@@ -1050,9 +1126,11 @@ public class LocalFileBrowser extends VBox {
             List<File> files = selectedItems.isEmpty()
                 ? List.of(node.file())
                 : selectedItems.stream().map(FileNode::file).collect(Collectors.toList());
+            List<File> prepared = localDrag.prepare(files, LocalFileBrowser.this::setStatus);
+            if (prepared.isEmpty()) return;
             Dragboard dragboard = startDragAndDrop(TransferMode.COPY);
             ClipboardContent content = new ClipboardContent();
-            content.putFiles(files);
+            content.putFiles(prepared);
             dragboard.setContent(content);
             event.consume();
         }
@@ -1062,7 +1140,7 @@ public class LocalFileBrowser extends VBox {
             FileNode node = getItem();
             if (node != null && node.directory() && event.getDragboard().hasFiles()
                     && !draggedOntoItself(event, node)) {
-                event.acceptTransferModes(TransferMode.COPY_OR_MOVE);
+                event.acceptTransferModes(dropModes());
                 if (!getStyleClass().contains("drop-target")) {
                     getStyleClass().add("drop-target");
                 }
@@ -1302,6 +1380,7 @@ public class LocalFileBrowser extends VBox {
         Thread loader = new Thread(() -> {
             try {
                 byte[] bytes = Files.readAllBytes(filePath);
+                VirusGuard.check(ScanAction.EDITOR, bytes, filePath.toString());
                 String content = RemoteTextFileSelectionSupport.decodeUtf8TextFile(bytes);
                 Telemetry.track(TelemetryEvents.FILE_LOADED_AS_TEXT, java.util.Map.of("source", "file_browser"));
                 Platform.runLater(() -> openSnippetFileDialog(filePath, content));
@@ -1376,9 +1455,11 @@ public class LocalFileBrowser extends VBox {
     }
 
     private boolean overwriteTextFile(Path filePath, Snippet draft) throws IOException {
+        String text = draft.getContent();
+        VirusGuard.check(ScanAction.WRITE_BACK, text.getBytes(StandardCharsets.UTF_8), filePath.toString());
         Files.writeString(
             filePath,
-            draft.getContent(),
+            text,
             StandardCharsets.UTF_8,
             StandardOpenOption.WRITE,
             StandardOpenOption.TRUNCATE_EXISTING);
@@ -1405,9 +1486,11 @@ public class LocalFileBrowser extends VBox {
         if (Files.exists(targetPath) && !confirmTextFileOverwrite(targetPath.toString())) {
             return false;
         }
+        String text = draft.getContent();
+        VirusGuard.check(ScanAction.WRITE_BACK, text.getBytes(StandardCharsets.UTF_8), targetPath.toString());
         Files.writeString(
             targetPath,
-            draft.getContent(),
+            text,
             StandardCharsets.UTF_8,
             StandardOpenOption.CREATE,
             StandardOpenOption.WRITE,
@@ -1653,19 +1736,10 @@ public class LocalFileBrowser extends VBox {
             for (File source : sources) {
                 try {
                     Path destination = target.resolve(source.getName());
-                    if (cut) {
-                        if (source.isDirectory()) {
-                            moveDirectory(source.toPath(), destination);
-                        } else {
-                            Files.move(source.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
-                        }
-                    } else if (source.isDirectory()) {
-                        copyDirectory(source.toPath(), destination);
-                    } else {
-                        Files.copy(source.toPath(), destination, StandardCopyOption.REPLACE_EXISTING);
-                    }
+                    transferLocal(source.toPath(), destination, cut, true);
                 } catch (IOException | SecurityException e) {
                     error = I18n.get("filebrowser.error.paste") + ": " + e.getMessage();
+                    if (e instanceof ScanBlockedException denied && denied.infected() && VirusGuard.abortBatch()) break;
                 }
             }
             return error;
@@ -1679,7 +1753,118 @@ public class LocalFileBrowser extends VBox {
         return currentRoot;
     }
 
+    static void transferLocal(Path source, Path destination, boolean move, boolean replace) throws IOException {
+        if (VirusGuard.enabled(ScanAction.DOWNLOAD)) {
+            transferChecked(source, destination, move, replace);
+        } else if (source.toAbsolutePath().normalize().equals(destination.toAbsolutePath().normalize())) {
+            return;
+        } else if (Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
+            if (move) moveDirectory(source, destination);
+            else copyDirectory(source, destination);
+        } else if (move) {
+            if (replace) Files.move(source, destination, StandardCopyOption.REPLACE_EXISTING);
+            else Files.move(source, destination);
+        } else if (replace) {
+            Files.copy(source, destination, StandardCopyOption.REPLACE_EXISTING);
+        } else {
+            Files.copy(source, destination);
+        }
+    }
+
+    /** Move cleanup only visits entries actually copied. A newly arrived sibling must survive. */
+    private record CopiedEntry(Path source, Path target, boolean directory) {
+        void verify() throws IOException {
+            if (!source.toRealPath().equals(source) || !target.toRealPath().equals(target)
+                    || Files.isSameFile(source, target)) {
+                throw new IOException(I18n.get("sftp.error.copyMessage", source));
+            }
+            boolean matches = directory
+                ? Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)
+                    && Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)
+                : Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)
+                    && Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)
+                    && Files.mismatch(source, target) == -1;
+            if (!matches) throw new IOException(I18n.get("sftp.error.copyMessage", source));
+        }
+    }
+
+    /** Check every regular file before replacing its destination. On a move, even one
+     * refused or unverified file keeps the entire source tree intact. */
+    private static void transferChecked(Path source, Path destination, boolean move, boolean replace) throws IOException {
+        Path sourceParent = source.toAbsolutePath().normalize().getParent();
+        Path targetRoot = destination.toAbsolutePath().normalize();
+        if (sourceParent == null || targetRoot.getParent() == null
+                || Files.isSymbolicLink(sourceParent) || Files.isSymbolicLink(targetRoot.getParent())
+                || Files.isSymbolicLink(source) || Files.isSymbolicLink(destination)) {
+            throw new IOException(I18n.get("sftp.queue.skipped.special"));
+        }
+        Path original = source.toRealPath();
+        Path resolved = Files.exists(targetRoot, LinkOption.NOFOLLOW_LINKS)
+            ? targetRoot.toRealPath() : targetRoot.getParent().toRealPath().resolve(targetRoot.getFileName());
+        if (resolved.startsWith(original) || original.startsWith(resolved)
+                || (Files.exists(resolved, LinkOption.NOFOLLOW_LINKS) && Files.isSameFile(original, resolved))) {
+            throw new IOException(I18n.get("sftp.error.copyIntoItself", source, destination));
+        }
+        List<CopiedEntry> copies = new ArrayList<>();
+        ScanBlockedException rejected = null;
+        try (var tree = Files.walk(original)) {
+            for (Path path : (Iterable<Path>) tree::iterator) {
+                Path target = resolved.resolve(original.relativize(path));
+                requireDistinctLocalPaths(path, target);
+                boolean directory = Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS);
+                if (directory) {
+                    if (!Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) Files.createDirectory(target);
+                } else {
+                    if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+                        throw new IOException(I18n.get("sftp.queue.skipped.special"));
+                    }
+                    var clean = new AtomicBoolean();
+                    try (var observer = VirusGuard.observe(result -> clean.set(result.status() == ScanResult.Status.CLEAN));
+                         var inspected = VirusGuard.prepare(ScanAction.DOWNLOAD, path)) {
+                        if (move && !clean.get()) {
+                            throw new IOException(I18n.get("antivirus.unchecked", path.getFileName(), I18n.get("antivirus.warning")));
+                        }
+                        // A scan or a confirmation can take time. Revalidate the destination afterwards.
+                        requireDistinctLocalPaths(path, target);
+                        if (replace || !path.equals(original)) {
+                            Files.copy(inspected.path(), target, StandardCopyOption.REPLACE_EXISTING);
+                        } else {
+                            Files.copy(inspected.path(), target);
+                        }
+                    } catch (ScanBlockedException denied) {
+                        if (denied.infected() && VirusGuard.abortBatch()) throw denied;
+                        rejected = denied;
+                        continue;
+                    }
+                }
+                if (move) copies.add(new CopiedEntry(path, target, directory));
+            }
+        }
+        if (rejected != null) throw rejected;
+        // Preflight the complete tree, then recheck each entry immediately before removal.
+        // Never recursively delete a path that may contain additions made during the scan.
+        for (CopiedEntry entry : copies) entry.verify();
+        for (CopiedEntry entry : copies.reversed()) {
+            entry.verify();
+            Files.delete(entry.source());
+        }
+    }
+
+    private static void requireDistinctLocalPaths(Path path, Path target) throws IOException {
+        if (Files.isSymbolicLink(path) || Files.isSymbolicLink(target)
+                || !path.toRealPath().equals(path) || !target.getParent().toRealPath().equals(target.getParent())) {
+            throw new IOException(I18n.get("sftp.queue.skipped.special"));
+        }
+        if (Files.exists(target, LinkOption.NOFOLLOW_LINKS) && Files.isSameFile(path, target)) {
+            throw new IOException(I18n.get("sftp.error.copyIntoItself", path, target));
+        }
+    }
+
     static void moveDirectory(Path source, Path destination) throws IOException {
+        if (VirusGuard.enabled(ScanAction.DOWNLOAD)) {
+            transferChecked(source, destination, true, true);
+            return;
+        }
         try {
             Files.move(
                 source,
@@ -2392,13 +2577,18 @@ public class LocalFileBrowser extends VBox {
             setStatus(I18n.get("filebrowser.error.noDesktop"));
             return;
         }
-        try {
-            Desktop.getDesktop().open(file);
-        } catch (IOException e) {
-            setStatus(I18n.get("filebrowser.error.cannotOpen"));
-        } catch (SecurityException e) {
-            setStatus(I18n.get("filebrowser.error.accessDenied"));
-        }
+        Thread.ofVirtual().name("file-browser-open").start(() -> {
+            try {
+                VirusGuard.check(ScanAction.EDITOR, file.toPath());
+                Desktop.getDesktop().open(file);
+            } catch (ScanBlockedException e) {
+                Platform.runLater(() -> setStatus(e.getMessage()));
+            } catch (IOException e) {
+                Platform.runLater(() -> setStatus(I18n.get("filebrowser.error.cannotOpen")));
+            } catch (SecurityException e) {
+                Platform.runLater(() -> setStatus(I18n.get("filebrowser.error.accessDenied")));
+            }
+        });
     }
 
     private static String formatSize(long size) {

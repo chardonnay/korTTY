@@ -15,10 +15,11 @@ Auf dieser Registerkarte werden die Optionen für die Sicherheit des Passwort-Tr
 | Master-Passwort-Aufforderung beim Programmstart deaktivieren (automatischer Login) | Schalter | — | Aus | `skipMasterPasswordPrompt` |
 | Siehe Betriebssystem-Schlüsselspeicher | Schalten | — | Für neue Auto-Login-Einstellungen | `nativeAutoUnlock` |
 | Temporäre SSH-Schlüsseloption aktivieren | umschalten | – | Aus | `temporarySshKeyEnabled` |
+| Virenschutz | Schaltfläche | Virenschutz einrichten… | Aus bis zur Einrichtung oder bis eine Richtlinie den Schutz vorschreibt | `antivirus` |
 | Standard-Isolation | dropdown | Keine, Eigener Prozess, Eigener Prozess + Sandbox | Keine | `connectionIsolationDefault` |
 
 
-Der Tab ist in drei Abschnitte unterteilt, jeder mit einem **In der Anleitung öffnen** Link, der den entsprechenden Abschnitt darunter öffnet: **Master-Passwort**, **Temporäre SSH-Schlüssel** und **Sitzungs-Isolation**.
+Die vier Abschnitte verweisen auf die jeweiligen Anleitungen für das Master-Passwort, temporäre SSH-Schlüssel, die Sitzungsisolation und den [Virenschutz](../../features/antivirus.md).
 
 ## Master-Passwort { #master-password }
 

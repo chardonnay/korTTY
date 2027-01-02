@@ -6,6 +6,8 @@ title: SFTP file manager
 
 The integrated SFTP Manager provides a graphical file manager for transferring files between your local machine and remote servers via SFTP. It features a dual-panel layout, full file operations support, and seamless integration with the Snippet Editor for remote file editing.
 
+When [virus protection](antivirus.md) is enabled, korTTY checks complete downloads before replacing the local file and scans uploads before sending them. This also covers previews, file comparisons and editing. A detected file stays blocked even if the remaining transfers continue.
+
 ## Opening SFTP Manager
 
 You can open the SFTP Manager in two ways:

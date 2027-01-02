@@ -348,6 +348,27 @@ p a:hover, .f-copy a:hover, td a:hover, .figcap a:hover, .faq-item a:hover { col
 .shot-bar { display: flex; align-items: center; gap: 7px; padding: 8px 12px; background: #1a1e27; border-bottom: 1px solid #262c38; }
 .shot-title { margin-left: 8px; font-size: 12px; color: #8b93a3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .shot img { width: 100%; display: block; }
+#antivirus { scroll-margin-top: 56px; }
+.av-demo { background: #0d1117; color: #e6edf3; font-size: 15px; line-height: 1.5; text-align: left; }
+.av-demo .av-head, .av-demo .av-file { padding: 1em clamp(14px, 3vw, 36px); }
+.av-head { display: flex; align-items: center; gap: .75em; background: #12161f; }
+.av-head svg { flex: none; width: 1.6em; color: #7ee787; }
+.av-head .km-mono { margin-left: auto; color: #a7b0c0; }
+.av-file { display: grid; align-items: center; grid-template-columns: 1fr 1.2fr 1fr; gap: 1.2em; border-top: 1px solid #262c38; }
+.av-file .km-mono { font-size: .95em; }
+.av-file .av-status { display: flex; align-items: center; gap: .65em; color: #bcc7d6; }
+.av-file .av-status::before { content: ""; flex: auto; height: 1px; min-width: 1em; background: #384354; }
+.av-result { display: flex; align-items: center; gap: .6em; color: #7ee787; }
+.av-result.blocked { color: #ffa198; }
+.av-result svg { width: 1.4em; height: 1.4em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#lightbox .av-demo { width: min(94vw, 1200px); font-size: clamp(15px, 1.8vw, 24px); }
+#lightbox.max .av-demo { width: 1200px; font-size: 24px; }
+@media (max-width: 640px) {
+  .av-demo { font-size: 14px; }
+  .av-file { grid-template-columns: 1fr; gap: .25em; }
+  .av-file .av-status::before { display: none; }
+  .av-head { flex-wrap: wrap; }
+}
 .figcap { font-size: 13px; line-height: 1.5; color: color-mix(in srgb, var(--color-text) 55%, transparent); margin: var(--half) 0 0; }
 /* — swarm orb strip — */
 .swarm-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 18px;
@@ -1609,6 +1630,31 @@ html:not(.js) .themer-body .tp { animation: themetp 15s steps(1) infinite; }
       <h3 class="f-title" data-i18n="sc4t">Your data stays yours</h3>
       <p class="f-copy" data-i18n="sc4c">Only the reviewed selection, prompt and agent context go to the model you chose — never whole knowledge stores, never your vault. Telemetry is anonymous, GDPR-compliant, EU-hosted, and off until you say otherwise.</p>
     </div>
+    <div class="feature" id="antivirus">
+      <p class="f-num">05</p>
+      <h3 class="f-title" id="av-title" data-i18n="sc5t">Optional virus scanning</h3>
+      <p class="f-copy" data-i18n="sc5c">Connect a local scanner to check files before opening them in the Snippet Editor, uploading them or replacing a local copy. Administrators can require scans for specific users and groups.</p>
+    </div>
+    <figure class="shot reveal">
+      <div class="shot-bar"><span class="term-dot" style="background:#ff5f57"></span><span class="term-dot" style="background:#febc2e"></span><span class="term-dot" style="background:#28c840"></span><span class="shot-title">korTTY · SFTP · demo.example.org</span></div>
+      <div class="shot-live av-demo" aria-labelledby="av-title" aria-describedby="av-caption">
+        <div class="av-head">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5Z"/><path d="m8 11.5 2.8 2.8L16 9"/></svg>
+          <strong data-i18n="av.on">Virus scanning on</strong><span class="km-mono">ClamAV</span>
+        </div>
+        <div class="av-file">
+          <span class="km-mono">paket.zip</span>
+          <span class="av-status" data-i18n="av.found">Threat detected</span>
+          <span class="av-result blocked"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8.5 8.5l7 7m0-7-7 7"/></svg><span data-i18n="av.blocked">Blocked</span></span>
+        </div>
+        <div class="av-file">
+          <span class="km-mono">hinweise.txt</span>
+          <span class="av-status" data-i18n="av.clean">No threats detected</span>
+          <span class="av-result"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7 12 3.5 3.5L17 9"/></svg><span data-i18n="av.saved">Downloaded</span></span>
+        </div>
+      </div>
+    </figure>
+    <p class="figcap"><span id="av-caption" data-i18n="av.caption">In this example, korTTY keeps the previous copy of paket.zip and downloads hinweise.txt. A scan can miss threats.</span> <a data-guide="features/antivirus.html" href="guide/en/features/antivirus.html" data-i18n="av.link">Set up virus scanning</a></p>
 
     <div class="subhead">
       <h3 data-i18n="ep.t">Enterprise policy: one file rules the whole fleet</h3>
@@ -1631,6 +1677,10 @@ html:not(.js) .themer-body .tp { animation: themetp 15s steps(1) infinite; }
   <span class="tc">[rule.security]</span>
   <span class="tk">enforce-host-key-check</span> = <span class="tn">true</span>        <span class="tm"># can't be switched off anywhere</span>
   <span class="tk">allow-telemetry</span> = <span class="tn">false</span>
+  <span class="tc">[rule.antivirus]</span>
+  <span class="tk">mode</span> = <span class="ts">"required"</span>
+  <span class="tk">allowed-scanners</span> = [<span class="ts">"eset"</span>, <span class="ts">"clamav"</span>]
+  <span class="tk">allow-install</span> = <span class="tn">false</span>
 
 <span class="tc">[[rule]]</span>                                <span class="tm"># relax the baseline for one team — AD group, no directory config</span>
 <span class="tk">groups</span> = [<span class="ts">"ACME\\Operations"</span>]

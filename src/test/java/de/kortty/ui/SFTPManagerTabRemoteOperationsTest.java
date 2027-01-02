@@ -1,5 +1,11 @@
 package de.kortty.ui;
 
+import de.kortty.core.remote.edit.RemoteEditTempDirs;
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.ScanResult;
+import de.kortty.antivirus.VirusGuard;
+import de.kortty.antivirus.VirusGuardFixture;
 import de.kortty.core.SFTPSession;
 import de.kortty.core.sftp.transfer.TransferCancellation;
 import de.kortty.model.ServerConnection;
@@ -55,6 +61,60 @@ class SFTPManagerTabRemoteOperationsTest {
     }
 
     @Test
+    void localDragPublishesOnlyInspectedBytesAndLeavesSourcesAlone() throws IOException {
+        Path source = Files.writeString(directory.resolve("a.txt"), "first");
+        Path tree = Files.createDirectory(directory.resolve("tree"));
+        Path nested = Files.writeString(tree.resolve("b.txt"), "second");
+        var selected = List.of(source.toFile(), tree.toFile());
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false)) {
+            var drag = LocalFileBrowser.LocalDrag.stage(selected);
+            try {
+                Files.writeString(source, "changed");
+                assertThat(Files.readString(drag.files().getFirst().toPath())).isEqualTo("first");
+                assertThat(Files.readString(drag.files().getLast().toPath().resolve("b.txt"))).isEqualTo("second");
+                assertThat(drag.blocked()).isEqualTo(0);
+            } finally {
+                RemoteEditTempDirs.delete(drag.folder());
+            }
+        }
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            var drag = LocalFileBrowser.LocalDrag.stage(selected);
+            try {
+                assertThat(drag.blocked()).isEqualTo(2);
+                try (var contents = Files.walk(drag.folder())) {
+                    assertThat(contents.anyMatch(Files::isRegularFile)).isFalse();
+                }
+            } finally {
+                RemoteEditTempDirs.delete(drag.folder());
+            }
+        }
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, true)) {
+            expectThrows(ScanBlockedException.class, () -> LocalFileBrowser.LocalDrag.stage(selected));
+        }
+        assertThat(Files.readString(source)).isEqualTo("changed");
+        assertThat(Files.readString(nested)).isEqualTo("second");
+    }
+
+    @Test
+    void rejectedLocalCopiesLeaveBothFilesAndDirectoryContentsIntact() throws IOException {
+        Path tree = Files.createDirectory(directory.resolve("src"));
+        Path source = Files.writeString(Files.createDirectory(tree.resolve("nested")).resolve("a.txt"), "input");
+        Path existing = Files.writeString(directory.resolve("existing.txt"), "original");
+        Path target = directory.resolve("dest");
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            expectThrows(ScanBlockedException.class, () -> SFTPManagerTab.copyLocalFile(source, existing));
+            expectThrows(ScanBlockedException.class, () -> SFTPManagerTab.copyDirectory(tree, target));
+        }
+        assertThat(Files.readString(existing)).isEqualTo("original");
+        assertThat(Files.readString(source)).isEqualTo("input");
+        assertThat(Files.exists(target.resolve("nested/a.txt"))).isFalse();
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.CLEAN, false)) {
+            SFTPManagerTab.copyDirectory(tree, target);
+        }
+        assertThat(Files.readString(target.resolve("nested/a.txt"))).isEqualTo("input");
+    }
+
+    @Test
     void dragOutDownloadsSmallRegularFiles() throws Exception {
         session.attributes.put("/srv/a.txt", attributes(REGULAR_FILE, 5));
         session.attributes.put("/srv/b.txt", attributes(REGULAR_FILE, 7));
@@ -64,6 +124,28 @@ class SFTPManagerTabRemoteOperationsTest {
 
         assertThat(files).containsExactly(directory.resolve("a.txt").toFile(), directory.resolve("b.txt").toFile());
         assertThat(session.downloads).containsExactly("/srv/a.txt", "/srv/b.txt");
+    }
+
+    @Test
+    void refusedDragEntriesAreOmittedFromTheDesktopAndTheInternalDrop() throws Exception {
+        session.attributes.put("/srv/a.txt", attributes(REGULAR_FILE, 5));
+        session.attributes.put("/srv/b.txt", attributes(REGULAR_FILE, 7));
+        session.refuse = "/srv/a.txt";
+        var items = List.of(listed("a.txt", 5), listed("b.txt", 7));
+
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, false)) {
+            var files = SFTPManagerTab.downloadForDragOut(session, items, directory, TransferCancellation.create());
+            var drag = SFTPManagerTab.RemoteDrag.prepared(items, files);
+            assertThat(drag.files()).containsExactly(directory.resolve("b.txt").toFile());
+            assertThat(drag.items()).containsExactly(items.get(1));
+        }
+
+        session.downloads.clear();
+        try (var ignored = VirusGuardFixture.scan(ScanResult.Status.INFECTED, true)) {
+            expectThrows(ScanBlockedException.class, () -> SFTPManagerTab.downloadForDragOut(
+                session, items, directory, TransferCancellation.create()));
+        }
+        assertThat(session.downloads).containsExactly("/srv/a.txt");
     }
 
     @Test
@@ -145,6 +227,7 @@ class SFTPManagerTabRemoteOperationsTest {
         final Map<String, SftpClient.Attributes> attributes = new HashMap<>();
         final Map<String, List<SftpClient.DirEntry>> listings = new HashMap<>();
         final List<String> downloads = new ArrayList<>();
+        String refuse;
 
         FakeSession() {
             super(new ServerConnection("test", "localhost", 22, "user"), "");
@@ -177,6 +260,9 @@ class SFTPManagerTabRemoteOperationsTest {
         public void downloadNewFile(String remotePath, Path localPath, TransferCancellation cancel)
                 throws IOException {
             downloads.add(remotePath);
+            if (remotePath.equals(refuse)) {
+                VirusGuard.check(ScanAction.DRAG_OUT, new byte[0], remotePath);
+            }
             Files.writeString(localPath, remotePath + "\n", StandardCharsets.UTF_8);
         }
     }

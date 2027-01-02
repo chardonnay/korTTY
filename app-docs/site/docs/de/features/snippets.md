@@ -8,6 +8,8 @@ Der Snippet-Manager ermöglicht es Ihnen, wiederverwendbare Code-Snippets, Skrip
 
 ![Snippet-Manager workspace with the library, structure, code and properties](../assets/screenshots/tools/snippet-manager.png)
 
+Der [Virenschutz](antivirus.md) kann Dateien prüfen, die Sie aus dem Terminal öffnen, Änderungen, die Sie auf einen Server zurückschreiben, und Snippets, die Sie in ein Terminalverzeichnis kopieren.
+
 ## Übersicht
 
 - **Bibliothek** — Suchfunktion, Kategorisierung und Filter sowie eine sortierbare Tabelle mit Snippets, die die Aktionen zum Einfügen, Senden, Importieren und Exportieren enthält. Siehe [Die Bibliothek](#die-bibliothek).

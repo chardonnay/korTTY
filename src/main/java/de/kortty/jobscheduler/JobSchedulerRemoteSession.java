@@ -1,6 +1,10 @@
 package de.kortty.jobscheduler;
 
 import de.kortty.KorTTYApplication;
+import de.kortty.antivirus.ScanAction;
+import de.kortty.antivirus.ScanBlockedException;
+import de.kortty.antivirus.VirusGuard;
+import de.kortty.core.remote.edit.RemoteEditTempDirs;
 import de.kortty.core.SSHKeyManager;
 import de.kortty.core.JumpHostSupport;
 import de.kortty.core.SshHostKeyTrustManager;
@@ -571,19 +575,33 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
         }
     }
 
+    /** A blocked incomplete check is not a detection. Retain the first threat across nested folders. */
+    static ScanBlockedException recordBlocked(ScanBlockedException previous, ScanBlockedException blocked)
+            throws ScanBlockedException {
+        if (blocked.infected() && VirusGuard.abortBatch()) throw blocked;
+        return previous != null && previous.infected() ? previous : blocked;
+    }
+
     public void upload(Path localPath, String remotePath) throws Exception {
         connectSftp();
         if (Files.isDirectory(localPath)) {
             mkdirs(remotePath);
             try (var stream = Files.list(localPath)) {
+                ScanBlockedException blocked = null;
                 for (Path child : stream.toList()) {
-                    upload(child, appendRemote(remotePath, child.getFileName().toString()));
+                    try {
+                        upload(child, appendRemote(remotePath, child.getFileName().toString()));
+                    } catch (ScanBlockedException e) {
+                        blocked = recordBlocked(blocked, e);
+                    }
                 }
+                if (blocked != null) throw blocked;
             }
             return;
         }
         mkdirs(parentRemote(remotePath));
-        try (var in = Files.newInputStream(localPath);
+        try (var prepared = VirusGuard.prepare(ScanAction.JOB_UPLOAD, localPath);
+             var in = Files.newInputStream(prepared.path());
              var out = sftpClient.write(remotePath, EnumSet.of(
                  SftpClient.OpenMode.Write,
                  SftpClient.OpenMode.Create,
@@ -597,21 +615,52 @@ public class JobSchedulerRemoteSession implements RemoteCommandExecutor, AutoClo
         SftpClient.Attributes attrs = sftpClient.stat(remotePath);
         if (attrs.isDirectory()) {
             Files.createDirectories(localPath);
+            ScanBlockedException blocked = null;
             for (SftpClient.DirEntry entry : sftpClient.readDir(remotePath)) {
                 String name = entry.getFilename();
                 if (".".equals(name) || "..".equals(name)) {
                     continue;
                 }
-                download(appendRemote(remotePath, name), localPath.resolve(name));
+                Path child = localPath.resolve(name);
+                if (!localPath.toAbsolutePath().normalize().equals(child.toAbsolutePath().normalize().getParent())) {
+                    throw new IOException("Invalid download entry");
+                }
+                try {
+                    download(appendRemote(remotePath, name), child);
+                } catch (ScanBlockedException e) {
+                    blocked = recordBlocked(blocked, e);
+                }
             }
+            if (blocked != null) throw blocked;
             return;
         }
         if (localPath.getParent() != null) {
             Files.createDirectories(localPath.getParent());
         }
-        try (var in = sftpClient.read(remotePath);
-             var out = Files.newOutputStream(localPath)) {
-            in.transferTo(out);
+        try (var in = sftpClient.read(remotePath)) {
+            receive(in, localPath);
+        }
+    }
+
+    /** Do not open an existing target for writing until its replacement has passed the scan. */
+    static void receive(java.io.InputStream in, Path localPath) throws IOException {
+        if (!VirusGuard.enabled(ScanAction.JOB_DOWNLOAD)) {
+            try (var out = Files.newOutputStream(localPath)) {
+                in.transferTo(out);
+            }
+            return;
+        }
+        Path dir = RemoteEditTempDirs.create(RemoteEditTempDirs.defaultRoot());
+        try {
+            Path staged = dir.resolve(localPath.getFileName());
+            Files.copy(in, staged);
+            VirusGuard.check(ScanAction.JOB_DOWNLOAD, staged);
+            try (var out = Files.newOutputStream(localPath, StandardOpenOption.WRITE, StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)) {
+                Files.copy(staged, out);
+            }
+        } finally {
+            RemoteEditTempDirs.delete(dir);
         }
     }
 

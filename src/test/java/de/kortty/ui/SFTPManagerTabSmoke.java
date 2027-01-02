@@ -351,17 +351,15 @@ public final class SFTPManagerTabSmoke {
         // A drag out of the window: small files are prepared as temporary copies, folders are not.
         SftpFileItem renamed = fx(() -> remoteTable().getItems().stream()
             .filter(item -> "renamed.txt".equals(item.getName())).findFirst().orElseThrow());
-        @SuppressWarnings("unchecked")
-        List<java.io.File> prepared = (List<java.io.File>) callWith("prepareDragOut",
-            new Class<?>[] {List.class}, List.of(renamed));
+        List<java.io.File> prepared = ((SFTPManagerTab.RemoteDrag) callWith("prepareDragOut",
+            new Class<?>[] {List.class}, List.of(renamed))).files();
         check(prepared.size() == 1 && "second".equals(readLocal(prepared.get(0).toPath())),
             "a small remote file must be prepared for the desktop, got " + prepared);
         Path tempFolder = prepared.get(0).toPath().getParent();
         SftpFileItem folder = fx(() -> remoteTable().getItems().stream()
             .filter(item -> "sub".equals(item.getName())).findFirst().orElseThrow());
-        @SuppressWarnings("unchecked")
-        List<java.io.File> none = (List<java.io.File>) callWith("prepareDragOut",
-            new Class<?>[] {List.class}, List.of(folder));
+        List<java.io.File> none = ((SFTPManagerTab.RemoteDrag) callWith("prepareDragOut",
+            new Class<?>[] {List.class}, List.of(folder))).files();
         check(none.isEmpty(), "a folder must not be prepared for the desktop");
         check(!Files.exists(tempFolder), "the previous drag's copies must be gone at the next drag");
         check(status().equals(I18n.get("sftp.dragOut.tooLarge", "20", "16.0 MB")),
