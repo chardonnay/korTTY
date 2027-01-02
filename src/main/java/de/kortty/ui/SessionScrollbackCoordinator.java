@@ -77,6 +77,7 @@ final class SessionScrollbackCoordinator {
     /** The purges the recorder has seen; FX thread. */
     private long seenPurges = SessionScrollbackStore.purgeCount();
     private volatile boolean stopped;
+    private boolean firstWriteQueued;
 
     SessionScrollbackCoordinator(SessionScrollbackStore store, Environment environment, Set<String> startupRefs) {
         this.store = Objects.requireNonNull(store, "store");
@@ -134,7 +135,21 @@ final class SessionScrollbackCoordinator {
             // has, so a snapshot saved while locked still leads the next start to its output.
             return recorder.existingRef(pane);
         }
-        return recorder.refOf(pane, view.lastPaneOutputNanos(pane));
+        String existing = recorder.existingRef(pane);
+        if (existing != null) {
+            return existing;
+        }
+        String ref = recorder.refOf(pane, view.lastPaneOutputNanos(pane));
+        if (ref != null && !firstWriteQueued) {
+            // A crash before the next timer tick would leave the snapshot pointing at a
+            // missing file. Finish capturing all panes first, then queue one write round.
+            firstWriteQueued = true;
+            environment.fxPost().accept(() -> {
+                firstWriteQueued = false;
+                writeChangedPanes();
+            });
+        }
+        return ref;
     }
 
     boolean hasRestorableOutput(Set<String> refs) {

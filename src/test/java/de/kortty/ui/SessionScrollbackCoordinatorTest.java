@@ -1,6 +1,8 @@
 package de.kortty.ui;
 
 import de.kortty.core.SessionScrollbackStore;
+import de.kortty.core.SessionSnapshotStore;
+import de.kortty.model.GlobalSettings;
 import de.kortty.model.Project;
 import de.kortty.model.SessionSnapshot;
 import de.kortty.model.SessionState;
@@ -49,6 +51,53 @@ class SessionScrollbackCoordinatorTest {
         Future<?> round = coordinator.writeChangedPanes();
         assertWithMessage("a round ran").that(round).isNotNull();
         round.get(10, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void startupCanLoadTheEncryptedPaneNamedByThePreviousSessionByDefault() throws Exception {
+        SecretKey key = newKey();
+        GlobalSettings settings = new GlobalSettings();
+        for (boolean clean : List.of(false, true)) {
+            Path dir = Files.createTempDirectory("kortty-output-restart-");
+            SessionScrollbackStore output = new SessionScrollbackStore(dir);
+            Project project = new Project("Last session");
+            WindowState window = new WindowState();
+            SessionState tab = new SessionState("tab", "connection");
+            tab.setScrollbackRef("pane");
+            window.addTab(tab);
+            project.addWindow(window);
+            SessionSnapshot snapshot = new SessionSnapshot();
+            snapshot.setProject(project);
+            snapshot.setCleanExit(clean);
+            try (var writer = SessionSnapshotStore.open(dir)) {
+                writer.startUp();
+                writer.write(snapshot);
+                output.write("pane", List.of("previous output"), 1, 100, key);
+                if (clean) {
+                    var saving = new SessionScrollbackCoordinator(output,
+                        new SessionScrollbackCoordinator.Environment(() -> true, () -> 100, () -> key, () -> true,
+                            List::of, () -> SessionScrollbackStore.referencedBy(project), () -> { }, Runnable::run),
+                        Set.of());
+                    saving.flushForExit(true, settings.isSessionRestoreScrollback());
+                }
+            }
+            try (var reader = SessionSnapshotStore.open(dir)) {
+                var startup = reader.startUp();
+                var restoring = coordinator(output, new AtomicBoolean(true), new AtomicBoolean(true), key,
+                    SessionScrollbackCoordinator.restorableRefs(startup.last(), settings.isSessionRestoreScrollback()));
+                restoring.start();
+                try {
+                    awaitRound(restoring);
+                    var restored = reader.loadPrevious().orElseThrow().getProject().getWindows().getFirst()
+                        .getTabs().getFirst();
+                    assertWithMessage("output after clean exit = " + clean)
+                        .that(restoring.loader().apply(restored.getScrollbackRef()).orElseThrow().lines())
+                        .containsExactly("previous output");
+                } finally {
+                    restoring.flushForExit(false, false);
+                }
+            }
+        }
     }
 
     @Test

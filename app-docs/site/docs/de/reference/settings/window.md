@@ -20,7 +20,7 @@ Dieser Tab konfiguriert die Größe der Toolbar-Icons (px), das Verhalten der Fe
 | Terminal-Tabs nach dem Titel benennen, den die Shell setzt | umschalten | — | Ein | `tabTitleFromShellEnabled` |
 | Strg+Tab wechselt die Tabs in der Reihenfolge ihrer letzten Nutzung | umschalten | — | Aus | `tabSwitchMostRecentFirst` |
 | Beim Start: | Auswahl | Wiederherstellen der vorherigen Sitzung anbieten / Vorherige Sitzung automatisch wiederherstellen / Nichts tun | Wiederherstellen der vorherigen Sitzung anbieten | `sessionRestoreMode` (`ask` / `auto` / `off`) |
-| Terminalausgabe nach regulärem Beenden behalten (verschlüsselt) | Schalter | — | Aus | `sessionRestoreScrollback` |
+| Terminalausgabe nach regulärem Beenden behalten (verschlüsselt) | Schalter | — | Ein | `sessionRestoreScrollback` |
 | Ausgabezeilen pro Bereich: | Nummer | 100–5000 | 1000 | `sessionRestoreScrollbackLines` |
 | Feste Fenstergeometrie verwenden | umschalten | – | Aus | `useFixedWindowGeometry` |
 | Breite: | Nummer | 400–4000 | – | `fixedWindowGeometry.width` |

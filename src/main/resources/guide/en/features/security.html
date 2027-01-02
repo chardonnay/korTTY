@@ -1071,8 +1071,8 @@
 </tr>
 <tr>
 <td><code>session/scrollback/*.enc</code></td>
-<td>Recent output of each eligible pane for <a href="projects.html#restoring-the-output">recovery after a crash</a></td>
-<td>AES-256-GCM with the master-password key. Written only while unlocked, owner-only, excluded from backups. A normal exit discards it by default. Changing the master password or restoring a backup deletes it.</td>
+<td>Recent output of each eligible pane for <a href="projects.html#restoring-the-output">session recovery</a></td>
+<td>AES-256-GCM with the master-password key. Written only while unlocked, owner-only, excluded from backups. A normal exit keeps it by default. Changing the master password or restoring a backup deletes it.</td>
 </tr>
 </tbody>
 </table>

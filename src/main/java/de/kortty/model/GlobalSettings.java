@@ -1247,7 +1247,7 @@ public class GlobalSettings {
      * with the master-password key ({@code de.kortty.core.SessionScrollbackStore}).
      */
     @XmlElement
-    private boolean sessionRestoreScrollback = false;
+    private boolean sessionRestoreScrollback = true;
 
     /** The lines of output kept per pane (100 to 5000). */
     @XmlElement
@@ -4716,7 +4716,7 @@ public class GlobalSettings {
         this.sessionRestoreMode = (sessionRestoreMode != null ? sessionRestoreMode : SessionRestoreMode.DEFAULT).id();
     }
 
-    /** Whether a clean exit keeps the saved output of each terminal pane. Off by default. */
+    /** Whether a clean exit keeps the encrypted output of each terminal pane. */
     public boolean isSessionRestoreScrollback() {
         return sessionRestoreScrollback;
     }

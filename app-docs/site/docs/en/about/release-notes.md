@@ -4,6 +4,8 @@ What changed in the current release. The version this guide was built for is sho
 
 ## v2.31.0
 
+- Restoring the previous session now keeps encrypted terminal output after a normal exit by default. Existing settings stay unchanged. The first checkpoint starts sooner to reduce output loss after a crash. See [Restoring the output](../features/projects.md#restoring-the-output).
+
 ### Virus protection
 
 - Use a local scanner to check files before opening them or transferring them through korTTY, including scheduled SFTP jobs. Administrators can require checks and restrict scanner selection. See [Virus protection](../features/antivirus.md).

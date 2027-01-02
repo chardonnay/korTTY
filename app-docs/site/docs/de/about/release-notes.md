@@ -4,6 +4,8 @@ Was hat sich in der aktuellen Version geändert? Die Version, für die diese Anl
 
 ## v2.31.0
 
+- korTTY behält die verschlüsselte Terminalausgabe jetzt standardmäßig auch nach regulärem Beenden. Bestehende Einstellungen bleiben unverändert. Damit bei einem Absturz weniger Ausgabe verloren geht, beginnt die erste Sicherung früher. Siehe [Ausgabe wiederherstellen](../features/projects.md#die-ausgabe-wiederherstellen).
+
 ### Virenschutz
 
 - Ein lokaler Virenscanner kann Dateien vor dem Öffnen oder Übertragen mit korTTY prüfen. Das gilt auch für geplante SFTP-Aufträge. Administratoren können Prüfungen vorschreiben und die Auswahl der Scanner einschränken. Siehe [Virenschutz](../features/antivirus.md).
